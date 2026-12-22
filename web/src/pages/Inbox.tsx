@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { api, useData, useStream, type ListItem, type Status } from "../api";
 import { LANGS, OUTCOMES, REASONS, SOURCES, STATUSES, ago, handoff } from "../labels";
@@ -15,8 +15,7 @@ export function Inbox({ id }: { id?: string }) {
   const [pages, setPages] = useState(1);
   const [changed, setChanged] = useState(0);
   const [notice, setNotice] = useState("");
-  const query = useMemo(() => new URLSearchParams({ ...filters, limit: String(pages * 50) }), [filters, pages]);
-  const { data, error, reload } = useData<List>(`/console/conversations?${query}`);
+  const { data, error, reload } = useData<List>("/console/conversations", { ...filters, limit: pages * 50 });
 
   const soon = useRef(0);
   useStream("/console/stream", (e) => {

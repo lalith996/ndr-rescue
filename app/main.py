@@ -1,47 +1,56 @@
 import asyncio
+import hmac
 import logging
 import re
+import traceback
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db, replay, service
-from app.api import chat, console, eval
+from app.api import chat, console, eval, guard
 from app.config import ROOT, settings
 from app.feed import Feed
 
 WEB = ROOT / "web" / "dist"
 
 
-class MaskPrivateData(logging.Filter):
+class PrivateFormatter(logging.Formatter):
     """Last safety net: no phone number, pincode or API key reaches the logs."""
 
-    PATTERN = re.compile(r"(?<!\d)(?:\+?91[ -]?)?\d{6}(?:\d{4})?(?!\d)|\b(?:AIza|AQ\.|tms_)[\w.-]+")
+    PRIVATE = re.compile(
+        r"(?<!\d)[+(]?\d(?:[ ().-]{0,2}\d){9,}(?!\d)|(?<!\d)\d{6}(?!\d)|\b(?:AIza|AQ\.|tms_)[\w.-]+"
+    )
 
-    def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = self.PATTERN.sub("[masked]", record.getMessage())
-        record.args = ()
-        return True
+    def format(self, record: logging.LogRecord) -> str:
+        return self.PRIVATE.sub("[masked]", super().format(record))
+
+    def formatException(self, error) -> str:
+        """Where it broke and what kind of error, but not its text: that can quote a customer."""
+        kind, _, trace = error
+        return "".join(traceback.format_tb(trace)) + kind.__name__
 
 
 def set_up_logging() -> None:
     handler = logging.StreamHandler()
-    handler.addFilter(MaskPrivateData())
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(levelname)s %(name)s %(message)s",
-        handlers=[handler],
-        force=True,
-    )
+    handler.setFormatter(PrivateFormatter("%(levelname)s %(name)s %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        logging.getLogger(name).handlers = []
+        logging.getLogger(name).propagate = True
+    logging.getLogger("uvicorn.access").disabled = True  # its lines hold chat links
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     set_up_logging()
+    if settings().public_url and settings().secret_key in ("", "dev-only-secret"):
+        raise RuntimeError("Set SECRET_KEY before putting this on the internet")
     await db.connect(settings().database_url)
     app.state.service = service.create()
     app.state.feed = Feed(app.state.service)
@@ -74,19 +83,28 @@ app.include_router(console.login)
 app.include_router(console.router)
 
 
+@app.exception_handler(RequestValidationError)
+async def bad_input(request: Request, error: RequestValidationError) -> JSONResponse:
+    """FastAPI's own version repeats the input, and that can be an API key."""
+    detail = [{"field": str(e["loc"][-1]), "problem": e["msg"]} for e in error.errors()]
+    return JSONResponse({"detail": detail}, 422)
+
+
 @app.api_route("/healthz", methods=["GET", "HEAD"])
 async def healthz() -> dict:
     return {"ok": True}  # does not touch the database, so Neon can sleep
 
 
-@app.post("/webhooks/tms", status_code=202)
-async def tms_webhook(request: Request) -> dict:
+@app.post("/webhooks/tms/{secret}", status_code=202)
+async def tms_webhook(secret: str, request: Request) -> dict:
     """ndr.created events. The body is only a hint: we read the NDR from the TMS ourselves."""
+    if not hmac.compare_digest(request.url.path.encode(), settings().webhook_path().encode()):
+        raise HTTPException(404)
+    guard.limit_calls("webhook", 120)
     try:
         payload = await request.json()
     except ValueError:
-        return JSONResponse({"detail": "Expected JSON"}, 400)
-    chat.limit_calls("webhook", 120)
+        raise HTTPException(400, "Expected JSON") from None
     request.app.state.service.spawn(request.app.state.feed.webhook(payload))
     return {"accepted": True}
 

@@ -1,18 +1,19 @@
 """Everything the NDR desk's screen needs. All routes need the desk login."""
 
 import hmac
-from datetime import date
+from datetime import date as Date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, Field
 
-from app import db, metrics
+from app import db, live, metrics
 from app.agent import replies
 from app.agent.slots import SLOTS, problem
-from app.api.chat import event_stream, limit_calls
+from app.api.chat import event_stream
+from app.api.guard import Text, caller, limit_calls
 from app.config import settings
 from app.tms import TmsError
 
@@ -42,7 +43,7 @@ class Login(BaseModel):
 
 @login.post("/login")
 async def sign_in(body: Login, request: Request, response: Response) -> dict:
-    limit_calls(f"login:{request.client.host if request.client else '?'}", 10)
+    limit_calls(f"login:{caller(request)}", 10)
     s = settings()
     good = hmac.compare_digest(body.user.encode(), s.ops_user.encode())
     good &= hmac.compare_digest(body.password.encode(), s.ops_password.encode())
@@ -88,21 +89,21 @@ limit %(limit)s
 """
 
 
-@router.get("/conversations")
-async def conversations(
-    status: str = "",
-    outcome: str = "",
-    reason: str = "",
-    brand: str = "",
-    lang: str = "",
-    source: str = "",
-    q: str = "",
-    limit: Annotated[int, Query(ge=1, le=500)] = 50,
-) -> dict:
-    filters = {
-        "status": status, "outcome": outcome, "reason": reason, "brand": brand, "lang": lang,
-        "source": source, "q": q.strip(), "like": f"%{q.strip()}%", "limit": limit,
-    }  # fmt: skip
+class Search(BaseModel):
+    status: str = ""
+    outcome: str = ""
+    reason: str = ""
+    brand: str = ""
+    lang: str = ""
+    source: str = ""
+    q: Text = ""
+    limit: int = Field(50, ge=1, le=500)
+
+
+@router.post("/conversations")
+async def conversations(search: Search) -> dict:
+    """A POST, because people search by name and a URL ends up in logs."""
+    filters = {**search.model_dump(), "like": f"%{search.q}%"}
     counts = await db.rows(
         "select status, count(*)::int as n from conversations where not superseded group by status"
     )
@@ -171,19 +172,19 @@ async def release(cid: str, request: Request, user: User) -> dict:
 
 
 class Reply(BaseModel):
-    text: str = Field(min_length=1, max_length=1000)
+    text: Text = Field(min_length=1, max_length=1000)
 
 
 @router.post("/conversations/{cid}/reply")
 async def reply(cid: str, body: Reply, request: Request, user: User) -> dict:
-    if not await request.app.state.service.desk_reply(cid, body.text.strip(), user):
+    if not await request.app.state.service.desk_reply(cid, body.text, user):
         raise HTTPException(409, "This customer said STOP. They must not be messaged.")
     return {}
 
 
 class DeskAction(BaseModel):
     action: Literal["reattempt", "prepaid", "rto"]
-    date: str = ""
+    date: Date | None = None
     slot: str = ""
 
 
@@ -191,11 +192,17 @@ class DeskAction(BaseModel):
 async def act(cid: str, body: DeskAction, request: Request, user: User) -> dict:
     service = request.app.state.service
     if body.action == "reattempt":
-        if body.slot not in SLOTS or problem(
-            date.fromisoformat(body.date), body.slot, service.clock()
+        if (
+            not body.date
+            or body.slot not in SLOTS
+            or problem(body.date, body.slot, service.clock())
         ):
             raise HTTPException(422, "Pick a day within 3 days, not a Sunday, and a slot")
-        payload = {"date": body.date, "slot": body.slot, "note": f"Booked by desk ({user})"}
+        payload = {
+            "date": body.date.isoformat(),
+            "slot": body.slot,
+            "note": f"Booked by desk ({user})",
+        }
     else:
         payload = {"mode": "prepaid"} if body.action == "prepaid" else {"reason": f"Desk ({user})"}
     written = await service.desk_action(cid, body.action, payload, user)
@@ -259,4 +266,4 @@ async def save_brand(body: BrandConfig) -> dict:
 
 @router.get("/stream")
 async def console_stream() -> StreamingResponse:
-    return event_stream("console")
+    return event_stream(live.CONSOLE)

@@ -44,15 +44,14 @@ type Row = { tone?: "good" | "warn" | "bad"; title: ReactNode; more?: ReactNode 
 function describe({ kind, detail: d }: LogEvent): Row {
   switch (kind) {
     case "ndr_received":
-      // The sandbox puts the same remark on every delivery made for the demo, whatever the reason
-      return { title: `Failed delivery received: ${REASONS[d.reason] ?? d.reason}`, more: d.remark && d.source !== "demo" && `Courier wrote “${d.remark}”` };
+      return { title: `Failed delivery received: ${REASONS[d.reason] ?? d.reason}` };
     case "not_contacted":
       return { tone: "warn", title: "Not contacted", more: "This customer opted out earlier" };
     case "understood": {
       const words = String(d.intent ?? "").split(", ").map((w) => (w === "yes" || w === "no" ? `“${w}”` : INTENTS[w])).filter(Boolean);
       if (d.day || d.slot) words.push([d.day && day(d.day), d.slot].filter(Boolean).join(", "));
       if (d.address_parts) words.push(`gave ${String(d.address_parts).replace("line1", "house and street")}`);
-      return { title: words.length ? `Understood: ${words.join("; ")}` : "Message not understood", more: d.read_by === "gemini" && "Read by Gemini, from a masked copy" };
+      return { title: words.length ? `Understood: ${words.join("; ")}` : "Message not understood", more: String(d.read_by).includes("gemini") && "Read by Gemini, from a masked copy" };
     }
     case "courier_never_came":
       return { tone: "warn", title: "Customer says the courier never came", more: "Counted on the Numbers page as a possible fake attempt" };
@@ -62,7 +61,7 @@ function describe({ kind, detail: d }: LogEvent): Row {
         : { tone: "warn", title: d.result === "invalid" ? "Pincode checked: it does not exist" : "Pincode checked: not served" };
     case "tms_write": {
       const tone = d.status === "done" ? "good" : d.status === "pending" ? "warn" : "bad";
-      const state = { done: "saved in the TMS", pending: "not confirmed yet, will retry", rejected: "refused by the TMS", mismatch: "TMS shows something else" }[d.status as string];
+      const state = { done: "saved in the TMS", pending: "not confirmed yet, will retry", rejected: "refused by the TMS", mismatch: "TMS shows something else", cancelled: "replaced or no longer needed" }[d.status as string];
       return {
         tone,
         title: `${ACTIONS[d.action] ?? d.action}${d.what ? ` (${day(d.what.split(" ")[0])}, ${d.what.split(" ")[1]})` : ""} ${state}`,

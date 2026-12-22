@@ -1,7 +1,5 @@
 """What a customer's browser can reach: their own chat, and the public demo."""
 
-import time
-from collections import defaultdict, deque
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -9,24 +7,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import db, live
+from app.api.guard import Text, caller, limit_calls
 from app.tms import TmsError
 
 router = APIRouter(prefix="/api")
-
-_recent: dict[str, deque] = defaultdict(deque)
-
-
-def limit_calls(key: str, per_minute: int) -> None:
-    """Small in-memory limit so the public pages cannot be used to flood the TMS."""
-    calls, now = _recent[key], time.monotonic()
-    while calls and calls[0] < now - 60:
-        calls.popleft()
-    if len(calls) >= per_minute:
-        raise HTTPException(429, "Too many requests. Please wait a minute.")
-    calls.append(now)
-    if len(_recent) > 5000:
-        for old in [k for k, v in _recent.items() if not v or v[-1] < now - 60]:
-            del _recent[old]
 
 
 class DemoStart(BaseModel):
@@ -42,13 +26,13 @@ class DemoStart(BaseModel):
 
 
 class Incoming(BaseModel):
-    text: str = Field(min_length=1, max_length=1000)
+    text: Text = Field(min_length=1, max_length=1000)
 
 
 @router.post("/demo")
 async def start_demo(body: DemoStart, request: Request) -> dict:
     """Create a fresh failed delivery in the TMS sandbox and open its chat."""
-    limit_calls(f"demo:{_ip(request)}", 6)
+    limit_calls(f"demo:{caller(request)}", 6)
     service, feed = request.app.state.service, request.app.state.feed
     try:
         tms = await service.tms(feed.demo)
@@ -107,15 +91,12 @@ async def demo_shipment(cid: str, request: Request) -> dict:
 
 
 @router.get("/chat/{cid}/stream")
-async def chat_stream(cid: str) -> StreamingResponse:
-    return event_stream(cid)
+async def chat_stream(cid: str, request: Request) -> StreamingResponse:
+    if not await request.app.state.service.load(cid):
+        raise HTTPException(404, "This chat does not exist")
+    return event_stream(live.chat(cid))
 
 
 def event_stream(topic: str) -> StreamingResponse:
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
     return StreamingResponse(live.stream(topic), media_type="text/event-stream", headers=headers)
-
-
-def _ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "")
-    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "?")

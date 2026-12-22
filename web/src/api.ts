@@ -24,25 +24,27 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   return r.json();
 }
 
-/** Load a path, keep the old data on screen while reloading. */
-export function useData<T>(path: string | null) {
+/** Load a path, keep the old data on screen while reloading. With a search, it is sent as the body. */
+export function useData<T>(path: string | null, search?: object) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const latest = useRef(path);
-  latest.current = path;
+  const body = search && JSON.stringify(search);
+  const wanted = `${path} ${body}`;
+  const latest = useRef(wanted);
+  latest.current = wanted;
 
   const reload = useCallback(async () => {
     if (!path) return;
     try {
-      const fresh = await api<T>(path);
-      if (latest.current === path) {
+      const fresh = await (body ? api<T>(path, "POST", JSON.parse(body)) : api<T>(path));
+      if (latest.current === wanted) {
         setData(fresh);
         setError(null);
       }
     } catch (e) {
-      if (latest.current === path) setError(e as ApiError);
+      if (latest.current === wanted) setError(e as ApiError);
     }
-  }, [path]);
+  }, [path, body, wanted]);
 
   useEffect(() => {
     void reload();

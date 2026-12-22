@@ -5,7 +5,14 @@ import json
 from collections import defaultdict
 from collections.abc import AsyncIterator
 
+CONSOLE = "console"  # carries the id of every chat, so only for people who are signed in
+
 _listeners: dict[str, set[asyncio.Queue]] = defaultdict(set)
+
+
+def chat(cid: str) -> str:
+    """The topic of one chat. The prefix keeps a chat link from ever naming the console's."""
+    return f"chat:{cid}"
 
 
 def publish(topic: str, kind: str, **data) -> None:
@@ -15,7 +22,7 @@ def publish(topic: str, kind: str, **data) -> None:
 
 
 async def stream(topic: str) -> AsyncIterator[str]:
-    """Server-sent events for one topic: a conversation id, or "console"."""
+    """Server-sent events for one topic."""
     queue: asyncio.Queue = asyncio.Queue()
     _listeners[topic].add(queue)
     try:

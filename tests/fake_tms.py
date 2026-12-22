@@ -29,6 +29,7 @@ class FakeTms(httpx.AsyncBaseTransport):
         # "500" fails before committing, "500_after" commits and then fails.
         self.faults: list[str] = []
         self.read_faults: list[str] = []
+        self.known_keys: set[str] | None = None  # None accepts every API key
         self.gate: asyncio.Event | None = None  # when set, writes wait here
 
     def add(self, reason="CUSTOMER_NOT_REACHABLE", language="en", **extra) -> str:
@@ -74,6 +75,9 @@ class FakeTms(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         path, key = request.url.path, request.headers.get("Idempotency-Key")
         self.requests.append((request.method, path, key))
+        api_key = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if self.known_keys is not None and api_key not in self.known_keys:
+            return _error(401, "UNAUTHORIZED")
         if request.method == "GET":
             if self.read_faults:
                 return self._fault(self.read_faults.pop(0))

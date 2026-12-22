@@ -62,7 +62,7 @@ class Feed:
         url = settings().public_url.rstrip("/")
         if not url:
             return
-        url = f"{url}/webhooks/tms"
+        url = f"{url}{settings().webhook_path()}"
         row = await db.row("select webhook_url from tenants where id = %s", self.desk)
         if row["webhook_url"] != url:
             await (await self.service.tms(self.desk)).register_webhook(url)

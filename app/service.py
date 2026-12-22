@@ -149,15 +149,13 @@ class Service:
                 chat.m.lang, chat.m.dump(), lose_responses,
             )  # fmt: skip
             cid = conversation["id"]
-            await self.log(
-                cid, "ndr_received", reason=case.reason, remark=case.remark, source=source
-            )
+            await self.log(cid, "ndr_received", reason=case.reason, source=source)
             if opening:
                 await self._send(cid, "agent", opening)
                 await self._set_due(cid, chat.m, reminded=False)
             else:
                 await self.log(cid, "not_contacted", why="customer opted out earlier")
-            live.publish("console", "conversation", id=cid)
+            live.publish(live.CONSOLE, "conversation", id=cid)
             return conversation
 
     async def _running(self, ndr_row: dict, source: str) -> dict | None:
@@ -239,7 +237,7 @@ class Service:
         await self._set_due(cid, m, reminded=c["reminded_at"] is not None)
         if chat.desk.unanswered:
             self.spawn(self._finish_later(cid))
-        live.publish("console", "conversation", id=cid)
+        live.publish(live.CONSOLE, "conversation", id=cid)
         return True
 
     async def _silence(self, c: dict) -> None:
@@ -270,7 +268,7 @@ class Service:
             self.due.pop(other, None)
             if other != cid:
                 await self.log(other, "now_opted_out", why="said STOP in another chat")
-                live.publish("console", "conversation", id=other)
+                live.publish(live.CONSOLE, "conversation", id=other)
 
     async def _send(self, cid: str, sender: str, text: str, *, goodbye: bool = False) -> bool:
         """The only way a message gets out. After STOP it lets nothing pass but the goodbye."""
@@ -281,7 +279,9 @@ class Service:
             sender, text, self.clock(), cid, goodbye or sender == "customer",
         )  # fmt: skip
         if message:
-            live.publish(cid, "message", message={**message, "at": message["at"].isoformat()})
+            live.publish(
+                live.chat(cid), "message", message={**message, "at": message["at"].isoformat()}
+            )
         return bool(message)
 
     async def log(self, cid: str, kind: str, **detail) -> None:
@@ -290,7 +290,7 @@ class Service:
             "insert into events (conversation_id, kind, detail, at) values (%s, %s, %s, %s)",
             cid, kind, detail, self.clock(),
         )  # fmt: skip
-        live.publish(cid, "event")
+        live.publish(live.chat(cid), "event")
 
     async def brand(self, name: str) -> Brand:
         row = await db.row("select * from brands where name = %s", name)
@@ -342,7 +342,7 @@ class Service:
         )  # fmt: skip
         await self.log(cid, event, by=who)
         await self._set_due(cid, m, reminded=c["reminded_at"] is not None)
-        live.publish("console", "conversation", id=cid)
+        live.publish(live.CONSOLE, "conversation", id=cid)
 
     async def desk_reply(self, cid: str, text: str, who: str) -> bool:
         """False if the customer opted out: the desk may not message them either."""
@@ -353,7 +353,7 @@ class Service:
             if c["handoff_reason"] != "taken_over":
                 await self._change_hands(c, "human", "desk_took_over", who)
             sent = await self._send(cid, "desk", text)
-            live.publish("console", "conversation", id=cid)
+            live.publish(live.CONSOLE, "conversation", id=cid)
             return sent
 
     async def desk_action(self, cid: str, action: str, body: dict, who: str) -> Written:
@@ -433,7 +433,7 @@ class Service:
                     self.clock(), chat.m.dump(), cid,
                 )  # fmt: skip
             await self._set_due(cid, chat.m, reminded=True)
-            live.publish("console", "conversation", id=cid)
+            live.publish(live.CONSOLE, "conversation", id=cid)
 
     # Writes the TMS never answered
 

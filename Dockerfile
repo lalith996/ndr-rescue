@@ -16,4 +16,4 @@ COPY evals/sample_conversations.jsonl evals/
 COPY --from=web /web/dist web/dist
 RUN useradd --system app
 USER app
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

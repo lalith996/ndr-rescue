@@ -163,13 +163,13 @@ async def test_webhook_delivered_twice_starts_one_chat(world):
 async def test_console_needs_a_login_and_shows_the_chat(world, monkeypatch):
     monkeypatch.setattr(settings(), "ops_password", "test-password")
     cid = await live_chat(world)
-    assert (await world.http.get("/api/console/conversations")).status_code == 401
+    assert (await world.http.post("/api/console/conversations", json={})).status_code == 401
     wrong = {"user": "ops", "password": "nope"}
     assert (await world.http.post("/api/login", json=wrong)).status_code == 401
     right = {"user": "ops", "password": "test-password"}
     assert (await world.http.post("/api/login", json=right)).status_code == 200
 
-    listed = (await world.http.get("/api/console/conversations?status=open")).json()
+    listed = (await world.http.post("/api/console/conversations", json={"status": "open"})).json()
     assert [c["id"] for c in listed["items"]] == [cid]
     await world.service.hear(cid, "tomorrow evening")
     await world.service.hear(cid, "yes")

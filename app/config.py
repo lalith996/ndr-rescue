@@ -1,3 +1,4 @@
+import hmac
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +31,11 @@ class Settings(BaseSettings):
     reminder_minutes: float = 30
     handoff_minutes: float = 30
     poll_minutes: float = 10
+
+    def webhook_path(self) -> str:
+        """The TMS does not sign its events, so the address itself is the secret."""
+        secret = hmac.new(self.secret_key.encode(), b"tms-webhook", "sha256").hexdigest()[:32]
+        return f"/webhooks/tms/{secret}"
 
 
 @lru_cache

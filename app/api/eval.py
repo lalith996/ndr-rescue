@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import db
+from app.api.guard import Code, Text, caller, limit_calls
 from app.config import settings
 from app.tms import TmsRejected, TmsUnavailable
 
@@ -11,27 +12,30 @@ router = APIRouter(prefix="/api/eval")
 
 
 class Start(BaseModel):
-    awb: str = Field(min_length=1, max_length=64)
-    tms_api_key: str = Field(min_length=1, max_length=256)
+    awb: Code = Field(max_length=64)
+    tms_api_key: Code = Field(max_length=256)
 
 
 class Incoming(BaseModel):
-    text: str = Field(max_length=4000)
+    text: Text = Field(max_length=4000)
 
 
-def _check_enabled() -> None:
+def _check(request: Request, what: str, per_minute: int) -> None:
     if not settings().eval_enabled:
         raise HTTPException(404)
+    limit_calls(f"eval {what}:{caller(request)}", per_minute)  # far above what a test run needs
 
 
 @router.post("/conversations")
 async def start(body: Start, request: Request) -> dict:
-    _check_enabled()
+    _check(request, "start", 240)
     service = request.app.state.service
-    tenant = await service.tenant(body.tms_api_key.strip(), "eval")
+    tenant = await service.tenant(body.tms_api_key, "eval")
     try:
-        conversation = await service.open(tenant, body.awb.strip(), "eval")
+        conversation = await service.open(tenant, body.awb, "eval")
     except TmsRejected as e:
+        if e.code == "UNAUTHORIZED":
+            await service.forget_tenant(tenant)
         status = {"UNAUTHORIZED": 401, "NOT_FOUND": 404}.get(e.code, 502)
         raise HTTPException(status, f"TMS said {e.code}") from None
     except TmsUnavailable:
@@ -49,7 +53,7 @@ async def start(body: Start, request: Request) -> dict:
 
 @router.post("/conversations/{conversation_id}/messages")
 async def message(conversation_id: str, body: Incoming, request: Request) -> dict:
-    _check_enabled()
+    _check(request, "message", 1200)
     service = request.app.state.service
     conversation = await service.load(conversation_id)
     if not conversation or conversation["source"] != "eval":

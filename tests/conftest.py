@@ -10,6 +10,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app import db
 from app.agent.slots import IST
+from app.api import guard
 from app.config import ROOT, settings
 from app.feed import Feed
 from app.main import app
@@ -104,6 +105,7 @@ async def world(database):
         """truncate tenants, ndrs, conversations, messages, events, writes, opt_outs, brands,
            llm_calls restart identity cascade"""
     )
+    guard._recent.clear()
     w = World()
     app.state.service, app.state.feed = w.service, w.feed
     async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as w.http:
