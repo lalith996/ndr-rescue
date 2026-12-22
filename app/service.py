@@ -184,7 +184,7 @@ class Service:
             if "never_came" in reading.wants:
                 await self.log(cid, "courier_never_came")
             answer = await chat.hear(reading)
-            await self._save(c, chat, answer)
+            await self._save(c, chat, answer, replied=True)
             return answer
 
     async def load(self, cid: str) -> dict | None:
@@ -196,7 +196,9 @@ class Service:
         desk = Outbox(self, c, ndr)
         return Chat(case, await self.brand(case.brand), memory, desk, self.clock())
 
-    async def _save(self, c: dict, chat: Chat, answer: str | None) -> None:
+    async def _save(
+        self, c: dict, chat: Chat, answer: str | None, *, replied: bool = False
+    ) -> None:
         m, cid, now = chat.m, c["id"], self.clock()
         if answer:
             await self._send(cid, "agent", answer)
@@ -206,7 +208,7 @@ class Service:
                       memory = %s, updated_at = %s, replied_at = coalesce(replied_at, %s),
                       resolved_at = coalesce(resolved_at, %s)
                where id = %s""",
-            m.status, m.outcome, m.handoff_reason, m.lang, m.dump(), now, now,
+            m.status, m.outcome, m.handoff_reason, m.lang, m.dump(), now, now if replied else None,
             now if done else None, cid,
         )  # fmt: skip
         if m.status != c["status"]:
@@ -307,9 +309,11 @@ class Service:
 
     async def desk_reply(self, cid: str, text: str, who: str) -> bool:
         """False if the customer opted out: the desk may not message them either."""
-        if (await self.load(cid))["status"] == "opted_out":
+        c = await self.load(cid)
+        if c["status"] == "opted_out":
             return False
-        await self.take_over(cid, who)
+        if c["handoff_reason"] != "taken_over":
+            await self.take_over(cid, who)
         await self._send(cid, "desk", text)
         live.publish("console", "conversation", id=cid)
         return True
@@ -321,9 +325,8 @@ class Service:
             chat = await self._chat(c)
             await self.log(cid, "desk_action", action=action, by=who)
             written = await chat.desk.write(action, body)
-            if written.status == "done":
-                _settle(chat.m, action, body)
-            await self._save(c, chat, None)
+            told = chat.desk_did(action, written.shipment) if written.status == "done" else None
+            await self._save(c, chat, told)
             return written
 
     # Timers: one reminder, then a person
@@ -403,7 +406,7 @@ class Service:
                     ):
                         written = await chat.desk.write(w["action"], w["body"])
                         if written.status == "done" and w["action"] != "opt_out":
-                            _settle(chat.m, w["action"], w["body"])
+                            answer = chat.desk_did(w["action"], written.shipment)
                 if not chat.desk.unanswered:
                     await self._save(c, chat, answer)
                     return
@@ -415,16 +418,6 @@ class Service:
             if chat.m.status == "open":
                 answer = chat.give_up()
             await self._save(c, chat, answer)
-
-
-def _settle(m: Memory, action: str, body: dict) -> None:
-    """Record what a person at the desk did."""
-    m.outcome = action
-    if action == "prepaid":
-        return
-    m.status, m.handoff_reason, m.plan = "resolved", None, {}
-    if action == "reattempt":
-        m.booked = {"date": body["date"], "slot": body["slot"]}
 
 
 class Outbox:

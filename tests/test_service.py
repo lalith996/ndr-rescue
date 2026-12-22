@@ -101,6 +101,17 @@ async def test_agent_is_silent_while_a_person_is_in_the_chat(world):
     assert "Is that right?" in await world.service.hear(cid, "tomorrow evening")
 
 
+async def test_customer_hears_about_what_the_desk_did(world):
+    cid = await live_chat(world, language="hinglish")
+    await world.service.take_over(cid, "ops")
+    await world.service.desk_action(cid, "prepaid", {"mode": "prepaid"}, "ops")
+    assert "https://pay.dellivery.example/" in (await texts(cid))[-1]
+    slot = {"date": "2026-12-23", "slot": "evening", "note": ""}
+    await world.service.desk_action(cid, "reattempt", slot, "ops")
+    assert "book ho gayi" in (await texts(cid))[-1]
+    assert (await world.service.load(cid))["status"] == "resolved"
+
+
 async def test_brand_settings_change_what_the_agent_may_do(world):
     await db.run(
         "insert into brands values ('Wakefit', 'formal', '{reattempt,address,rto}', '{en,hi}')"
@@ -109,6 +120,7 @@ async def test_brand_settings_change_what_the_agent_may_do(world):
     assert (await world.service.load(cid))["lang"] == "en"
     await world.service.hear(cid, "I want to pay online")
     assert await db.row("select 1 from writes") is None
+    assert (await world.service.load(cid))["handoff_reason"] == "prepaid_not_allowed"
 
 
 async def test_going_live_does_not_message_the_whole_backlog(world):
@@ -124,6 +136,17 @@ async def test_going_live_does_not_message_the_whole_backlog(world):
     assert await world.feed.sync() == 2
     chats = await db.rows("select n.awb from conversations c join ndrs n on n.id = c.ndr")
     assert [c["awb"] for c in chats] == [fresh] != [old]
+
+
+async def test_restart_during_the_first_import_still_messages_nobody(world):
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    for _ in range(120):
+        world.tms.add()
+    async for page in (await world.service.tms(world.feed.desk)).open_ndrs():
+        world.feed.known.update(n["ndr_id"] for n in page["data"])  # got one page, then died
+        break
+    await world.feed.sync()
+    assert await db.rows("select 1 from conversations") == []
 
 
 async def test_webhook_delivered_twice_starts_one_chat(world):

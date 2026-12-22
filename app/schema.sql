@@ -4,6 +4,7 @@ create table if not exists tenants (
     kind        text not null,                  -- desk | demo | eval
     api_key     text not null,                  -- encrypted
     webhook_url text,                           -- where the TMS sends ndr.created events
+    imported_at timestamptz,                    -- when the first full read of the feed finished
     created_at  timestamptz not null default now()
 );
 

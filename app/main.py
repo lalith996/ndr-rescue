@@ -74,7 +74,7 @@ app.include_router(console.login)
 app.include_router(console.router)
 
 
-@app.get("/healthz")
+@app.api_route("/healthz", methods=["GET", "HEAD"])
 async def healthz() -> dict:
     return {"ok": True}  # does not touch the database, so Neon can sleep
 
@@ -86,7 +86,7 @@ async def tms_webhook(request: Request) -> dict:
         payload = await request.json()
     except ValueError:
         return JSONResponse({"detail": "Expected JSON"}, 400)
-    chat.limit("webhook", 120)
+    chat.limit_calls("webhook", 120)
     request.app.state.service.spawn(request.app.state.feed.webhook(payload))
     return {"accepted": True}
 
@@ -94,7 +94,7 @@ async def tms_webhook(request: Request) -> dict:
 if WEB.exists():
     app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def page(path: str) -> FileResponse:
         file = (WEB / path).resolve()
         if path and file.is_file() and file.is_relative_to(WEB):

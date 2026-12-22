@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api")
 _recent: dict[str, deque] = defaultdict(deque)
 
 
-def limit(key: str, per_minute: int) -> None:
+def limit_calls(key: str, per_minute: int) -> None:
     """Small in-memory limit so the public pages cannot be used to flood the TMS."""
     calls, now = _recent[key], time.monotonic()
     while calls and calls[0] < now - 60:
@@ -48,7 +48,7 @@ class Incoming(BaseModel):
 @router.post("/demo")
 async def start_demo(body: DemoStart, request: Request) -> dict:
     """Create a fresh failed delivery in the TMS sandbox and open its chat."""
-    limit(f"demo:{_ip(request)}", 6)
+    limit_calls(f"demo:{_ip(request)}", 6)
     service, feed = request.app.state.service, request.app.state.feed
     try:
         tms = await service.tms(feed.demo)
@@ -78,7 +78,7 @@ async def read_chat(cid: str, request: Request) -> dict:
 
 @router.post("/chat/{cid}/messages")
 async def send(cid: str, body: Incoming, request: Request) -> dict:
-    limit(f"chat:{cid}", 30)
+    limit_calls(f"chat:{cid}", 30)
     service = request.app.state.service
     if not await service.load(cid):
         raise HTTPException(404, "This chat does not exist")
@@ -95,7 +95,7 @@ async def demo_shipment(cid: str, request: Request) -> dict:
     )
     if not c or c["source"] != "demo":
         raise HTTPException(404)
-    limit(f"shipment:{cid}", 12)
+    limit_calls(f"shipment:{cid}", 12)
     try:
         shipment = await (await request.app.state.service.tms(c["tenant_id"])).shipment(c["awb"])
     except TmsError:

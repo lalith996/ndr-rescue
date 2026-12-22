@@ -347,12 +347,6 @@ hinglish = "Aapka note courier tak pahucha dunga."
 hi = "आपका नोट कूरियर तक पहुँचा दूँगा।"
 ta = "உங்கள் குறிப்பை கூரியரிடம் சொல்கிறேன்."
 
-[no_prepaid]
-en = "Online payment is not available for this order, so please pay in cash."
-hinglish = "Is order ke liye online payment available nahi hai, isliye cash dena hoga."
-hi = "इस ऑर्डर के लिए ऑनलाइन भुगतान उपलब्ध नहीं है, इसलिए नकद देना होगा।"
-ta = "இந்த ஆர்டருக்கு ஆன்லைன் கட்டணம் இல்லை, எனவே பணமாகச் செலுத்தவும்."
-
 [already_prepaid]
 en = "This order is already set to online payment."
 hinglish = "Yeh order pehle se online payment par hai."

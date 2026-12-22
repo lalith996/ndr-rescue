@@ -83,7 +83,8 @@ class Feed:
         chooses when to contact them, so going live does not message 850 people at once.
         """
         tms, added = await self.service.tms(self.desk), 0
-        backlog = not self.known
+        tenant = await db.row("select imported_at from tenants where id = %s", self.desk)
+        backlog = tenant["imported_at"] is None  # still true if a restart cut the first read short
         async for page in tms.open_ndrs():
             new = [n for n in page["data"] if n["ndr_id"] not in self.known]
             if not new:
@@ -96,6 +97,10 @@ class Feed:
             cutoff = self.service.clock() - FRESH
             self.waiting.update(
                 n["awb"] for n in new if datetime.fromisoformat(n["attempted_at"]) > cutoff
+            )
+        if backlog:
+            await db.run(
+                "update tenants set imported_at = %s where id = %s", self.service.clock(), self.desk
             )
         self.first_sync.set()
         await self.contact_waiting()

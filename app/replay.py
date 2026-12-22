@@ -21,11 +21,12 @@ SAMPLES = ROOT / "evals" / "sample_conversations.jsonl"
 
 async def fill_empty_console(service: Service, feed: Feed) -> None:
     count = settings().replay_samples
-    if not count or await db.row("select 1 from conversations where source = 'replay' limit 1"):
+    done = await db.row("select count(*)::int as n from conversations where source = 'replay'")
+    if done["n"] >= count:
         return
     await feed.first_sync.wait()
     samples = [json.loads(line) for line in SAMPLES.read_text().splitlines()]
-    for sample in samples[:: max(len(samples) // count, 1)][:count]:
+    for sample in samples[:: max(len(samples) // count, 1)][done["n"] : count]:
         ndr = await db.row(
             """select awb from ndrs n where tenant_id = %s and backlog and tms_status = 'NDR'
                    and reason = %s and language is not distinct from %s

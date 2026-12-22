@@ -135,6 +135,20 @@ class Chat:
         self.hand_off("tms_down")
         return self._message()
 
+    def desk_did(self, action: str, shipment: dict) -> str | None:
+        """A person at the desk changed the delivery. Tell the customer in their language."""
+        m = self.m
+        m.outcome = action
+        if action == "prepaid":
+            self.say("prepaid_done", link=shipment.get("payment_link", ""))
+            return self._message()
+        m.status, m.handoff_reason, m.plan = "resolved", None, {}
+        if action == "rto":
+            self.say("return_done")
+        else:
+            self._booked(shipment["next_attempt"])
+        return self._message()
+
     # Deciding
 
     async def _respond(self, r: Reading) -> None:
@@ -145,6 +159,8 @@ class Chat:
             return self.hand_off("says_received")
         if "human" in r.wants:
             return self.hand_off("asked_for_person")
+        if switched_off := self._not_allowed(r):
+            return self.hand_off(f"{switched_off}_not_allowed")
         if r.abuse and not r.usable and not r.yes:
             m.status, m.plan = "closed", {}
             return self.say("close_politely")
@@ -181,6 +197,15 @@ class Chat:
             return await self._next_step()
         self._side_answer(r)
 
+    def _not_allowed(self, r: Reading) -> str | None:
+        """Something this brand has switched off for the agent. The desk decides instead."""
+        allowed = self.brand.actions
+        if "prepaid" in r.wants and "prepaid" not in allowed and not self.case.prepaid:
+            return "prepaid"
+        if (r.address or "wrong_address" in r.wants) and "address" not in allowed:
+            return "address"
+        return None
+
     def _update_plan(self, r: Reading) -> bool:
         """Fold the message into the plan. True if the customer told us something new."""
         m = self.m
@@ -200,7 +225,7 @@ class Chat:
         if r.address:
             m.plan.pop("address", None)
             m.address.update(r.address)
-        if "prepaid" in r.wants and not self.case.prepaid and "prepaid" in self.brand.actions:
+        if "prepaid" in r.wants and not self.case.prepaid:
             m.plan["prepaid"] = True
         if "cash" in r.wants:
             m.plan.pop("prepaid", None)
@@ -279,7 +304,7 @@ class Chat:
         m = self.m
         if "return" in m.plan:
             if "rto" not in self.brand.actions:
-                return self.hand_off("return_not_allowed")
+                return self.hand_off("rto_not_allowed")
             return self._ask_confirm()
         if m.address and "address" not in m.plan and not await self._complete_address():
             return
@@ -357,7 +382,7 @@ class Chat:
         elif "where" in r.wants:
             self.say("where")
         elif "prepaid" in r.wants:
-            self.say("already_prepaid" if self.case.prepaid else "no_prepaid")
+            self.say("already_prepaid")
         elif not (
             r.wants & {"greeting", "thanks", "never_came", "wrong_address"}
             or r.note
@@ -455,11 +480,8 @@ class Chat:
             if not await self._write("reattempt", {**visit, "note": note}):
                 return
             m.plan = {}
-            m.booked = self.last.shipment.get("next_attempt") or visit
             m.status, m.outcome = "resolved", "reattempt"
-            self._say_visit("booked", m.booked)
-            if not self.case.prepaid:
-                self.say("keep_cash")
+            self._booked(self.last.shipment.get("next_attempt") or visit)
             if m.note:
                 self.say("note_added")
         elif m.booked:
@@ -470,6 +492,12 @@ class Chat:
                 m.asked = "slot"
                 return self.say("ask_slot", day=self._day(m.day))
             self._ask_visit()
+
+    def _booked(self, visit: dict) -> None:
+        self.m.booked = visit
+        self._say_visit("booked", visit)
+        if not self.case.prepaid:
+            self.say("keep_cash")
 
     async def _write(self, action: str, body: dict) -> bool:
         self.last = result = await self.desk.write(action, body)

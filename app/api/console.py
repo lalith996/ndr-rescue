@@ -4,7 +4,7 @@ import hmac
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, Field
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from app import db, metrics
 from app.agent import replies
 from app.agent.slots import SLOTS, problem
-from app.api.chat import event_stream, limit
+from app.api.chat import event_stream, limit_calls
 from app.config import settings
 from app.tms import TmsError
 
@@ -42,7 +42,7 @@ class Login(BaseModel):
 
 @login.post("/login")
 async def sign_in(body: Login, request: Request, response: Response) -> dict:
-    limit(f"login:{request.client.host if request.client else '?'}", 10)
+    limit_calls(f"login:{request.client.host if request.client else '?'}", 10)
     s = settings()
     good = hmac.compare_digest(body.user.encode(), s.ops_user.encode())
     good &= hmac.compare_digest(body.password.encode(), s.ops_password.encode())
@@ -76,7 +76,7 @@ left join lateral (
     select text, sender from messages where conversation_id = c.id order by id desc limit 1
 ) last on true
 where not c.superseded
-  and (%(status)s = '' or c.status = %(status)s)
+  and (%(status)s = '' or c.status = %(status)s or (%(status)s = 'resolved' and c.status = 'closed'))
   and (%(outcome)s = '' or c.outcome = %(outcome)s)
   and (%(reason)s = '' or n.reason = %(reason)s)
   and (%(brand)s = '' or n.brand = %(brand)s)
@@ -84,7 +84,7 @@ where not c.superseded
   and (%(source)s = '' or c.source = %(source)s)
   and (%(q)s = '' or n.awb ilike %(like)s or n.customer_name ilike %(like)s)
 order by (c.status = 'human') desc, c.updated_at desc
-limit 100 offset %(offset)s
+limit %(limit)s
 """
 
 
@@ -97,11 +97,11 @@ async def conversations(
     lang: str = "",
     source: str = "",
     q: str = "",
-    offset: int = 0,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> dict:
     filters = {
         "status": status, "outcome": outcome, "reason": reason, "brand": brand, "lang": lang,
-        "source": source, "q": q.strip(), "like": f"%{q.strip()}%", "offset": max(offset, 0),
+        "source": source, "q": q.strip(), "like": f"%{q.strip()}%", "limit": limit,
     }  # fmt: skip
     counts = await db.rows(
         "select status, count(*)::int as n from conversations where not superseded group by status"
