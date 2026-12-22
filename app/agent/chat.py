@@ -261,13 +261,15 @@ class Chat:
                 self.said = []
                 return self.say("no_promise")
 
+        # We offered "tomorrow evening" and they say "send it tomorrow": the evening is still open.
+        half_answer = m.plan.get("offered") and r.day and not (r.slot or r.any_time or r.yes)
         changed = self._update_plan(r)
         if "wrong_address" in r.wants:
             m.plan.pop("address", None)
             m.address, m.asked = {}, "address"
             return self.say("ask_address")
         if m.asked in ("confirm", "confirm_return") and m.plan and not changed:
-            if self._agrees(r) or (agreed and not r.no):
+            if (self._agrees(r) and not half_answer) or (agreed and not r.no):
                 return await self._carry_out()
             if r.no and not r.yes:
                 return self._declined()
@@ -342,6 +344,9 @@ class Chat:
             m.plan.pop("address", None)
             self._add_address(r.address)
         if "prepaid" in r.wants and not self.case.prepaid:
+            took_it = r.day or r.slot or r.any_time or r.yes
+            if m.plan.get("offered") and not took_it:  # the visit was our idea, not theirs
+                m.plan.pop("offered"), m.plan.pop("visit", None)
             m.plan["prepaid"] = True
         if "cash" in r.wants:
             m.plan.pop("prepaid", None)
@@ -405,6 +410,10 @@ class Chat:
             return True
         if m.asked == "landmark" and (r.no or r.yes):
             m.address["landmark"] = ""
+            return True
+        same = r.yes or "right_address" in r.wants
+        if m.asked == "pincode" and same and self.case.address.get("pincode"):
+            m.address["pincode"] = self.case.address["pincode"]  # "same as before". We read it back
             return True
         if m.asked in ("address", "pincode", "landmark"):
             if "right_address" not in r.wants:

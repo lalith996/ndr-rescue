@@ -29,6 +29,12 @@ NAMES_IN_CAPITALS = {
     "badal",
 }
 AGREEING = {"deliver", "prepaid", "cash", "thanks"}  # what people say along with a yes
+# "Is this address right?" "Yes, change it": change it to that one. Next to a visit it is a no.
+CHANGE_IT = re.compile(
+    r"^(\s*(?:yes|yeah|yep|ya|ok|ha+n?|theek hai|thik hai|हाँ|हां|जी|ठीक है|ஆமாம்|ஆமா|ஆம்|சரி|aama|seri)(?:[ ,.]+(?:ji|जी|हाँ|now|ab|अब|இப்போ))*[ ,.]+)"
+    r"(?:(?:change|update) (?:it|that)|badal (?:do|dijiye|lo)|change kar (?:do|dijiye)|बदल (?:दो|दीजिए|दीजिये|लो)|மாத்திடுங்க|மாத்துங்க|maathidunga|maathunga)",
+    re.IGNORECASE,
+)
 OUR_TAGS = {"[ADDRESS]", "[NUMBER]", "[WORD]"}
 
 
@@ -61,6 +67,8 @@ async def understand(
 ) -> tuple[Reading, llm.Usage | None]:
     visit = memory.plan.get("visit") or memory.booked or {}
     agreed_slot = visit.get("slot") or memory.slot
+    if memory.asked == "confirm" and "address" in memory.plan:
+        text = CHANGE_IT.sub(r"\1 ok", text)
     reading, masked = read(text, memory.asked, now, agreed_slot, case.name)
     if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
         return reading, None
@@ -112,8 +120,9 @@ def says_enough(masked: str) -> bool:
 def merge(rules: Reading, gemini: Reading) -> Reading:
     """Gemini adds meaning. It never removes or overrules what the phrase lists found.
 
-    It can stop a confirmation but never make one: whatever only Gemini heard moves the chat
-    along, and then we read the plan back and ask again.
+    A write needs a yes from the customer that our own lists can see. If that yes comes with
+    words we do not know, Gemini may settle it. Without one, whatever Gemini hears only moves the
+    chat along, and then we read the plan back and ask. It may always stop a confirmation.
     """
     heard = (rules.yes, set(rules.wants), rules.day, rules.slot)
     rules.source = "rules and gemini"
@@ -138,15 +147,16 @@ def merge(rules: Reading, gemini: Reading) -> Reading:
         rules.any_time = rules.any_time or gemini.any_time
 
     rules.yes = rules.yes or gemini.yes
-    if gemini.no or gemini.opt_out or gemini.concession or gemini.abuse:
-        rules.clear = False
-    # Next to a yes from the customer it may say "wants the parcel" as well. Without one, or
-    # with anything else new, we ask again.
-    agreeing = AGREEING if heard[0] else set()
-    if not (gemini.yes or gemini.wants & AGREEING):
-        rules.clear = False
-    if heard != (rules.yes, rules.wants - (agreeing - heard[1]), rules.day, rules.slot):
-        rules.clear = False
+    objects = gemini.no or gemini.opt_out or gemini.concession or gemini.abuse
+    agrees = gemini.yes or gemini.wants & AGREEING
+    # Next to a yes from the customer it may say "wants the parcel" as well. That is not news.
+    old_news = AGREEING if heard[0] else set()
+    changed = heard != (
+        rules.yes, rules.wants - (old_news - heard[1]), rules.day, rules.slot
+    )  # fmt: skip
+    rules.clear = bool(
+        (rules.clear or (rules.half_yes and gemini.yes)) and agrees and not (objects or changed)
+    )
     return rules
 
 

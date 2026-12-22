@@ -82,7 +82,31 @@ DAY_ALONE = re.compile(
 NUMERIC_DATE = re.compile(
     r"(?<![\d/-])(\d{1,2})([/-])(1[0-2]|0?[1-9])(?:[/-](?:20)?\d{2})?(?![\d/-])"
 )
-CHRISTMAS = re.compile(r"(?<= )(?:christmas|xmas|क्रिसमस|கிறிஸ்துமஸ்)(?: day| ke din| के दिन)?(?= )")
+HOLIDAYS = [
+    (re.compile(rf"(?<= )(?<! happy )(?<! merry )(?:{names})(?: day| ke din| के दिन| அன்னைக்கு| அன்று)?(?= )"), day, month)
+    for names, day, month in (
+        ("christmas eve|xmas eve", 24, 12),
+        (r"christmas|xmas|x mas|क्रिसमस|बड़ा दिन|கிறிஸ்ம[^ |]*|கிறிஸ்துமஸ[^ |]*|கிறிஸ்துமஸ்", 25, 12),
+        ("new years eve|new year eve|year end", 31, 12),
+        (r"new years|new year|naya saal|naye saal|नया साल|नये साल|नए साल|न्यू ईयर|புத்தாண்டு|புது வருஷம்|நியூ இயர[^ |]*|நியூ இயர்", 1, 1),
+    )
+]  # fmt: skip
+# "Day after Christmas", "one day before Friday"
+DAY_NEXT_TO = re.compile(r"(?<= )(?:(?:the|a|one|1) )?day (after|before|prior to) (?:the )?")
+# "Friday ke agle din", "Christmas se ek din pehle", கிறிஸ்துமஸுக்கு அடுத்த நாள்
+_THEN = r"^ (?:(?:ke|k|se|ku|kku|के|से|க்கு) )?"
+DAY_THEN = {
+    1: re.compile(
+        _THEN
+        + r"(?:(?:agle|agla|next|doosre|dusre|baad wale|अगले|दूसरे|बाद वाले) (?:din|day|दिन)|(?:ek|1|एक) (?:din|दिन) (?:ke )?(?:baad|bad|बाद)"
+        r"|(?:அடுத்த|மறு) ?நாள்[^ |]*|(?:adutha|aduttha|maru) ?naal)(?= )"
+    ),
+    -1: re.compile(
+        _THEN
+        + r"(?:(?:ek|1|एक) (?:din|दिन) (?:pehle|pahle|pehele|पहले)|(?:pehle|pahle|पहले) (?:wale|vale|वाले) (?:din|दिन)"
+        r"|(?:முந்தைய|முந்தின|முன்) ?(?:நாள்[^ |]*|தினம்)|ஒரு நாள் (?:முன்[^ |]*)|(?:mundhina|munthina|mundhaya) naal|oru naal munnadi)(?= )"
+    ),
+}
 
 JOINS = re.compile(r"(?:ko|ki|ke|in|the|at|in the|को|की|के|ல|la)?")  # "kal ki subah" is one time
 SO = re.compile(
@@ -310,6 +334,11 @@ def _find_days(t: str, raw: str, today: date, asked: str) -> list[tuple[int, int
         for m in pattern.finditer(t):
             n = NUMBER_WORDS.get(m[1]) or int(m[1])
             add(m, today + timedelta(days=n))
+    for m in DAY_NEXT_TO.finditer(t):  # "one day after Thursday"
+        named = _find_days(f" {t[m.end() :]}", "", today, asked)
+        if named and named[0][0] <= 1:
+            shift = 1 if m[1] == "after" else -1
+            found.append((m.start(), m.end() + named[0][1] - 1, named[0][2] + timedelta(shift)))
     if after_that := next_day_phrase(t):
         # The day it counts from only sets the scene: "kal shaadi hai, uske agle din aana".
         named = _find_days(f"{t[: after_that.start()]} ", "", today, asked)
@@ -329,8 +358,9 @@ def _find_days(t: str, raw: str, today: date, asked: str) -> list[tuple[int, int
         add(m, _upcoming(today, int(m[1]), MONTHS[m[2]]))
     for m in MONTH_DAY.finditer(t):
         add(m, _upcoming(today, int(m[2]), MONTHS[m[1]]))
-    for m in CHRISTMAS.finditer(t):
-        add(m, _upcoming(today, 25, 12))
+    for pattern, day, month in HOLIDAYS:
+        for m in pattern.finditer(t):
+            add(m, _upcoming(today, day, month))
     for m in DAY_ONLY.finditer(t):
         add(m, _upcoming(today, int(next(g for g in m.groups() if g))))
     for weekday, words in enumerate(WEEKDAYS):
@@ -348,6 +378,10 @@ def _find_days(t: str, raw: str, today: date, asked: str) -> list[tuple[int, int
         day = _upcoming(today, int(m[1]), int(m[3]))
         if day and (m[2] == "/" or (asked != "slot" and day - today <= timedelta(days=14))):
             found.append((0, 0, day))
+    for i, (start, end, day) in enumerate(found):
+        for shift, pattern in DAY_THEN.items():
+            if m := pattern.match(t[end:]):
+                found[i] = (start, end + m.end(), day + timedelta(days=shift))
     return sorted(found)
 
 

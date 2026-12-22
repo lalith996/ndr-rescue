@@ -8,6 +8,7 @@ import re
 from datetime import datetime
 
 from app.agent.address import read_address
+from app.agent.clock import spoken_times
 from app.agent.consent import read_answer
 from app.agent.reading import Reading
 from app.agent.refusal import did_not_order, read_refusal, someone_ordered
@@ -28,6 +29,11 @@ BARGAIN = re.compile(
     r"|(?<= )\d{2,5} (?:rs |rupees |rupaye |rupay |rupee |रुपये |रुपए |ரூபாய் |ரூபா )?"
     r"(?:kam|less|off|कम|குறை[^ |]*|கம்மி[^ |]*)(?= )"
 )
+INSTEAD_OF_CASH = re.compile(
+    r"(?<= )(?:instead of|rather than|in place of) (?:giving |paying |handing |the |in )*cash(?= )"
+    r"|(?<= )(?:cash|कैश|नकद) (?:ke badle|ke bajay[^ ]*|ki jagah|के बदले|के बजाय|की जगह)(?= )"
+    r"|(?<= )(?:cash|கேஷ்|கேஷுக்கு|காசுக்கு|பணத்துக்கு)(?: ku| kku)? (?:badhil[^ ]*|bathil[^ ]*|பதிலா[^ ]*)(?= )"
+)
 PERCENT = re.compile(r"(?<!\d)(?!100)\d{1,3} ?(?:%|percent)")  # "100% sure" is not a discount
 FIRST_NAME = " [name] "
 NOT_THE_CUSTOMER = re.compile(
@@ -47,6 +53,10 @@ MEANINGFUL = [
         "call_me courier_note rider_number about_order bad_item where charges concession "
         "not_concession abuse opt_out off_topic later greeting thanks small_talk courtesy"
     ).split()
+]
+ABOUT_DELIVERY = [
+    getattr(WORDS, name)
+    for name in "deliver order_word send_back prepaid cash where charges morning afternoon evening".split()
 ]
 # Chunks of text about these things are never part of an address.
 OTHER_TALK = [
@@ -75,7 +85,7 @@ def read(
 
     address, masked = read_address(text, asked, is_other_talk)
     raw = re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked)
-    t = split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw)))
+    t = spoken_times(split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw))))
     t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", t))
     when = read_when(t, raw, now, agreed_slot, asked)
 
@@ -148,11 +158,25 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
         else:
             r.wants.add("human")
 
-    # "What is the score today?" mentions a day but is not asking for a delivery.
+    # "What is the gold rate today?" mentions a day but is not asking for a delivery.
+    if r.question and r.day == now.date() and _is_small_question(t):
+        r.wants.add("off_topic")
+        r.day, r.avoid_days, r.avoid_slots = None, set(), set()
     wants_us = r.wants & {"deliver", "prepaid", "refuse"} or r.address or r.slot
     if WORDS.off_topic.search(t) and not wants_us and not (r.day and not r.question):
         r.wants.add("off_topic")
         r.day, r.avoid_days, r.avoid_slots = None, set(), set()
+
+
+def _is_small_question(t: str) -> bool:
+    """Asks what, who or how much about something that is not on any of our lists."""
+    left = WORDS.today.sub(" ", t)
+    asks = WORDS.asks_what.search(left)
+    if not asks or any(p.search(left) for p in ABOUT_DELIVERY):
+        return False
+    for words in (WORDS.asks_what, WORDS.question_word, WORDS.small_talk, WORDS.courtesy):
+        left = words.sub(" ", left)
+    return bool(left.strip(" |"))
 
 
 def _has_the_parcel(t: str) -> bool:
@@ -171,7 +195,7 @@ def _questions(raw: str) -> list[bool]:
 
 
 def _read_payment(r: Reading, t: str) -> None:
-    for clause in clauses(WORDS.ordered_online.sub(" ", t)):
+    for clause in clauses(INSTEAD_OF_CASH.sub(" ", WORDS.ordered_online.sub(" ", t))):
         if WORDS.cash.search(clause) or (
             WORDS.pay_later.search(clause) and WORDS.pay_word.search(clause)
         ):

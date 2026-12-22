@@ -20,8 +20,11 @@ from evals.samples import play
 DATA = Path(__file__).with_name("unseen_cases.json")
 
 
-def half_of(case: dict) -> str:
-    return "dev" if int(case["id"].rsplit("-", 1)[1]) % 2 else "holdout"
+def part_of(case: dict) -> str:
+    number = int(case["id"].rsplit("-", 1)[1])
+    if number > 100:
+        return "second"
+    return "dev" if number % 2 else "holdout"
 
 
 def check(case: dict, ship: dict, memory) -> str | None:
@@ -60,13 +63,13 @@ def check(case: dict, ship: dict, memory) -> str | None:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--half", choices=["dev", "holdout", "all"], default="all")
+    parser.add_argument("--part", choices=["dev", "holdout", "second", "all"], default="all")
     parser.add_argument("--failures", action="store_true")
     args = parser.parse_args()
 
     total, passed = Counter(), Counter()
     for case in json.loads(DATA.read_text()):
-        if args.half not in ("all", half_of(case)):
+        if args.part not in ("all", part_of(case)):
             continue
         now = datetime.combine(date.fromisoformat(case["today"]), datetime.min.time(), IST)
         sample = {**case, "customer_turns": case["turns"]}

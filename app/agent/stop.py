@@ -24,7 +24,7 @@ _VERB = (
 # Words that may stand between "message" and "mat bhejo".
 _BETWEEN = (
     r"(?:ko|aur|ab|abhi|mujhe|hume|bhi|sab|ye|yeh|please|plz|pls|karna|kar|bhejna|bhej|bhejne|aana|karne|"
-    r"को|अब|और|मुझे|भी|भेजना|करना|आना|करने|भेजने|எனக்கு|இனி|இனிமேல்|இனிமே|பண்ண|பண்றத|அனுப்ப[^ |]*|"
+    r"को|अब|और|मुझे|भी|भेजना|भेज|करना|आना|करने|भेजने|எனக்கு|இனி|இனிமேல்|இனிமே|பண்ண|பண்றத|அனுப்ப[^ |]*|"
     r"anuppa|panna|anupparatha|inimel|inime|enakku|enaku|um|edhuvum|எதுவும்|உம்|எந்த|ஒரு|வேற|எல்லாம்)"
 )
 _THESE = (
@@ -127,7 +127,7 @@ def wants_silence(text: str, asked: str) -> tuple[str | None, str]:
     t = SPELLINGS.sub("stop", tokens(EMOJI.sub(" ", text)))
     for pattern in ASKS_US_TO_STOP:
         if m := pattern.search(t):
-            return "yes", f"{t[: m.start()]} | {t[m.end() :]} "
+            return "yes", WORDS.from_now.sub(" ", f"{t[: m.start()]} | {t[m.end() :]} ")
     return _says_stop(t, asked)
 
 

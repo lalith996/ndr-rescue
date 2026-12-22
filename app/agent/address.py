@@ -11,6 +11,10 @@ from app.agent.text import WORDS, clean, tokens
 
 # Ten digits however they are grouped: 98765 43210, 987 654 3210, 98 76 54 32 10.
 PHONE = re.compile(r"(?<!\d)(?:\+?91[ .-]{0,2}|0)?[6-9](?:[ .()-]{0,2}\d){9}(?!\d)")
+PRICE = re.compile(  # "200 rs cheaper" is not house number 200
+    r"(?:\brs\.? ?|₹ ?)\d+(?:/-)?|(?<![\w-])\d+ ?(?:rs|rupees?|rupaye|rupay|/-|रुपये|रुपए|ரூபாய்|ரூபா)(?!\w)",
+    re.IGNORECASE,
+)
 AT_SIGN = re.compile(r"\S+ ?@ ?\S+")  # emails and UPI ids
 # "302 nahi 203", "not 302, 203": only the second one counts.
 _NUMBER = r"((?:[A-Za-z][-/]?)?\d[\w/-]*)"
@@ -37,6 +41,24 @@ AFTER_PLACE = rf"(?:k[e]? {JUST}(?:paas|pas|samne|saamne|piche|peeche|bagal|upar
 NOT_A_PLACE = re.compile(
     r"\b(?:missing|wrong|galat|nahi|not|chhuta|bete|beti|bhai|doctor|dr|mere|hamare|aapke|courier|uncle|aunty|dost|friend)\b"
     r"|बेटे|बेटी|भाई|डॉक्टर|मेरे|हमारे|आपके|दोस्त|नहीं|गलत|என்|உங்க",
+    re.IGNORECASE,
+)
+# Words that turn up in sentences about a place, never in its name.
+SENTENCE = re.compile(
+    r"\b(?:is|are|was|were|since|because|cant|can't|cannot|pay|cash|days?|down|working|cheaper|same|wrong|right|correct|only|just add|add"
+    r"|tha|thi|hoon|karna|karni|karo|kar|likh\w*|galat|sahi|wahi|baki|baaki|pincode|pin code|address|rider|my|your|he|she|they|i|we)\b"
+    r"|गलत|सही|वही|बाकी|पिन ?कोड|पता|एड्रेस|लिख|जोड़|करना|था|थी|हूँ|பின் ?கோடு|பின்கோடு|அட்ரஸ்|முகவரி|சரி|தப்பு|தவறு|பழைய|சேர்|சேத்து|(?:ங்க|ன்னு)(?=\s|$)",
+    re.IGNORECASE,
+)
+# "landmark me X likh do", "landmark add karna tha - X", "लैंडमार्क के लिए X लिख लीजिए"
+AROUND_LANDMARK = re.compile(
+    r"^(?:(?:me|mein|mai|add|karna|karo|kar do|kar lo|kar dijiye|tha|hai|likho|likh do|likh lo|ke liye|for|as|bhi|to|please|pls|ka|ku|ah)\b[\s:\-–]*|[\s:\-–]+|(?:में|के लिए|जोड़ना|है|था|का)(?:\s+|$))+"
+    r"|\s+(?:(?:add|note|mention|save|update|put)(?: it| that| karo| kar do| kar lo| kar dijiye| pannunga| pannidunga| panni\w*)?|likh\w*(?: do| lo| dijiye| lijiye| dena| lena)?|daal(?: do| dijiye| dena)|dal do"
+    r"|लिख(?: दो| लो| दीजिए| लीजिए| देना| लेना)|डाल(?: दो| दीजिए)|नोट कर(?: लो| लीजिए| दो)|जोड़(?: दो| दीजिए)|(?:இருக்குன்னு|இருக்குனு|ன்னு)?\s*(?:சேர்த்து\S*|சேத்து\S*|போட்டு\S*|போடுங்க|நோட் \S+|எழுதி\S*))$",
+    re.IGNORECASE,
+)
+LABELS = re.compile(
+    r"\b(?:number|num|no|name|and|aur|both|details|bas|only|just|sirf|wal[aie]|vali|hai|h|ye|yeh|bhi)\b|बस|सिर्फ|वाल[ाीे]|है|ये|यह|भी|नंबर|नम्बर|नाम|और|घर|நம்பர்|எண்|பேர்|பெயர்|வீட்டு|மாத்தம்|மாற்றம்|அதுல|இல்ல",
     re.IGNORECASE,
 )
 LANDMARK_WORD = r"(?:land ?mark|लैंडमार्क|லேண்ட்மார்க்|அடையாளத்துக்கு|அடையாளமா|அடையாளம்)"
@@ -245,7 +267,8 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     )
     if found := _find_landmark(told, is_other_talk):
         place, (start, end) = found
-        parts["landmark"] = LANDMARK_TAIL.sub("", place) or place
+        if place:
+            parts["landmark"] = LANDMARK_TAIL.sub("", place) or place
         text = f"{text[:start]} | [ADDRESS] | {text[end:]}"
 
     line, text = _read_line(text, asked, bool(parts), is_other_talk)
@@ -316,20 +339,26 @@ def _change_piece(old: str, piece: str, kind: str) -> str:
 
 
 def _find_landmark(text: str, is_other_talk) -> tuple[str, tuple[int, int]] | None:
+    """The landmark and where it stands. An empty name means: only hide this part."""
+    hide = None
     for i, pattern in enumerate(LANDMARKS):
         for m in reversed(list(pattern.finditer(text))):
-            place = _trim(m[1])
+            place = _trim(AROUND_LANDMARK.sub("", AROUND_LANDMARK.sub("", m[1].strip())))
+            place = re.sub(rf"\s+{AFTER_PLACE}$", "", LANDMARK_TAIL.sub("", place), flags=re.I)
             if len(place) < 3 or "[" in place or NOT_A_PLACE.search(place):
                 continue
             if i and (
                 is_other_talk(place) or (HOUSE_NUMBER.search(place) and ADDRESS_WORDS.search(place))
             ):
                 continue
+            if SENTENCE.search(place):  # "the atm near my place is down since 2 days"
+                hide = hide or ("", m.span())
+                continue
             relation = re.match(rf"\s*({BEFORE_PLACE})", m.group(), re.IGNORECASE)
             if relation and relation[1].lower().startswith(("opp", "behind", "in front")):
                 place = f"{relation[1].capitalize()} {place}"
             return place, m.span()
-    return None
+    return hide
 
 
 def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[str, str]:
@@ -348,10 +377,12 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     line: list[str] = []
     for i in range(0, len(chunks), 2):
         chunk = _trim(chunks[i])
-        if not chunk or "[" in chunk or CHATTER.match(chunk):
+        if not chunk or "[" in chunk or CHATTER.match(chunk) or PRICE.search(chunk):
             continue
         number = HOUSE_NUMBER.search(chunk)
         word = ADDRESS_WORDS.search(chunk)
+        if not number and (SENTENCE.search(chunk) or not _names_something(chunk)):
+            continue
         other = is_other_talk(chunk)
         strong = (
             (number and word)
@@ -368,7 +399,12 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     if not line and expecting and has_parts:  # "Shanti Niketan, near SBI ATM, 400021"
         for i in range(0, len(chunks), 2):
             chunk = _trim(chunks[i])
-            if chunk and "[" not in chunk and not CHATTER.match(chunk) and not is_other_talk(chunk):
+            if (
+                chunk
+                and "[" not in chunk
+                and _names_something(chunk)
+                and not (CHATTER.match(chunk) or SENTENCE.search(chunk) or is_other_talk(chunk))
+            ):
                 line.append(chunk)
                 chunks[i] = " [ADDRESS] "
     found = ", ".join(c for c in line if c)
@@ -382,6 +418,12 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     if not (has_parts or expecting or intro) and not enough:
         return "", text
     return found, head + "".join(chunks)
+
+
+def _names_something(chunk: str) -> bool:
+    """ "House number, street, pincode are the same" has address words, but no address."""
+    left = LABELS.sub(" ", ADDRESS_WORDS.sub(" ", chunk))
+    return bool(re.sub(r"[\W\d_]+", "", left))
 
 
 def _is_full_line(line: str) -> bool:

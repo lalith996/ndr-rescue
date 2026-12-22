@@ -32,6 +32,7 @@ class Reading:
     # Only a clear message may confirm a write: every word in it is either part of the answer or
     # harmless. Doubt is a question, a condition, a "not" or a price next to the answer.
     clear: bool = False
+    half_yes: bool = False  # a yes next to words we do not know
     doubt: bool = False
     sure: bool = True  # False: ask Gemini for a second opinion
     source: str = "rules"

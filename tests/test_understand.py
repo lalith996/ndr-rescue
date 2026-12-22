@@ -131,6 +131,25 @@ def test_a_confirmation_needs_our_own_yes_as_well():
     assert merge(Reading(yes=True, clear=True), Reading(yes=True)).clear
 
 
+def test_gemini_may_settle_a_yes_the_customer_gave():
+    half = {"yes": True, "half_yes": True}  # "haan bilkul" and words we do not know
+    assert merge(Reading(**half), Reading(yes=True)).clear
+    assert not merge(Reading(**half), Reading()).clear
+    assert not merge(Reading(**half), Reading(yes=True, no=True)).clear
+    assert not merge(Reading(**half), Reading(yes=True, slot="morning")).clear
+
+
+@pytest.mark.parametrize(("plan", "writes"), [("visit", True), ("return", False)])
+async def test_gemini_never_settles_a_return(plan, writes):
+    reason, setup = AGREED_PLANS[plan]
+    gemini = FakeGemini(Reading(yes=True))
+    sample = {"reason_code": reason, "language": "en"}
+    ship, _, _ = await play(
+        {**sample, "customer_turns": [setup, "haan ghanta bajaa denge"]}, TUESDAY, gemini
+    )
+    assert bool(ship["timeline"]) == writes
+
+
 async def test_an_opt_out_on_geminis_word_alone_is_only_a_question(clock):
     said = merge(Reading(), Reading(opt_out=True))
     assert said.maybe_stop and not said.opt_out

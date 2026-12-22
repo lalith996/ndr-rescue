@@ -41,6 +41,53 @@ ENDS_BY = re.compile(
 )
 
 
+# Times in words: "dhai baje", "saadhe paanch baje", "seven pm", ஏழு மணி, ஆறரை மணி.
+_HOURS = {
+    word: hour
+    for hour, words in enumerate(
+        """one ek एक ஒரு ஒன்னு oru
+        two do दो ரெண்டு இரண்டு rendu
+        three teen तीन மூணு மூன்று moonu munu
+        four char chaar चार நாலு நான்கு naalu nalu
+        five paanch panch paach पाँच पांच அஞ்சு ஐந்து anju
+        six chhe che chhah chah chai छह छः छे छ ஆறு aaru aru
+        seven saat sat सात ஏழு ezhu elu yezhu
+        eight aath ath आठ எட்டு ettu
+        nine nau नौ ஒன்பது ஒம்பது ombodhu ombadhu ombothu
+        ten das dus दस பத்து pathu paththu
+        eleven gyarah gyara giyarah ग्यारह பதினொரு பதினோரு பதினொன்னு pathinoru padhinoru
+        twelve barah bara baarah बारह பன்னிரண்டு பன்னெண்டு பன்னண்டு pannendu pannirandu""".splitlines(),
+        start=1,
+    )
+    for word in words.split()
+}
+_HALVES = {
+    "ஒன்றரை": 1, "ஒன்னரை": 1, "ரெண்டரை": 2, "இரண்டரை": 2, "மூணரை": 3, "மூன்றரை": 3, "நாலரை": 4,
+    "அஞ்சரை": 5, "ஐந்தரை": 5, "ஆறரை": 6, "ஏழரை": 7, "எட்டரை": 8, "ஒன்பதரை": 9, "பத்தரை": 10,
+    "பதினொன்றரை": 11, "rendarai": 2, "moonarai": 3, "naalarai": 4, "anjarai": 5, "aararai": 6, "ezharai": 7,
+    "dhai": 2, "dhaai": 2, "ढाई": 2, "dedh": 1, "derh": 1, "डेढ़": 1,
+}  # fmt: skip
+_QUARTERS = {
+    "saadhe": 30, "sadhe": 30, "saade": 30, "sade": 30, "साढ़े": 30, "साडे": 30, "half past": 30,
+    "sava": 15, "sawa": 15, "savaa": 15, "सवा": 15, "paune": -15, "pone": -15, "पौने": -15,
+}  # fmt: skip
+_BAJE = r"(?= ?(?:am|pm|a m|p m|baje|bje|bajey|बजे|oclock|o clock|மணி|mani\b|manikku)(?! ?(?:நேரம்|neram)))"
+SPOKEN_HALF = re.compile(rf"(?<= )({'|'.join(_HALVES)}){_BAJE}")
+SPOKEN_QUARTER = re.compile(rf"(?<= )({'|'.join(_QUARTERS)}) (\d{{1,2}}|{'|'.join(_HOURS)})(?= )")
+SPOKEN_HOUR = re.compile(rf"(?<= )({'|'.join(sorted(_HOURS, key=len, reverse=True))}){_BAJE}")
+
+
+def spoken_times(t: str) -> str:
+    """Rewrite times in words as digits, the way tokens() writes 5:30: "5_30 baje"."""
+
+    def quarter(m: re.Match) -> str:
+        hour, minutes = _HOURS.get(m[2]) or int(m[2]), _QUARTERS[m[1]]
+        return f"{hour}_{minutes}" if minutes > 0 else f"{hour - 1 or 12}_45"
+
+    t = SPOKEN_QUARTER.sub(quarter, SPOKEN_HALF.sub(lambda m: f"{_HALVES[m[1]]}_30", t))
+    return SPOKEN_HOUR.sub(lambda m: str(_HOURS[m[1]]), t)
+
+
 @dataclass
 class Clock:
     slot: str

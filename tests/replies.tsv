@@ -1230,3 +1230,37 @@ open	!land:churchgate;W0	any good pav bhaji place near churchgate?
 landmark	land:पोस्ट ऑफिस	घर पोस्ट ऑफिस के सामने है
 landmark	land:Metro Cinema	அடையாளத்துக்கு Metro Cinema இருக்கு பாருங்க, அது பக்கத்துல தான்
 landmark	land:SBI bank	ghar ke paas hi SBI bank hai
+confirm	W:BOOK	thats right, pls arrange
+confirm	W:BOOK	confirmed from my side
+confirm	W:BOOK	ekdum sahi, aage badhao
+confirm	W:BOOK	thik hai aise hi karte h
+confirm	W:BOOK	ठीक है बेटा, ऐसे ही कर दो
+confirm	W:BOOK	ம்ம் அதேதான், ஓகே
+confirm	W:BOOK	கரெக்ட்டுங்க, நோட் பண்ணிக்கோங்க
+confirm	W:BOOK	ஆமாம், அந்த நேரமே எனக்குப் பொருத்தமாக இருக்கும்.
+confirm	W:BOOK	இதுவே ஃபைனல், போட்டுடுங்க
+confirm	W0	yes sir good morning
+confirm	W0	haan yaar late aate ho hamesha
+confirm	W0	வரதுக்கு முன்னாடி கால் பண்ணுங்க
+confirm	W0	haan, badal do
+conf_addr	W:ADDR	yes put that
+conf_addr	W:ADDR	हाँ जी, अब बदल दीजिए
+conf_addr	W:ADDR	ஓகே, இப்படியே சேவ் பண்ணிடுங்க
+conf_ret	W:RTO	हाँ, वापसी कर दीजिए
+conf_ret	W:RTO	நன்றாக யோசித்துவிட்டேன், ரிட்டர்ன் செய்துவிடுங்கள்.
+open	R	got the same thing from a shop yesterday, take this one back pls
+open	!land:down;!W:ADDR	atm near my place is down since 2 days
+open_cod	P	can i pay by card online instead of giving cash to the guy
+open	W:STOP	देखिए मुझे आपके मैसेज नहीं चाहिए। आज के बाद इस नंबर पर कोई मैसेज मत भेजिएगा
+open	W:STOP	no more messages from today please
+open	V:23a	कल ढाई बजे के आसपास लड़के को भेज दो
+open	V:23e	kal saadhe paanch baje aana
+open	V:22e	இன்னைக்கே ஏழு மணி போல வாங்க
+open	V:24a	கிறிஸ்துமஸுக்கு முந்தைய நாள் மதியம் ஒரு மணிக்கு வாங்க
+open	V:25e	bring it one day after thursday, evng time
+open	V:24e	christmas se ek din pehle shaam ko bhejna
+open	V:23e	naalaikku saayandharam kondu vaanga
+open	!D:22	இன்னைக்கு தங்கம் விலை என்னங்க?
+landmark	land:Bharat Petrol Pump	landmark me Bharat Petrol Pump likh do, uske just paas hai
+landmark	land:डाकघर	लैंडमार्क के लिए डाकघर के बगल में लिख लीजिए
+pincode	pin:400013	same as before
