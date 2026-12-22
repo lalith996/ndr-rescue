@@ -156,7 +156,9 @@ class Tms:
         tries: list[str] = []
 
         while True:
-            give_up_at += await self.limiter.wait(background)  # queueing is not the TMS failing
+            waited = await self.limiter.wait(background)
+            if not tries:
+                give_up_at += waited  # queueing for our first turn is not the TMS failing
             delay = self.backoff * 2 ** len(tries) * random.uniform(0.7, 1.3)
             try:
                 r = await self.http.request(method, path, params=params, json=json, headers=headers)

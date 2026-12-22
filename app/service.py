@@ -3,6 +3,10 @@
 One process owns everything, so a lock per conversation is enough to keep turns in order.
 Nothing here polls the database while idle (Neon bills for that); timers live in memory and
 are rebuilt from the database on start.
+
+A turn can break off anywhere: the TMS is silent, the database drops a connection, the process
+restarts. So messages and writes are stored before anything is done with them, each step that
+belongs together is one transaction, and _catch_up finishes whatever is left over.
 """
 
 import asyncio
@@ -11,24 +15,29 @@ import hashlib
 import logging
 import re
 import secrets
-from collections import defaultdict
+from collections import Counter, defaultdict
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
+from functools import partial
 from itertools import chain, repeat
 
 from cryptography.fernet import Fernet
 
 from app import db, live, llm
 from app.agent.chat import Brand, Case, Chat, Memory, Written
+from app.agent.reading import Reading
+from app.agent.rules import read
 from app.agent.slots import IST
 from app.agent.understand import understand
 from app.config import settings
-from app.outbox import Outbox
+from app.outbox import Outbox, is_same
 from app.tms import Tms
 
 log = logging.getLogger(__name__)
 
 RETRY_AFTER = [20, 60, 120, 300, 600, 900]  # seconds, for writes the TMS never answered
 THEN_EVERY = 1800  # a person knows by now, but the write is still ours to finish
+TELL_A_PERSON_AFTER = timedelta(minutes=30)
 CHAT_HOURS = range(9, 21)  # IST. We do not start or remind outside these.
 
 
@@ -43,24 +52,30 @@ class Service:
         self.due: dict[str, datetime] = {}
         self.wake = asyncio.Event()
         self.tasks: set[asyncio.Task] = set()
-        self.finishing: set[str] = set()  # chats with unfinished writes
+        self.finishing: dict[str, asyncio.Event] = {}  # chats somebody has to come back to
+        self.hearing: Counter[str] = Counter()  # chats with a customer waiting for an answer
+        self.stopping = False
 
     # Start and stop
 
     async def start(self) -> None:
+        self.stopping = False
         for c in await db.rows("select id, due_at from conversations where due_at is not null"):
             self.due[c["id"]] = c["due_at"]
         for c in await db.rows(
-            """select conversation_id as id from writes where status = 'pending'
+            """select conversation_id as id from writes where status = 'pending' or not told
+               union select conversation_id from messages where not handled
                union select id from conversations where memory->>'saving' = 'true'"""
         ):
-            self.spawn(self._finish_later(c["id"]))
+            self.finish_later(c["id"])
         self.spawn(self._timers())
 
     async def stop(self) -> None:
-        for task in self.tasks:
+        self.stopping = True
+        tasks = list(self.tasks)
+        for task in tasks:
             task.cancel()
-        await asyncio.gather(*self.tasks, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
         for client in self.clients.values():
             await client.close()
 
@@ -133,29 +148,33 @@ class Service:
             if source == "live" and shipment["status"] != "NDR":
                 return None  # someone already sorted it out, so leave the customer alone
 
-            case = _case(ndr_row)
-            contact = _contact(ndr_row, source)
-            opted_out = shipment["opted_out"] or await db.row(
-                "select 1 from opt_outs where tenant_id = %s and contact = %s", tenant_id, contact
-            )
+            case, contact = _case(ndr_row), _contact(ndr_row, source)
             chat = Chat(case, await self.brand(case.brand), Memory(), None, self.clock())
-            opening = None if opted_out else chat.open()
-            if opted_out:
-                chat.m.status = "opted_out"
-            conversation = await db.row(
-                """insert into conversations (id, ndr, source, status, outcome, lang, memory, lose_responses)
-                   values (%s, %s, %s, %s, %s, %s, %s, %s) returning *""",
-                secrets.token_urlsafe(12), ndr_row["id"], source, chat.m.status, chat.m.outcome,
-                chat.m.lang, chat.m.dump(), lose_responses,
-            )  # fmt: skip
-            cid = conversation["id"]
-            await self.log(cid, "ndr_received", reason=case.reason, source=source)
-            if opening:
-                await self._send(cid, "agent", opening)
-                await self._set_due(cid, chat.m, reminded=False)
-            else:
-                await self.log(cid, "not_contacted", why="customer opted out earlier")
-            live.publish(live.CONSOLE, "conversation", id=cid)
+            # The lock keeps a STOP in another chat from slipping in between the check and the
+            # first message.
+            async with self.locks[contact], db.transaction():
+                opted_out = shipment["opted_out"] or await db.row(
+                    "select 1 from opt_outs where tenant_id = %s and contact = %s",
+                    tenant_id, contact,
+                )  # fmt: skip
+                opening = None if opted_out else chat.open()
+                if opted_out:
+                    chat.m.status = "opted_out"
+                conversation = await db.row(
+                    """insert into conversations
+                              (id, ndr, source, status, outcome, lang, memory, lose_responses)
+                       values (%s, %s, %s, %s, %s, %s, %s, %s) returning *""",
+                    secrets.token_urlsafe(12), ndr_row["id"], source, chat.m.status,
+                    chat.m.outcome, chat.m.lang, chat.m.dump(), lose_responses,
+                )  # fmt: skip
+                cid = conversation["id"]
+                await self.log(cid, "ndr_received", reason=case.reason, source=source)
+                if opening:
+                    await self._send(cid, "agent", opening)
+                    await self._set_due(cid, chat.m, reminded=False)
+                else:
+                    await self.log(cid, "not_contacted", why="customer opted out earlier")
+                self._changed(cid)
             return conversation
 
     async def _running(self, ndr_row: dict, source: str) -> dict | None:
@@ -173,35 +192,65 @@ class Service:
             return found
         async with self.locks[found["id"]]:  # let a turn that is still running finish first
             self.due.pop(found["id"], None)
-            await db.run(
-                """update conversations set superseded = true, due_at = null,
-                          memory = memory || '{"saving": false}' where id = %s""",
-                found["id"],
-            )
+            async with db.transaction():
+                await db.run(
+                    """update conversations set superseded = true, due_at = null,
+                              memory = memory || '{"saving": false}' where id = %s""",
+                    found["id"],
+                )
+                await db.run(
+                    """update writes set withdrawn = true
+                       where conversation_id = %s and status = 'pending'""",
+                    found["id"],
+                )
         return None
 
     async def hear(self, cid: str, text: str) -> str | None:
         """One customer message in, at most one reply out, after any TMS write is finished."""
-        async with self.locks[cid]:
+        self.hearing[cid] += 1
+        try:
             c = await self.load(cid)
-            await self._send(cid, "customer", text)
-            if c["status"] == "opted_out":
-                return None
-            chat = await self._chat(c)
-            reading, usage = await understand(text, chat.case, chat.m, self.clock(), self.gemini)
-            if usage:
-                await db.run(
-                    """insert into llm_calls (conversation_id, model, tokens_in, tokens_out, ms, ok)
-                       values (%s, %s, %s, %s, %s, %s)""",
-                    cid, usage.model, usage.tokens_in, usage.tokens_out, usage.ms, usage.ok,
-                )  # fmt: skip
-            await self.log(cid, "understood", **reading.summary())
-            if "never_came" in reading.wants:
-                await self.log(cid, "courier_never_came")
-            if reading.opt_out:
-                await self._silence(c)
-            answer = await chat.hear(reading)
-            return answer if await self._save(c, chat, answer, replied=True) else None
+            reading, _ = read(text, Memory(**c["memory"]).asked, self.clock())
+            if reading.opt_out:  # does not queue: the turn before it may be stuck on a slow TMS
+                return await self._stop(c, reading, text)
+            message = await self._send(cid, "customer", text)
+            async with self._turn(cid):
+                return await self._answer(cid, message)
+        finally:
+            self.hearing[cid] -= 1
+
+    @asynccontextmanager
+    async def _turn(self, cid: str):
+        """One thing at a time in each chat. If it breaks off, somebody comes back to it."""
+        async with self.locks[cid]:
+            try:
+                yield
+            except BaseException:
+                self.finish_later(cid)
+                raise
+
+    async def _answer(self, cid: str, message: dict) -> str | None:
+        c = await self.load(cid)
+        if c["status"] == "opted_out" or c["superseded"]:
+            await self._tick_off(cid, message=message["id"])
+            return None
+        chat = await self._chat(c)
+        reading, usage = await understand(
+            message["text"], chat.case, chat.m, self.clock(), self.gemini
+        )
+        if usage:
+            await db.run(
+                """insert into llm_calls (conversation_id, model, tokens_in, tokens_out, ms, ok)
+                   values (%s, %s, %s, %s, %s, %s)""",
+                cid, usage.model, usage.tokens_in, usage.tokens_out, usage.ms, usage.ok,
+            )  # fmt: skip
+        if reading.opt_out:
+            return await self._stop(c, reading)
+        await self.log(cid, "understood", **reading.summary())
+        if "never_came" in reading.wants:
+            await self.log(cid, "courier_never_came")
+        answer = await chat.hear(reading)
+        return answer if await self._save(c, chat, answer, message=message["id"]) else None
 
     async def load(self, cid: str) -> dict | None:
         return await db.row("select * from conversations where id = %s", cid)
@@ -213,76 +262,128 @@ class Service:
         return Chat(case, await self.brand(case.brand), memory, desk, self.clock())
 
     async def _save(
-        self, c: dict, chat: Chat, answer: str | None, *, replied: bool = False
+        self, c: dict, chat: Chat, answer: str | None, *, message: int | None = None
     ) -> bool:
-        """Send the answer and store the state. False if the customer has said STOP."""
-        m, cid, now = chat.m, c["id"], self.clock()
-        goodbye = m.status == "opted_out" and c["status"] != "opted_out"
-        if answer and not await self._send(cid, "agent", answer, goodbye=goodbye):
-            return False
+        """Send the answer and store the state, in one step. False if they said STOP meanwhile."""
+        async with db.transaction():
+            await self._tick_off(c["id"], chat.desk.heard, message)
+            if answer and not await self._send(c["id"], "agent", answer):
+                return False
+            return await self._keep(c, chat.m, replied=message is not None)
+
+    async def _tick_off(self, cid: str, writes: list[int] = (), message: int | None = None) -> None:
+        """These are dealt with, so _catch_up can leave them alone."""
+        if writes:
+            await db.run("update writes set told = true where id = any(%s)", writes)
+        if message:
+            await db.run(
+                """update messages set handled = true
+                   where conversation_id = %s and id <= %s and not handled""",
+                cid, message,
+            )  # fmt: skip
+
+    async def _keep(
+        self, c: dict, m: Memory, *, replied: bool = False, reminded: bool = False
+    ) -> bool:
+        """Store where a chat stands. After a STOP nothing can change that any more."""
+        cid, now = c["id"], self.clock()
         done = m.status == "resolved" or m.outcome is not None
         saved = await db.row(
             """update conversations set status = %s, outcome = %s, handoff_reason = %s, lang = %s,
                       memory = %s, updated_at = %s, replied_at = coalesce(replied_at, %s),
-                      resolved_at = coalesce(resolved_at, %s)
-               where id = %s and (status <> 'opted_out' or %s) returning id""",
+                      resolved_at = coalesce(resolved_at, %s), reminded_at = coalesce(%s, reminded_at)
+               where id = %s and status <> 'opted_out' returning reminded_at""",
             m.status, m.outcome, m.handoff_reason, m.lang, m.dump(), now, now if replied else None,
-            now if done else None, cid, m.status == "opted_out",
+            now if done else None, now if reminded else None, cid,
         )  # fmt: skip
         if not saved:
             return False
         if m.status != c["status"]:
             details = {"reason": m.handoff_reason} if m.status == "human" else {}
             await self.log(cid, f"now_{m.status}", outcome=m.outcome, **details)
-        await self._set_due(cid, m, reminded=c["reminded_at"] is not None)
-        if chat.desk.unanswered:
-            self.spawn(self._finish_later(cid))
-        live.publish(live.CONSOLE, "conversation", id=cid)
+        await self._set_due(cid, m, reminded=saved["reminded_at"] is not None)
+        self._changed(cid)
         return True
 
-    async def _silence(self, c: dict) -> None:
-        """STOP covers the person, not the parcel. It is stored for all their chats before we
-        call the TMS, so a slow TMS or a restart cannot undo it."""
-        cid, ndr = c["id"], await db.row("select * from ndrs where id = %s", c["ndr"])
-        await db.run(
-            "insert into opt_outs (tenant_id, contact) values (%s, %s) on conflict do nothing",
-            ndr["tenant_id"], _contact(ndr, c["source"]),
-        )  # fmt: skip
+    async def _stop(self, c: dict, reading: Reading, text: str | None = None) -> str | None:
+        """STOP covers the person, not the parcel. One step silences all their chats, cancels what
+        was not sent yet and stores the opt-out for the TMS. A slow TMS or a restart cannot undo
+        it. Returns the goodbye, or None if they had said STOP before."""
+        cid, chat = c["id"], await self._chat(c)
+        ndr, contact = chat.desk.ndr, _contact(chat.desk.ndr, c["source"])
         phone = _digits(ndr["phone"]) if c["source"] == "live" else ""
-        silenced = await db.rows(
-            """update conversations c set status = 'opted_out', due_at = null,
-                      memory = memory || '{"status": "opted_out", "plan": {}, "saving": false}'
-               from ndrs n where n.id = c.ndr and c.status <> 'opted_out' and (c.id = %s
-                    or (%s <> '' and c.source = 'live' and n.tenant_id = %s
-                        and right(regexp_replace(n.phone, '\\D', '', 'g'), 10) = %s))
-               returning c.id""",
-            cid, phone, ndr["tenant_id"], phone,
-        )  # fmt: skip
-        ids = [other["id"] for other in silenced]
-        await db.run(
-            """update writes set status = 'cancelled', error = 'customer said STOP'
-               where conversation_id = any(%s) and status = 'pending' and action <> 'opt_out'""",
-            ids,
-        )
-        for other in ids:
-            self.due.pop(other, None)
-            if other != cid:
-                await self.log(other, "now_opted_out", why="said STOP in another chat")
-                live.publish(live.CONSOLE, "conversation", id=other)
+        if reading.lang in chat.brand.languages:
+            chat.m.lang = reading.lang
+        goodbye = chat.goodbye()
+        async with self.locks[contact], db.transaction():
+            if text:
+                await self._send(cid, "customer", text)
+            await db.run("update messages set handled = true where conversation_id = %s", cid)
+            await self.log(cid, "understood", **reading.summary())
+            if not await self._send(cid, "agent", goodbye):
+                goodbye = None
+            await db.run(
+                "insert into opt_outs (tenant_id, contact) values (%s, %s) on conflict do nothing",
+                ndr["tenant_id"], contact,
+            )  # fmt: skip
+            await db.run(
+                """update conversations set lang = %s, updated_at = %s,
+                          replied_at = coalesce(replied_at, %s) where id = %s""",
+                chat.m.lang, self.clock(), self.clock(), cid,
+            )  # fmt: skip
+            silenced = await db.rows(
+                """update conversations c set status = 'opted_out', due_at = null,
+                          memory = memory || '{"status": "opted_out", "plan": {}, "saving": false}'
+                   from ndrs n where n.id = c.ndr and c.status <> 'opted_out' and (n.id = %s
+                        or (%s <> '' and c.source = 'live' and n.tenant_id = %s
+                            and right(regexp_replace(n.phone, '\\D', '', 'g'), 10) = %s))
+                   returning c.id""",
+                ndr["id"], phone, ndr["tenant_id"], phone,
+            )  # fmt: skip
+            ids = [other["id"] for other in silenced]
+            # One of these may be on its way right now, so they stay open until we know.
+            unwanted = await db.rows(
+                """update writes set withdrawn = true
+                   where conversation_id = any(%s) and status = 'pending' and action <> 'opt_out'
+                   returning conversation_id as id""",
+                ids,
+            )
+            for other in ids:
+                why = None if other == cid else "said STOP in another chat"
+                await self.log(other, "now_opted_out", why=why)
+                self._changed(other)
+            db.on_commit(lambda: [self.due.pop(other, None) for other in ids])
+            told_tms = await db.row(
+                """select 1 from writes where ndr = %s and action = 'opt_out'
+                       and status in ('pending', 'done')""",
+                ndr["id"],
+            )
+            if not told_tms:
+                await chat.desk.add("opt_out", {})
+            for chat_id in {cid, *(w["id"] for w in unwanted)}:
+                db.on_commit(partial(self.finish_later, chat_id))
+        await chat.desk.work()
+        await self._tick_off(cid, chat.desk.heard)
+        return goodbye
 
-    async def _send(self, cid: str, sender: str, text: str, *, goodbye: bool = False) -> bool:
-        """The only way a message gets out. After STOP it lets nothing pass but the goodbye."""
+    async def _send(self, cid: str, sender: str, text: str) -> dict | None:
+        """The only way a message gets out. After STOP it lets nothing pass."""
+        from_customer = sender == "customer"
         message = await db.row(
-            """insert into messages (conversation_id, sender, text, at)
-               select id, %s, %s, %s from conversations
-               where id = %s and (status <> 'opted_out' or %s) returning id, sender, text, at""",
-            sender, text, self.clock(), cid, goodbye or sender == "customer",
+            """insert into messages (conversation_id, sender, text, at, handled)
+               select id, %s, %s, %s, %s from conversations
+               where id = %s and (status <> 'opted_out' or %s) for no key update
+               returning id, sender, text, at""",
+            sender, text, self.clock(), not from_customer, cid, from_customer,
         )  # fmt: skip
         if message:
-            live.publish(
-                live.chat(cid), "message", message={**message, "at": message["at"].isoformat()}
-            )
-        return bool(message)
+            shown = {**message, "at": message["at"].isoformat()}
+            db.on_commit(lambda: live.publish(live.chat(cid), "message", message=shown))
+        return message
+
+    def _changed(self, cid: str) -> None:
+        """Tell the console, once it is stored."""
+        db.on_commit(lambda: live.publish(live.CONSOLE, "conversation", id=cid))
 
     async def log(self, cid: str, kind: str, **detail) -> None:
         detail = {k: v for k, v in detail.items() if v not in (None, "", [])}
@@ -290,7 +391,7 @@ class Service:
             "insert into events (conversation_id, kind, detail, at) values (%s, %s, %s, %s)",
             cid, kind, detail, self.clock(),
         )  # fmt: skip
-        live.publish(live.chat(cid), "event")
+        db.on_commit(lambda: live.publish(live.chat(cid), "event"))
 
     async def brand(self, name: str) -> Brand:
         row = await db.row("select * from brands where name = %s", name)
@@ -321,53 +422,48 @@ class Service:
     # The desk
 
     async def take_over(self, cid: str, who: str) -> None:
-        async with self.locks[cid]:
+        async with self._turn(cid):
             await self._change_hands(await self.load(cid), "human", "desk_took_over", who)
 
     async def release(self, cid: str, who: str) -> None:
-        async with self.locks[cid]:
+        async with self._turn(cid):
             await self._change_hands(await self.load(cid), "open", "back_to_agent", who)
 
     async def _change_hands(self, c: dict, status: str, event: str, who: str) -> None:
-        if c["status"] == "opted_out":
-            return
-        cid, m = c["id"], Memory(**c["memory"])
+        m = Memory(**c["memory"])
         if status == "open" and m.is_settled:
             status = "resolved"  # booked or returned: nothing left to ask this customer
         m.status, m.handoff_reason = status, "taken_over" if status == "human" else None
-        await db.run(
-            """update conversations set status = %s, handoff_reason = %s, memory = %s,
-                      updated_at = %s where id = %s and status <> 'opted_out'""",
-            m.status, m.handoff_reason, m.dump(), self.clock(), cid,
-        )  # fmt: skip
-        await self.log(cid, event, by=who)
-        await self._set_due(cid, m, reminded=c["reminded_at"] is not None)
-        live.publish(live.CONSOLE, "conversation", id=cid)
+        async with db.transaction():
+            if await self._keep({**c, "status": status}, m):
+                await self.log(c["id"], event, by=who)
 
     async def desk_reply(self, cid: str, text: str, who: str) -> bool:
         """False if the customer opted out: the desk may not message them either."""
         if (await self.load(cid))["status"] == "opted_out":
             return False
-        async with self.locks[cid]:
+        async with self._turn(cid):
             c = await self.load(cid)
             if c["handoff_reason"] != "taken_over":
                 await self._change_hands(c, "human", "desk_took_over", who)
             sent = await self._send(cid, "desk", text)
-            live.publish(live.CONSOLE, "conversation", id=cid)
-            return sent
+            self._changed(cid)
+            return bool(sent)
 
     async def desk_action(self, cid: str, action: str, body: dict, who: str) -> Written:
         """A booking, return or payment link made by a person, through the same outbox."""
-        async with self.locks[cid]:
+        opted_out = Written("rejected", "OPTED_OUT")
+        async with self._turn(cid):
             c = await self.load(cid)
             if c["status"] == "opted_out":
-                return Written("rejected", "OPTED_OUT")
+                return opted_out
             chat = await self._chat(c)
             await self.log(cid, "desk_action", action=action, by=who)
-            written = await chat.desk.write(action, body)
-            told = chat.desk_did(action, written.shipment) if written.status == "done" else None
-            await self._save(c, chat, told)
-            return written
+            results = await chat.desk.send([(action, body)], by_desk=True)
+            # Unfinished business of the customer can come back in the same go.
+            own = next((w for w in reversed(results) if is_same(w, action, body)), opted_out)
+            await self._save(c, chat, chat.desk_acted(results, own))
+            return own
 
     # Timers: one reminder, then a person
 
@@ -378,11 +474,13 @@ class Service:
             minutes = s.handoff_minutes if reminded else s.reminder_minutes
             due = self.clock() + timedelta(minutes=minutes)
             due = due if reminded else _in_chat_hours(due)
+        await db.run("update conversations set due_at = %s where id = %s", due, cid)
+        db.on_commit(lambda: self._wake_at(cid, due))
+
+    def _wake_at(self, cid: str, due: datetime | None) -> None:
+        self.due.pop(cid, None)
         if due:
             self.due[cid] = due
-        else:
-            self.due.pop(cid, None)
-        await db.run("update conversations set due_at = %s where id = %s", due, cid)
         self.wake.set()
 
     async def _timers(self) -> None:
@@ -396,7 +494,7 @@ class Service:
                 try:
                     await self.nudge(cid)
                 except Exception:
-                    log.exception("reminder failed for %s", cid)
+                    log.exception("reminder failed in chat %s", _short(cid))
                     self.due[cid] = now + timedelta(minutes=5)
             wait = (min(self.due.values()) - self.clock()).total_seconds() if self.due else None
             try:
@@ -406,75 +504,89 @@ class Service:
 
     async def nudge(self, cid: str) -> None:
         """No reply yet: remind once, and the next time hand over to the desk."""
-        async with self.locks[cid]:
+        async with self._turn(cid):
             c = await self.load(cid)
-            if c["status"] != "open" or not c["due_at"]:
+            if c["status"] != "open" or not c["due_at"] or c["memory"].get("saving"):
                 return
             now = self.clock()
             # After a restart a reminder can be hours late. It still waits for the morning.
             due = c["due_at"] if c["due_at"] > now or c["reminded_at"] else _in_chat_hours(now)
             if due > now:
-                self.due[cid] = due
-                return self.wake.set()
+                return self._wake_at(cid, due)
             chat = await self._chat(c)
             if c["reminded_at"]:
                 chat.m.status, chat.m.handoff_reason = "human", "no_reply"
-                await db.run(
-                    """update conversations set status = 'human', handoff_reason = 'no_reply',
-                              memory = %s, updated_at = %s where id = %s""",
-                    chat.m.dump(), self.clock(), cid,
-                )  # fmt: skip
-                await self.log(cid, "now_human", reason="no_reply")
-            else:
-                await self._send(cid, "agent", chat.remind())
-                await self.log(cid, "reminder_sent")
-                await db.run(
-                    "update conversations set reminded_at = %s, memory = %s where id = %s",
-                    self.clock(), chat.m.dump(), cid,
-                )  # fmt: skip
-            await self._set_due(cid, chat.m, reminded=True)
-            live.publish(live.CONSOLE, "conversation", id=cid)
+                return await self._keep(c, chat.m)
+            async with db.transaction():
+                if await self._send(cid, "agent", chat.remind()):
+                    await self.log(cid, "reminder_sent")
+                    await self._keep(c, chat.m, reminded=True)
 
-    # Writes the TMS never answered
+    # Whatever a turn could not finish
+
+    def finish_later(self, cid: str) -> None:
+        """Come back to this chat soon, and again until nothing is left to do."""
+        if self.stopping:
+            return
+        if cid in self.finishing:
+            self.finishing[cid].set()  # something new, so start again with the short waits
+        else:
+            self.finishing[cid] = asyncio.Event()
+            self.spawn(self._finish_later(cid))
 
     async def _finish_later(self, cid: str) -> None:
-        """Try again with the same key until the TMS answers. After half an hour a person is told."""
-        if cid in self.finishing:
-            return
-        self.finishing.add(cid)
+        news, waits = self.finishing[cid], _waits()
         try:
-            for n, delay in enumerate(chain(RETRY_AFTER, repeat(THEN_EVERY)), start=1):
-                await asyncio.sleep(0.01 if self.transport else delay)
+            while True:
+                wait = 0.01 if self.transport else next(waits)
                 try:
-                    if await self._finish_writes(cid, give_up=n == len(RETRY_AFTER)):
+                    await asyncio.wait_for(news.wait(), wait)
+                    news.clear()
+                    waits = _waits()
+                    continue
+                except TimeoutError:
+                    pass
+                try:
+                    if await self._catch_up(cid) and not news.is_set():
                         return
                 except Exception:  # one lost database connection must not end the retries
-                    log.exception("retry failed for %s", cid)
+                    log.exception("catching up failed in chat %s", _short(cid))
         finally:
-            self.finishing.discard(cid)
+            self.finishing.pop(cid, None)
 
-    async def _finish_writes(self, cid: str, give_up: bool) -> bool:
+    async def _catch_up(self, cid: str) -> bool:
+        """Answer what was not answered and send what was not sent. True if nothing is left."""
         async with self.locks[cid]:
+            unheard = await db.rows(
+                "select * from messages where conversation_id = %s and not handled order by id", cid
+            )
+            if not self.hearing[cid]:  # else their own request is about to answer
+                for message in unheard:
+                    await self._answer(cid, message)
             c = await self.load(cid)
-            if c["superseded"]:
-                return True
-            chat, said = await self._chat(c), []
-            if chat.m.saving:  # the customer said yes, so finish everything they agreed to
-                said.append(await chat.carry_on())
-            for w in await db.rows(  # an opt-out, or something the desk did
-                "select * from writes where conversation_id = %s and status = 'pending' order by id",
+            chat = await self._chat(c)
+            results = await chat.desk.work()
+            pending = await db.row(
+                """select min(created_at) as since from writes
+                   where conversation_id = %s and status = 'pending'""",
                 cid,
-            ):
-                if chat.desk.unanswered:
-                    break
-                written = await chat.desk.write(w["action"], w["body"])
-                if written.status == "done" and w["action"] != "opt_out":
-                    said.append(chat.landed_late(w["action"], written.shipment))
-            unanswered = chat.desk.unanswered
-            if unanswered and give_up:
-                said.append(chat.give_up())
-            await self._save(c, chat, "\n\n".join(filter(None, said)) or None)
-            return not unanswered
+            )
+            since = pending["since"]
+            if c["superseded"] or c["status"] == "opted_out":
+                await self._tick_off(cid, chat.desk.heard)
+            elif results or chat.m.saving:
+                too_slow = since is not None and since < self.clock() - TELL_A_PERSON_AFTER
+                await self._save(c, chat, chat.heard_late(results, too_slow=too_slow))
+            return since is None and not (unheard and self.hearing[cid])
+
+
+def _waits():
+    return chain(RETRY_AFTER, repeat(THEN_EVERY))
+
+
+def _short(cid: str) -> str:
+    """For the logs. The whole id is the link to the chat."""
+    return cid[:6]
 
 
 def _case(ndr: dict) -> Case:

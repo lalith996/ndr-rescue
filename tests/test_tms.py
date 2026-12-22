@@ -101,3 +101,18 @@ async def test_time_in_the_queue_does_not_use_up_the_retries(fake, monkeypatch):
     fake.faults = ["500"]
     _, tries = await tms.write(awb, "reattempt", TOMORROW, "k1")
     assert tries == ["error 500", "ok"]
+
+
+async def test_a_tms_that_only_says_wait_does_not_hold_a_customer_for_ever(fake, monkeypatch):
+    clock = [1000.0]
+
+    async def fake_sleep(seconds):
+        clock[0] += seconds
+
+    monkeypatch.setattr(tms_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(tms_module.time, "monotonic", lambda: clock[0])
+    tms, awb = Tms("https://tms.test", "key", transport=fake), fake.add()
+    fake.faults, fake.retry_after = ["429"] * 5000, "5"
+    with pytest.raises(TmsUnavailable):
+        await tms.write(awb, "reattempt", TOMORROW, "k1")
+    assert clock[0] - 1000 < 60

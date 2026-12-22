@@ -82,14 +82,27 @@ class Memory:
 
 @dataclass
 class Written:
-    status: str  # done | rejected | pending
+    """How one change to the TMS ended."""
+
+    # done | rejected | pending | skipped (not sent: an earlier part was refused, or they
+    # changed their mind in time)
+    status: str
     code: str | None = None
     shipment: dict = field(default_factory=dict)
+    action: str = ""
+    body: dict = field(default_factory=dict)
+    by_desk: bool = False
+    withdrawn: bool = False  # the customer had changed their mind before it landed
 
 
 class Desk(Protocol):
     async def check_pincode(self, pincode: str) -> str: ...  # ok | invalid | not_served
-    async def write(self, action: str, body: dict) -> Written: ...
+
+    async def send(self, parts: list[tuple[str, dict]]) -> list[Written]:
+        """Write the parts one by one, in this order, and stop at the first that fails."""
+
+    async def withdraw(self) -> list[Written]:
+        """Take back what has not landed yet. Anything still pending could not be checked."""
 
 
 class Chat:
@@ -132,53 +145,35 @@ class Chat:
         if r.lang in self.brand.languages:
             self.m.lang = r.lang
         if r.opt_out:
-            await self._opt_out()
-        elif self.m.status == "human":
+            return self.goodbye()
+        if self.m.status == "human":
             return None
-        else:
-            await self._respond(r)
+        await self._respond(r)
         return self._message()
 
-    async def carry_on(self) -> str | None:
-        """Called once a slow write has finally landed, or after a restart."""
-        await self._carry_out()
-        if self.m.saving:
-            self.said.pop()  # they already know that we are still saving it
+    def goodbye(self) -> str:
+        """The one message that still goes out after STOP. Whoever runs the chat tells the TMS."""
+        self.m.status, self.m.plan, self.m.saving = "opted_out", {}, False
+        self.say("opted_out")
         return self._message()
 
-    def give_up(self) -> str | None:
-        """The TMS never answered. A person has to finish this one."""
-        self.m.saving = False
-        if self.m.status != "human":
-            self.hand_off("tms_down")
+    def heard_late(self, results: list[Written], *, too_slow: bool = False) -> str | None:
+        """What the TMS did after we had told the customer that it is slow."""
+        self._take_in(results)
+        if too_slow and self.m.saving and self.m.status != "human":
+            self.hand_off("tms_down")  # a person has to look at this one
         return self._message()
 
-    def desk_did(self, action: str, shipment: dict) -> str | None:
+    def desk_acted(self, results: list[Written], own: Written) -> str | None:
         """A person at the desk changed the delivery. Tell the customer in their language."""
         m = self.m
-        if action == "address":
-            self.say("address_saved")
-            return self._message()
-        if action == "prepaid":
-            m.outcome = m.outcome if m.booked else "prepaid"
-            self.say("prepaid_done", link=shipment.get("payment_link", ""))
-            return self._message()
-        m.outcome, m.status, m.handoff_reason = action, "resolved", None
-        m.plan, m.saving = {}, False
-        if action == "rto":
-            m.booked = None
-            self.say("return_done")
-        else:
-            self._booked(shipment["next_attempt"])
+        if own.status != "rejected":  # the desk decided, so older plans no longer count
+            for part in ("visit", "return", "offered") if own.action != "prepaid" else ("prepaid",):
+                m.plan.pop(part, None)
+        self._take_in([w for w in results if w is not own or w.status != "rejected"])
+        if own.status == "done" and own.action in ("reattempt", "rto"):
+            m.status, m.handoff_reason = "resolved", None
         return self._message()
-
-    def landed_late(self, action: str, shipment: dict) -> str | None:
-        """A write that got through after we had handed the chat to a person."""
-        status, reason = self.m.status, self.m.handoff_reason
-        told = self.desk_did(action, shipment)
-        if status == "human" and reason != "tms_down":  # they still need that person
-            self.m.status, self.m.handoff_reason = status, reason
-        return told
 
     # Deciding
 
@@ -217,13 +212,17 @@ class Chat:
 
     async def _decide(self, r: Reading) -> None:
         m = self.m
+        agreed = False
+        if m.saving and "human" not in r.wants:
+            if not self._changes_something(r):
+                return self._still_saving(r)
+            if not await self._take_back():
+                return self.hand_off("change_while_saving")
+            agreed = not m.booked  # to the plan as it stood before this message
         if "wrong_number" in r.wants:
             return self.hand_off("wrong_number", "handoff_wrong_number")
         if "human" in r.wants:
             return self.hand_off("asked_for_person")
-        if m.saving:
-            changes_mind = r.no or r.address or r.day or r.slot or r.wants & {"refuse", "prepaid"}
-            return self.hand_off("change_while_saving") if changes_mind else self.say("saving")
         if "received" in r.wants:
             return self.hand_off("says_received")
         if "bad_item" in r.wants and not r.concession:
@@ -268,7 +267,7 @@ class Chat:
             m.address, m.asked = {}, "address"
             return self.say("ask_address")
         if m.asked in ("confirm", "confirm_return") and m.plan and not changed:
-            if self._agrees(r):
+            if self._agrees(r) or (agreed and not r.no):
                 return await self._carry_out()
             if r.no and not r.yes:
                 return self._declined()
@@ -587,105 +586,169 @@ class Chat:
     # Acting
 
     async def _carry_out(self) -> None:
-        """Write every confirmed part, one by one. Safe to run again after a slow write."""
+        """The customer said yes: write every part of the plan."""
         m, plan = self.m, self.m.plan
-        m.saving = True  # stored with the first write, so a restart finishes the whole plan
+        parts: list[tuple[str, dict]] = []
         if "return" in plan:
             reason = {"not_ordered": "Customer did not order", "refused": "Customer refused"}
-            if await self._write("rto", {"reason": reason[plan["return"]]}):
-                self._done("rto")
-                self.say("return_done")
+            parts = [("rto", {"reason": reason[plan["return"]]})]
+        else:
+            if "address" in plan:
+                parts.append(("address", plan["address"]))
+            if "prepaid" in plan:
+                parts.append(("prepaid", {"mode": "prepaid"}))
+            if "visit" in plan and not m.booked:
+                parts.append(("reattempt", {**plan["visit"], "note": self._courier_note()}))
+        # From here on the outbox knows what they agreed to, and the plan is empty again.
+        m.plan, m.address, m.saving = {}, {}, True
+        self._take_in(await self.desk.send(parts))
+        if m.saving:
+            self.say("saving")
+
+    def _courier_note(self) -> str:
+        clock = f"Customer asked for {self.m.clock}" if self.m.clock else ""
+        note = "; ".join(part for part in (clock, self.m.note) if part)
+        return note[:200] or "Slot confirmed by customer on chat"
+
+    def _take_in(self, results: list[Written]) -> None:
+        """Learn how our writes ended, tell the customer, and ask for what is still missing."""
+        m = self.m
+        if m.status == "opted_out":
             return
-
-        if "address" in plan:
-            if not await self._write("address", plan["address"]):
-                return
-            self.case.address = plan.pop("address")
-            m.address = {}
-            m.outcome = m.outcome or "address"
-            self.say("address_saved")
-
-        if "prepaid" in plan:
-            if not await self._write("prepaid", {"mode": "prepaid"}):
-                return
-            plan.pop("prepaid")
-            self.case.prepaid = True
-            m.outcome = "prepaid" if m.outcome != "reattempt" else m.outcome
-            self.say("prepaid_done", link=self.last.shipment.get("payment_link", ""))
-
-        if "visit" in plan and not m.booked:
-            visit = plan["visit"]
-            asked_for = f"Customer asked for {m.clock}" if m.clock else ""
-            note = "; ".join(filter(None, [asked_for, m.note]))
-            note = note or "Slot confirmed by customer on chat"
-            if not await self._write("reattempt", {**visit, "note": note[:200]}):
-                return
-            self._done("reattempt")
-            self._booked(self.last.shipment.get("next_attempt") or visit)
-            if m.note or m.clock:
-                self.say("note_added")
+        m.saving = any(w.status == "pending" for w in results)
+        refused = [w for w in results if w.status == "rejected"]
+        if any(w.action == "prepaid" and w.status == "done" for w in results):
+            self.case.prepaid = True  # before we say anything about cash
+        for w in results:
+            if w.status == "skipped":
+                self._back_to_plan(w)
+            elif w.status == "done":
+                self._landed(w)
+        for w in refused:
+            self._refused(w)
+        if m.saving or refused:
             return
-
-        m.plan, m.saving = {}, False
-        if m.booked or m.status == "human":
+        if m.handoff_reason == "tms_down":  # the TMS is back, so nobody has to step in
+            m.status, m.handoff_reason = "resolved" if m.is_settled else "open", None
+        ours = any(w.status == "done" and not w.by_desk for w in results)
+        if not ours or m.is_settled or m.status != "open":
             return
         if m.day:
             m.asked = "slot"
             return self.say("ask_slot", day=self._day(m.day))
         self._ask_visit()
 
-    def _done(self, outcome: str) -> None:
+    def _landed(self, w: Written) -> None:
+        m, body = self.m, w.body
+        before = list(self.said)
+        if w.action == "address":
+            self.case.address = body
+            m.outcome = m.outcome or "address"
+            self.say("address_saved")
+        elif w.action == "prepaid":
+            m.outcome = m.outcome if m.is_settled else "prepaid"
+            self.say("prepaid_done", link=w.shipment.get("payment_link", ""))
+        elif w.action == "rto":
+            if m.outcome == "rto":
+                return  # they know
+            m.booked = None
+            self._settled("rto")
+            self.say("return_done")
+        elif w.action == "reattempt":
+            visit = {"date": body["date"], "slot": body["slot"]}
+            if m.booked == visit:
+                return
+            m.booked = visit
+            self._settled("reattempt")
+            self._say_visit("booked", m.booked)
+            if not self.case.prepaid:
+                self.say("keep_cash")
+            if m.note and m.note not in body.get("note", ""):
+                self.hand_off("note_after_booking")  # it came while we were saving
+            elif (m.note or m.clock) and not w.by_desk:
+                self.say("note_added")
+        if w.withdrawn:
+            self.said = before  # they no longer want it, and a person is already on it
+
+    def _settled(self, outcome: str) -> None:
         m = self.m
-        m.outcome, m.plan, m.saving, m.turns = outcome, {}, False, 0
+        m.outcome, m.plan, m.turns, m.seen = outcome, {}, 0, []
         if m.status != "human":  # someone who asked for a person still gets one
             m.status = "resolved"
 
-    def _booked(self, visit: dict) -> None:
-        self.m.booked = visit
-        self._say_visit("booked", visit)
-        if not self.case.prepaid:
-            self.say("keep_cash")
+    def _back_to_plan(self, w: Written) -> None:
+        plan, body = self.m.plan, w.body
+        if w.action == "address":
+            plan["address"] = body
+        elif w.action == "prepaid":
+            plan["prepaid"] = True
+        elif w.action == "reattempt":
+            plan["visit"] = {"date": body["date"], "slot": body["slot"]}
+        elif w.action == "rto":
+            plan["return"] = "not_ordered" if "order" in body["reason"] else "refused"
 
-    async def _write(self, action: str, body: dict) -> bool:
-        self.last = result = await self.desk.write(action, body)
-        if result.status == "done":
-            return True
-        m = self.m
-        if result.status == "pending":
-            self.say("saving")
-            return False
-        m.saving = False
+    def _refused(self, w: Written) -> None:
+        """The TMS said no. Ask the customer if they can fix it, otherwise a person has to."""
+        m, body = self.m, w.body
+        reason = f"tms_said_{(w.code or 'no').lower()}"
         if m.status == "human":
-            return False  # a person has this chat, and the timeline shows them what happened
-        if result.code == "OPTED_OUT":
+            return  # a person has this chat, and the timeline shows them what happened
+        if w.by_desk:
+            m.status, m.handoff_reason = "human", reason
+        elif w.code == "OPTED_OUT":
             m.status, m.plan, self.said = "opted_out", {}, []
-        elif result.code in ("BAD_PINCODE", "NOT_SERVICEABLE"):
-            pincode = body["pincode"]
-            m.plan.pop("address")
+        elif w.code in ("BAD_PINCODE", "NOT_SERVICEABLE"):
             m.address = {k: v for k, v in body.items() if k in ("line1", "landmark")}
             m.asked = "pincode"
-            key = "bad_pincode" if result.code == "BAD_PINCODE" else "pincode_not_served"
-            self.say(key, pincode=pincode)
-        elif result.code == "BAD_DATE":  # the slot went by between the offer and the yes
-            visit = m.plan["visit"]
+            key = "bad_pincode" if w.code == "BAD_PINCODE" else "pincode_not_served"
+            self.say(key, pincode=body["pincode"])
+        elif w.code == "BAD_DATE":  # the slot went by between the offer and the yes
+            visit = m.plan["visit"] = {"date": body["date"], "slot": body["slot"]}
             self._make_bookable(visit)
             if visit["date"] == body["date"]:  # fine by our clock, but the TMS disagrees
                 tomorrow = self.now.date() + timedelta(days=1)
                 visit["date"] = nearest(tomorrow, body["slot"], self.now).isoformat()
             m.plan["offered"] = True
             self._ask_confirm()
-        elif result.code == "ALREADY_BOOKED" and result.shipment.get("next_attempt"):
-            m.booked, m.plan = result.shipment["next_attempt"], {}
+        elif w.code == "ALREADY_BOOKED" and w.shipment.get("next_attempt"):
+            m.booked, m.plan = w.shipment["next_attempt"], {}
             m.status, m.handoff_reason = "human", "booked_elsewhere"
             self._say_visit("handoff_change", m.booked)
         else:
-            self.hand_off(f"tms_said_{(result.code or 'no').lower()}")
-        return False
+            self.hand_off(reason)
 
-    async def _opt_out(self) -> None:
-        self.m.status, self.m.plan, self.m.saving = "opted_out", {}, False
-        await self.desk.write("opt_out", {})
-        self.say("opted_out")
+    # While the TMS is slow
+
+    @staticmethod
+    def _changes_something(r: Reading) -> bool:
+        changes = {
+            "refuse", "not_ordered", "changed_mind", "cash", "prepaid", "received", "bad_item",
+            "wrong_address", "old_address", "wrong_number",
+        }  # fmt: skip
+        when = r.day or r.slot or r.avoid_days or r.avoid_slots
+        return bool(r.no or r.address or when or r.wants & changes)
+
+    def _still_saving(self, r: Reading) -> None:
+        if r.note and r.note not in self.m.note:
+            self.m.note = f"{self.m.note}; {r.note}".strip("; ")
+        self.m.clock = r.clock or self.m.clock
+        self.say("saving")
+
+    async def _take_back(self) -> bool:
+        """They changed their mind before the TMS confirmed. False if we cannot tell what landed."""
+        m = self.m
+        results = await self.desk.withdraw()
+        m.saving = any(w.status == "pending" for w in results)
+        for w in results:
+            if w.status == "skipped":
+                self._back_to_plan(w)
+            elif w.status == "done":
+                self._landed(w)
+        if m.booked or m.outcome == "rto":
+            self.said = []  # the answer to this message says what is booked
+        if m.plan:
+            m.asked = "confirm_return" if "return" in m.plan else "confirm"
+        return not m.saving
 
     def hand_off(self, reason: str, key: str = "handoff") -> None:
         self.m.status, self.m.handoff_reason = "human", reason
@@ -739,7 +802,9 @@ class Chat:
             self.say("open_not_reachable")
 
     def _ask_opening_again(self) -> None:
-        if self.case.reason in ("ADDRESS_ISSUE", "COD_NOT_READY"):
+        if self.case.reason == "COD_NOT_READY" and self.case.prepaid:
+            self._ask_visit()
+        elif self.case.reason in ("ADDRESS_ISSUE", "COD_NOT_READY"):
             self._ask_opening()
         else:
             self._ask_keep()

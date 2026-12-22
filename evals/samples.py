@@ -40,13 +40,22 @@ class DirectDesk:
             return "invalid"
         return "ok" if found["serviceable"] else "not_served"
 
-    async def write(self, action: str, body: dict) -> Written:
-        key = f"{self.awb}:{action}:{json.dumps(body, sort_keys=True)}"
-        try:
-            shipment, _ = await self.tms.write(self.awb, action, body, key)
-        except TmsRejected as e:
-            return Written("rejected", e.code)
-        return Written("done", shipment=shipment)
+    async def send(self, parts: list[tuple[str, dict]]) -> list[Written]:
+        results = []
+        for action, body in parts:
+            if results and results[-1].status != "done":
+                results.append(Written("skipped", action=action, body=body))
+                continue
+            key = f"{self.awb}:{action}:{json.dumps(body, sort_keys=True)}"
+            try:
+                shipment, _ = await self.tms.write(self.awb, action, body, key)
+                results.append(Written("done", None, shipment, action, body))
+            except TmsRejected as e:
+                results.append(Written("rejected", e.code, {}, action, body))
+        return results
+
+    async def withdraw(self) -> list[Written]:
+        return []  # nothing is ever left pending here
 
 
 async def play(
@@ -78,6 +87,8 @@ async def play(
         transcript.append(("customer", turn))
         if answer := await chat.hear(reading):
             transcript.append(("agent", answer))
+        if reading.opt_out:
+            await tms.write(awb, "opt_out", {}, f"{awb}:opt_out")
     if not sample["customer_turns"]:
         transcript.append(("agent", chat.remind()))
         chat.m.status = "human"

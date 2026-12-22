@@ -86,7 +86,7 @@ async def test_same_ndr_id_in_two_tenants_does_not_share_a_key(world):
         tenant = await world.service.tenant(tenant_key, "eval")
         c = await world.service.open(tenant, awb, "eval")
         ndr = await db.row("select * from ndrs where id = %s", c["ndr"])
-        await Outbox(world.service, c, ndr, Memory()).write("prepaid", {"mode": "prepaid"})
+        await Outbox(world.service, c, ndr, Memory()).send([("prepaid", {"mode": "prepaid"})])
     keys = {k for _, path, k in world.tms.requests if path.endswith("/payment-mode")}
     assert len(keys) == 2
 
@@ -173,8 +173,9 @@ async def test_a_return_by_the_desk_replaces_an_unfinished_booking(world):
 
 async def test_the_desk_can_book_when_the_first_try_never_landed(world):
     awb = world.tms.add()
-    world.tms.faults = ["500"] * 35  # the first turn and all six retries
+    world.tms.faults = ["500"] * 500
     cid, _ = await world.chat(awb, *BOOK)
+    world.now += timedelta(minutes=31)
     for _ in range(200):
         await asyncio.sleep(0.01)
         if (await world.service.load(cid))["handoff_reason"] == "tms_down":
@@ -195,6 +196,7 @@ async def test_a_failed_write_after_a_booking_reaches_the_desk(world):
     world.tms.faults = ["500"] * 500
     await world.say(cid, f"my address is {ADDRESS_A}")
     await world.say(cid, "yes")
+    world.now += timedelta(minutes=31)
     for _ in range(200):
         await asyncio.sleep(0.01)
         if (await world.service.load(cid))["status"] == "human":

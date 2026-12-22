@@ -29,6 +29,7 @@ create table if not exists ndrs (
     tms_status    text not null default 'NDR',
     next_attempt  jsonb,
     backlog       boolean not null default false, -- older than our first import: the desk decides
+    desk_asked    boolean not null default false, -- and has decided to contact this customer
     first_seen_at timestamptz not null default now(),
     unique (tenant_id, ndr_id)
 );
@@ -61,9 +62,11 @@ create table if not exists messages (
     conversation_id text not null references conversations(id),
     sender          text not null,              -- customer | agent | desk
     text            text not null,
+    handled         boolean not null default true, -- false: from the customer, and not answered yet
     at              timestamptz not null default now()
 );
 create index if not exists messages_by_conversation on messages (conversation_id, id);
+create index if not exists messages_to_do on messages (conversation_id) where not handled;
 
 -- The shipment timeline. Never holds phone numbers or address text.
 create table if not exists events (
@@ -75,7 +78,8 @@ create table if not exists events (
 );
 create index if not exists events_by_conversation on events (conversation_id, id);
 
--- Outbox. A write is stored here, with its key, before it is sent to the TMS.
+-- Outbox. Everything a customer agreed to is stored here in one step, each write with its key,
+-- before the first one is sent to the TMS. Retries work from these rows and nothing else.
 create table if not exists writes (
     id              bigserial primary key,
     conversation_id text not null references conversations(id),
@@ -83,7 +87,11 @@ create table if not exists writes (
     action          text not null,              -- reattempt | address | prepaid | rto | opt_out
     body            jsonb not null,
     idem_key        text not null unique,
-    status          text not null default 'pending', -- pending | done | rejected | mismatch | cancelled
+    -- pending | done | rejected | mismatch | cancelled | skipped (not sent after all)
+    status          text not null default 'pending',
+    by_desk         boolean not null default false,
+    withdrawn       boolean not null default false, -- no longer wanted: only find out if it landed
+    told            boolean not null default false, -- the chat has taken in how it ended
     attempts        int not null default 0,
     result          jsonb,
     error           text,
@@ -91,6 +99,7 @@ create table if not exists writes (
     done_at         timestamptz
 );
 create index if not exists writes_by_conversation on writes (conversation_id, id);
+create index if not exists writes_to_do on writes (conversation_id) where status = 'pending' or not told;
 
 -- Last line of defence against double-booking: the database refuses a second live
 -- re-attempt for the same failed delivery, whoever asks for it.

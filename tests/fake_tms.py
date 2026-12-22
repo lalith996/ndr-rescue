@@ -29,6 +29,7 @@ class FakeTms(httpx.AsyncBaseTransport):
         # "500" fails before committing, "500_after" commits and then fails.
         self.faults: list[str] = []
         self.read_faults: list[str] = []
+        self.retry_after = "0"
         self.known_keys: set[str] | None = None  # None accepts every API key
         self.gate: asyncio.Event | None = None  # when set, writes wait here
 
@@ -79,8 +80,8 @@ class FakeTms(httpx.AsyncBaseTransport):
         if self.known_keys is not None and api_key not in self.known_keys:
             return _error(401, "UNAUTHORIZED")
         if request.method == "GET":
-            if self.read_faults:
-                return self._fault(self.read_faults.pop(0))
+            if self.read_faults and (fault := self.read_faults.pop(0)) != "ok":
+                return self._fault(fault)
             return self._read(path, request.url.params)
 
         if self.gate:
@@ -93,10 +94,9 @@ class FakeTms(httpx.AsyncBaseTransport):
             raise httpx.ReadTimeout("response lost", request=request)
         return self._fault("500") if fault == "500_after" else response
 
-    @staticmethod
-    def _fault(kind: str) -> httpx.Response:
+    def _fault(self, kind: str) -> httpx.Response:
         if kind == "429":
-            return httpx.Response(429, headers={"Retry-After": "0"}, json={})
+            return httpx.Response(429, headers={"Retry-After": self.retry_after}, json={})
         return _error(500, "INTERNAL")
 
     def _read(self, path: str, params) -> httpx.Response:

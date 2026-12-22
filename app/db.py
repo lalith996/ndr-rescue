@@ -1,5 +1,8 @@
 """Thin Postgres helpers over one async pool."""
 
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from psycopg.rows import dict_row
@@ -34,15 +37,53 @@ async def close() -> None:
         await _pool.close()
 
 
+# The open transaction of the current task, and what to do once it has been committed.
+_current: ContextVar[tuple | None] = ContextVar("transaction", default=None)
+
+
+@asynccontextmanager
+async def transaction() -> AsyncIterator[None]:
+    """Everything inside happens or nothing does. Start no tasks inside: they would inherit it."""
+    if _current.get():
+        yield  # already in one
+        return
+    afterwards: list[Callable] = []
+    async with _pool.connection() as conn, conn.transaction():
+        token = _current.set((conn, afterwards))
+        try:
+            yield
+        finally:
+            _current.reset(token)
+    for call in afterwards:
+        call()
+
+
+def on_commit(call: Callable) -> None:
+    """Tell the browsers only what is really stored."""
+    if current := _current.get():
+        current[1].append(call)
+    else:
+        call()
+
+
+@asynccontextmanager
+async def _connection() -> AsyncIterator:
+    if current := _current.get():
+        yield current[0]
+    else:
+        async with _pool.connection() as conn:
+            yield conn
+
+
 async def rows(sql: str, *args) -> list[dict]:
-    async with _pool.connection() as conn:
+    async with _connection() as conn:
         cur = await conn.execute(sql, [_adapt(a) for a in args])
         return await cur.fetchall() if cur.description else []
 
 
 async def named(sql: str, args: dict) -> list[dict]:
     """Same as rows(), with %(name)s placeholders."""
-    async with _pool.connection() as conn:
+    async with _connection() as conn:
         return await (await conn.execute(sql, args)).fetchall()
 
 
