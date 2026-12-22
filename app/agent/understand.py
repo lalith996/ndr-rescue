@@ -28,6 +28,7 @@ NAMES_IN_CAPITALS = {
     "mann",
     "badal",
 }
+AGREEING = {"deliver", "prepaid", "cash", "thanks"}  # what people say along with a yes
 OUR_TAGS = {"[ADDRESS]", "[NUMBER]", "[WORD]"}
 
 
@@ -139,7 +140,12 @@ def merge(rules: Reading, gemini: Reading) -> Reading:
     rules.yes = rules.yes or gemini.yes
     if gemini.no or gemini.opt_out or gemini.concession or gemini.abuse:
         rules.clear = False
-    if heard != (rules.yes, rules.wants, rules.day, rules.slot):
+    # Next to a yes from the customer it may say "wants the parcel" as well. Without one, or
+    # with anything else new, we ask again.
+    agreeing = AGREEING if heard[0] else set()
+    if not (gemini.yes or gemini.wants & AGREEING):
+        rules.clear = False
+    if heard != (rules.yes, rules.wants - (agreeing - heard[1]), rules.day, rules.slot):
         rules.clear = False
     return rules
 

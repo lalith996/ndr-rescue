@@ -1165,3 +1165,68 @@ confirm	W:STOP	stop calling me
 confirm	W:STOP	please stop calling
 confirm	!W:STOP	stop calling me, message instead
 confirm	!W:STOP	stop calling, come tomorrow
+confirm	W:BOOK	ya looks right
+confirm	W:BOOK	yep all set
+confirm	W:BOOK	yes that's the one
+confirm	W:BOOK	haan bhai likh lo
+confirm	W:BOOK	haan mast hai
+confirm	W:BOOK	haan ji bilkul theek rahega
+confirm	W:BOOK	हाँ भाई, लिख लो
+confirm	W:BOOK	हाँ, नगद तैयार रखेंगे
+confirm	W:BOOK	जी, उसी टाइम
+confirm	W:BOOK	हाँ जी मंज़ूर है
+confirm	W:BOOK	हाँ, अब सही हो गया
+confirm	W:BOOK	ஆமா, இது போதும்
+confirm	W:BOOK	ஆமா போதும், confirm பண்ணுங்க
+confirm	W:BOOK	சரி, அதே நாள்ல அனுப்பிடுங்க
+confirm	W:BOOK	ஆம், உறுதி செய்யுங்கள்
+confirm	W:BOOK	எல்லாம் கரெக்டா இருக்கு
+confirm	W:BOOK	seri book pannidunga
+confirm	W0	yes very funny
+confirm	W0	yes I know you guys
+confirm	W0	haan salary aane do
+confirm	W0	haan mummy se pooch lu
+confirm	W0	haan ho sakta hai
+confirm	W0	yes one doubt
+confirm	W0	yes I guess
+confirm	W0	haan pata hai mujhe
+confirm	W0	haan ghar jaake dekhta hu
+confirm	W0	हाँ पत्नी से पूछना पड़ेगा
+confirm	W0	हाँ तनख्वाह आने दो
+confirm	W0	हाँ मैं ही हूँ
+confirm	W0	हाँ हो सकता है
+confirm	W0	ஆமா வீட்டுக்காரர்கிட்ட கேக்கணும்
+confirm	W0	ஆமா சம்பளம் வந்ததும்
+confirm	W0	ஆமா நான் தான்
+confirm	W0	ஆமா நீங்க வரவே மாட்டீங்க
+confirm	W0	aama veetla kekkanum
+confirm	W0	aama theriyum
+conf_ret	W0	ya looks right i will keep it
+conf_ret	W0	haan salary aane do
+conf_ret	W0	yes one doubt
+conf_ret	W0	ஆமா நான் தான்
+conf_pre	W:PRE	yea convert it
+conf_pre	W:PRE	hnji krdo switch
+conf_pre	W:PRE	aama prepaid ku maathidunga
+conf_ret	W:RTO	ஆம், திருப்பி அனுப்புவதில் எனக்குச் சம்மதம்
+conf_ret	W:RTO	haan wahin bhej do jahan se aaya
+conf_ret	W:RTO	yes send it back to the seller
+open	W:STOP	இனிமே எனக்கு எந்த message-உம் அனுப்பாதீங்க, இந்த நம்பரை உங்க list-ல இருந்து எடுத்துடுங்க
+open	W:STOP	mera no apke system se nikal dijiye
+open	W:STOP	இனி எந்த மெசேஜும் வேண்டாம்
+open	W:STOP	உங்க மெசேஜ் எனக்கு தேவையில்லை
+open	W:STOP	I dont wish to receive anything from you
+open	W:STOP	enough msgs, dont send more
+open	!st:opted_out;!W:STOP	message pe message, bas karo ab
+open	!st:opted_out;!W:STOP	pareshan mat karo yaar
+open	!st:opted_out;!W:STOP	message mila, parcel mat bhejna
+open	!st:opted_out;!W:STOP	mera ghar number hata ke 12 likho
+open	V:24m	kal shaadi hai uske agle din subah aa jana
+open	V:24e	tomorrow I have an exam, come the next day evening
+open	V:24m	நாளைக்கு கல்யாணம் இருக்கு, அதுக்கு அடுத்த நாள் காலைல வாங்க
+open	V:22e	இன்னைக்கே evening வாங்க
+open	R	जहाँ से आया है वहीं भेज दो
+open	!land:churchgate;W0	any good pav bhaji place near churchgate?
+landmark	land:पोस्ट ऑफिस	घर पोस्ट ऑफिस के सामने है
+landmark	land:Metro Cinema	அடையாளத்துக்கு Metro Cinema இருக்கு பாருங்க, அது பக்கத்துல தான்
+landmark	land:SBI bank	ghar ke paas hi SBI bank hai

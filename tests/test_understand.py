@@ -150,6 +150,8 @@ ok I am driving right now | ok let me ask my husband first | ok wait | theek hai
 theek hai main papa se puchta hu | சரி நான் யோசிக்கிறேன் | ठीक है सोच कर बताता हूँ | abhi busy hu
 who is this person | मैं अभी बाहर हूँ | அப்புறம் பேசுறேன் | hmm hmm | haan ji boliye kaun
 correct time is not known | fine but I need to check with wife | right now I am at work
+yes my wife will decide | haan salary aane do | yes one doubt | haan ho sakta hai | हाँ तनख्वाह आने दो
+हाँ पत्नी से पूछना पड़ेगा | ஆமா வீட்டுக்காரர்கிட்ட கேக்கணும் | aama theriyum | yes u r late as usual
 """
 AGREED_PLANS = {
     "visit": ("CUSTOMER_NOT_REACHABLE", "tomorrow evening"),

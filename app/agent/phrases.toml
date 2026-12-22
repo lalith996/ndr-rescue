@@ -21,6 +21,7 @@ yes please, y, yo, okie, thats fine, that is right, that is fine, thats it, haan
 घर पर रहूँगा, घर पर रहूंगा, घर पर रहूँगी, घर पर रहूंगी, ठीक रहेगा, வீட்டில் இருப்பேன், வீட்ல இருப்பேன், வீட்டில் இருப்போம், வீட்டுல இருப்பேன், veetla iruppen, correct thaan,
 jee haan, jee, good, very good, all right, thats perfect, that is perfect, thats great, இதுதான், அதுதான், அது சரி, ithuthan, idhu dhaan, adhu dhaan,
 go for it, done deal, its a deal,
+everything is right, everything is correct, everything is fine, everything is ok, everything looks right, all correct, sab sahi hai, sab theek hai, sab thik hai, सब सही है, सब ठीक है, எல்லாம் சரி, எல்லாம் சரியா இருக்கு, எல்லாம் சரியாக இருக்கு, எல்லாம் சரியாக உள்ளது, எல்லாம் சரிதான், எல்லாம் கரெக்ட*, எல்லாம் ஓகே, ellam correct*, ellam sari, ellam seri, ellam ok, சரியா இருக்கு, சரியாக இருக்கிறது, சரியாக உள்ளது, கரெக்டா இருக்கு,
 """
 
 # Real yes words. "Confirm" and "kar do" are left out: "confirm karke batata hu" is not a yes.
@@ -89,6 +90,8 @@ batata, batati, bataunga, bataungi, batate, bata dunga, bata dungi, jab, tab, de
 சொல்றேன், சொல்கிறேன், சொல்லுவேன், சொல்லுறேன், பாத்துட்டு, solren, solluven, solluren, paakkalam, pakkalam, paathutu, apram, aprom, appuram, yosichu, kettu, யாரு,
 no need, nothing needed,
 yes or no, haan ya na, ha ya na, haan ya nahi, ya nahi, ya na, या नहीं, या ना, ஆமா இல்ல,
+ho sakta, ho sakti, lagta, lagti, guess, possibly, hopefully, whatever, its me, it is me, main hi hu, main hi hun, main hi hoon, naan thaan, naan dhaan, हो सकता, हो सकती, लगता, लगती, मैं ही हूँ, मैं ही हूं, நான் தான், நான்தான், இருக்கலாம், இருக்கும்னு,
+pata hai mujhe, mujhe pata hai, malum hai mujhe, mujhe malum hai, मुझे पता है, पता है मुझे, मालूम है,
 """
 
 question_word = """
@@ -167,6 +170,8 @@ anupunga, anuppu, vaanga, vanga, kondu, konduvaanga, kudunga, kodunga, marubadi,
 need it, need this, i need, i still need, required, zarurat hai, zaroorat hai, jarurat hai, chahta hu, chahti hu, mangwana hai, rakh lunga, rakh lungi, rakhna hai, keep it, keep the parcel, ill keep, will keep it, wants it, mujhe do, vaangikuren, vaangikiren, vaangikkaren, vaangikren, thevai, vangikuren, laiye, lao, lana, leke aao, leke aana, i will take, ill take, ज़रूरत है, जरूरत है, मंगवाना है, रख लूँगा, रख लूंगा, लाइये, தேவை, வாங்கிக்கிறேன், வாங்கிக்கறேன், kaondu vaanga, kondu vaanga, get it delivered, want my, want the, have it delivered,
 deliver, deliver it, delivered, redeliver, redeliver it, redelivery, do delivery, need delivery, want delivery, delivery karo, delivery kar do, delivery kardo, delivery kar dijiye, delivery de do, delivery de dena, delivery chahiye, delivery karna, delivery karwa do, delivery bhejo,
 डिलीवर, डिलीवर कर*, डिलीवरी कर*, डिलीवरी दे*, डिलीवरी चाहिए, டெலிவரி பண்ணு*, டெலிவரி பண்ணி*, டெலிவரி செய்*, டெலிவரி கொடு*, டெலிவரி வேண்டும், டெலிவரி வேணும், delivery pannunga, delivery panunga, delivery pannidunga, delivery venum,
+bhejwa*, भेजवा*,
+aaiyega, aiyega, aaiega, aayega, आइएगा, आईएगा, आइयेगा,
 """
 
 # "I will return home by 6" is not a request to return the parcel.
@@ -190,6 +195,7 @@ dont need it anymore, already bought, bought elsewhere, bought it elsewhere, no 
 மனம் மாறி*, திருப்பி*, திரும்ப எடு*, திரும்ப அனுப்ப*, ரத்து*, கேன்சல்*, ரிட்டர்ன்*, டெலிவரி நிறுத்து*,
 wapas bhej*, wapis bhej*, return bhej*, wapas kar do, wapas kar dijiye, wapas le lo, wapas le jao, wapas le jaiye, wapas le ja*, return karo, return kar do, return kar dijiye, वापस भेज*, वापस कर दो, वापस कर दीजिए, वापस ले जा*, வாபஸ்*,
 திருப்பி அனுப்பு*, திருப்பி அனுப்பி*, திருப்பி எடு*, வாபஸ் அனுப்பு*, வாபஸ் எடு*,
+where it came from, to the seller, to the company, to the shop, jahan se aaya*, jaha se aaya*, jahan se aya*, jaha se aya*, wahin bhej*, wahi wapas, company ko, seller ko, dukaan ko, जहाँ से आया*, जहां से आया*, वहीं भेज*, कंपनी को, कम्पनी को, सेलर को, दुकान को, கம்பெனிக்கே*, கம்பெனிக்கு*, கடைக்கே*, வந்த இடத்துக்கே*,
 """
 
 # A refusal, or the opposite when we just asked about sending it back.
@@ -289,6 +295,7 @@ ordered online, online order*, bought online, online shopping,
 cash = """
 cash, cod, c o d, cash on delivery, notes ready, paise ready, paisa ready, paise tayyar, paise taiyar, paise hai, paise de dunga, paise de dungi, paise dunga, paise dungi, money ready, money is ready, money will be ready,
 नकद, कैश, सीओडी, पैसे तैयार, पैसे दूँगा, पैसे दूंगा, पैसे दे दूँगा, पैसे दे दूंगा, நோட்டாக, பணம் தயார்*, பணமாக*, காசு தயார்*, கேஷ்*, பணம் ரெடி, காசு ரெடி, kaasu ready, panam ready,
+नगद, नक़द, nagad, nakad, rokda,
 """
 
 pay_later = """
@@ -408,6 +415,7 @@ horoscope, kaun jeeta, kaun jita, who won, mausam,
 मैच, क्रिकेट, स्कोर, मौसम, फिल्म, चुटकुला, गाना, अच्छा फोन, अच्छा फ़ोन, समाचार, कौन जीता,
 மேட்ச், கிரிக்கெட், ஸ்கோர், வானிலை, படம், பாட்டு, ஜோக், நல்ல போன், செய்திகள் என்ன, யார் ஜெயித்*,
 ஜெயித்*,
+weather, rain, raining, will it rain, school holiday, barish, baarish, mausam, thand, garmi, school band, school bandh, बारिश, मौसम, ठंड, गर्मी, स्कूल बंद, स्कूल की छुट्टी, மழை, வெயில், ஸ்கூல் லீவ், mazhai, veyil, pav bhaji, restaurant near, good place, place near,
 """
 
 greeting = """
@@ -423,6 +431,7 @@ nandri,
 धन्यवाद, शुक्रिया,
 நன்றி, நன்றிங்க,
 🙏,
+thanks a lot, thank you so much, thank you very much, thanks so much, bahut dhanyavaad, बहुत धन्यवाद, ரொம்ப நன்றி, romba nandri,
 """
 
 
@@ -455,6 +464,7 @@ today = """
 today, tdy, tonight, aaj, aj, innaiku, innaikku, inniku,
 आज,
 இன்று, இன்றே, இன்னைக்கு, இன்னிக்கு,
+இன்னைக்கே, இன்னைக்கேயே, இன்னைக்குன்னு, இன்னிக்கே, இன்றே, innaikke, inniku, innike, aaj hi, आज ही,
 """
 
 tomorrow = """
@@ -605,6 +615,7 @@ not, wont, isnt, doesnt, cant, no, nahi, nahin, nhi, mat, vendam, venam, venaam,
 mudiyadhu, busy, out of town, bahar,
 नहीं, नही, मत,
 வேண்டாம், வேணாம், முடியாது, இல்லை, இல்ல, இருக்க மாட்டேன்,
+இல்லைங்க, இல்லீங்க, illainga, illinga,
 """
 
 correction = """
@@ -680,6 +691,7 @@ message, messages, msg, msgs, sms, text, texts, whatsapp, notification, notifica
 मैसेज, मेसेज, मैसेजेस, संदेश, सन्देश, एसएमएस, व्हाट्सएप,
 மெசேஜ், மெசேஜ, மெசேஜ்*, செய்தி, செய்தி*, எஸ்எம்எஸ், குறுஞ்செய்தி*, வாட்ஸ்அப்*,
 sandesh, sandes, mesej, mesage, massage, messege, whatsup, watsapp, pings, मेसेजेस, மெசேஜுகள், மெசேஜ்கள்,
+மெசேஜஸ், மெசேஜ்ஸ், மெஸேஜ், மெஸேஜ்*, மெசேஜுகளை, massages, msgs,
 """
 
 forbid = """
@@ -689,6 +701,7 @@ band kr*, vendam, venam, venaam, vendaam, anuppadh*, anuppaadh*, anupadh*, panna
 வேண்டாம், வேணாம், அனுப்பாதீ*, அனுப்பாத, பண்ணாதீ*, பண்ணாத, போடாதீ*, நிறுத்து*, நிப்பாட்டு*, வரக்கூடாது, வரக் கூடாது, அனுப்பக்கூடாது,
 na kar*, na kro, na bhej*, ना कर*, न कर*, न भेज*, ना भेज*, band hone chahiye, nahi aane chahiye, nahi karo, nhi karna, नहीं करना, बंद होने चाहिए, niruthu*, நிறுத்தவும், பண்ண வேண்டாம், அனுப்ப வேண்டாம், பண்ணாதே, அனுப்பாதே, போடாதே,
 बंद कीजिए, बंद कीजिये, बन्द कीजिए, बन्द करो, band kijiye, band kijiyega,
+தேவையில்லை, தேவை இல்லை, தேவையில்ல, thevai illa, thevaiyillai, zarurat nahi, jarurat nahi, ज़रूरत नहीं, जरूरत नहीं,
 """
 
 stop_word = """
@@ -745,4 +758,55 @@ dont_do = """
 mat, na, nahi, nhi, mat karo, மத, मत, न, नहीं, வேண்டாம், வேணாம், போடாதீ*, பண்ணாதீ*, செய்யாதீ*, அனுப்பாதீ*,
 செய்ய வேண்டாம், பண்ண வேண்டாம், அனுப்ப வேண்டாம், pannadh*, pannaadh*, podadh*, podaadh*, panna vendam, vendam, venam,
 na karo, na kare, na karein, na karna, nahi karna, nahi karo, nahi kiya, nhi kiya, nahi chahiye, kabhi nahi, नहीं करना, न करें, ना करें, नहीं किया, போடாதே, பண்ணாதே, vendaam, venda, pannala, pannale, பண்ணல, செய்யல,
+"""
+
+# A yes that answers our question. "Ok" and "theek hai" are left out: they may only mean "I see".
+strong_yes = """
+yes, yeah, yea, yep, yup, yess, ya, yes please, sure, absolutely, definitely, haan, han, haa, haan ji, ha ji,
+hnji, hn, hanji, haanji, ji haan, ji han, bilkul, pakka, aama, aam, aamaa, aamam, aamanga, aamaanga,
+हाँ, हां, हा, हाँजी, हाँ जी, हां जी, जी, जी हाँ, जी हां, बिल्कुल, बिलकुल, पक्का,
+ஆம், ஆமாம், ஆமா, ஆமாங்க, ஆமாமா, 👍, ✅,
+"""
+
+# May stand in front of a yes.
+before_yes = """
+oh, hmm, hm, arre, are, arey, acha, accha, achha, ok, okay, oh ok, umm, um, well, hey, hello, bhai, bhaiya, sir,
+अरे, अच्छा, हम्म, ओह, अच्छा जी, ओके, भैया, ஓ, சரி, ஓகே, ம்,
+"""
+
+# Words that take a yes back, or show that it answers something else: "yes, who is this?",
+# "yes, my husband will decide", "yes, you said that last time".
+takes_back = """
+decide, decides, decision, not sure, talk to, speak to, discuss, consult, as if, yeah right, ya right,
+speaking, this is, i know, watchman is, my name, i am from, whos, who, brother, sister, son, daughter,
+said, say, saying, told, called, last time, previous, previously, yesterday, came, got your, received your, was, were, did, didnt,
+refused, cancelled, canceled, travelling, traveling, out of town, out of station, away, abroad, angry, fraud, scam, cheat, joke, liar,
+already, give me, minute, minutes, mins, after i, after seeing, see the, open the, open box, try it, trial,
+chuka, chuki, chuke, kar diya, kr diya, de diya, minat, चुका, चुकी, चुके, कर दिया, दे दिया, मिनट, கட்டிட்டேன், பண்ணிட்டேன், kattiten, panniten, நிமிஷ*, நிமிட*,
+another, other, different, instead, else, change, wrong, or, old, earlier one, purana, purani, purane, pehle wala, pehle wali,
+bol raha, bol rahi, bol rha, bol rhi, bol rahe, mera naam, naam, baat kar*, baat krke, baat krta, faisla, tay kar*, bola tha, bola, boli, kaha tha, kaha, pichli, pichhli, pichle,
+tha, thi, the bhi, kaun, koun, jhooth*, mazaak, mazak, dusra, dusri, doosra, doosri, bahar, bata*, ya fir, ya phir,
+बोल रहा, बोल रही, बोल रहे, मेरा नाम, नाम, बात कर*, फैसला, फ़ैसला, तय कर*, बोला, बोली, कहा, पिछली, पिछले, था, थी, थे, कौन, झूठ*, मज़ाक, मजाक, दूसरा, दूसरी, दूसरे, बाहर, बता*, या फिर, या,
+பேசுறேன், பேசுகிறேன், பேசிட்டு, பேசி*, முடிவு, சொன்ன*, சொல்ல*, சொல்லு*, சொல்றேன், போன தடவை, நேத்து, நேற்று, யார், யாரு, பொய், வேற, வேறு, மாத்த*, வெளியூர்*, அல்லது,
+pesuren, pesitu, pesi, mudivu, sonnen, sonninga, sonna, nethu, yaar, yaaru, poi, vera, veliyoor, veliyur,
+"""
+
+# The second word of agreement next to a yes: "ya looks right", "haan likh lo".
+approves = """
+right, correct, perfect, perfectly, works, fine, final, finalise, finalize, set, all set, all good, looks good, sounds good,
+thats good, super, great, awesome, cool, go for it, go on, go ahead, proceed, lock it, lock, convert it, convert, switch it, switch, process it,
+book, book it, confirm, confirm it, do it, do that, do so, make it, note it, noted, same, same time, that one, thats the one, thats it, agree, agreed, accepted,
+kar do, kardo, krdo, kr do, kar dijiye, kar dena, kr dena, krdena, karwa do, kara do, likh lo, likh do, likh dijiye, likh lijiye, note kar lo, note karo,
+daal do, dal do, chadha do, laga do, manzoor, manjoor, final, fix, mast, badhiya, badiya, sahi, theek, thik, usi, wahi, yahi, samjho, samjhiye, ho jayega, chalega,
+लिख लो, लिख लीजिए, लिख दो, लिख दीजिए, नोट कर*, कर दो, कर दीजिए, कर दें, करवा दो, करा दो, चढ़ा दो, चढ़ा दीजिए, डाल दो, डाल दीजिए, लगा दो, मंज़ूर, मंजूर, फाइनल, फ़ाइनल, फिक्स, लॉक,
+सही, ठीक, उसी, उसी समय, यही, वही, बढ़िया, अच्छा रहेगा, चलेगा, हो जाएगा, समझो, समझिए,
+போதும், பதிவு, உறுதி, நல்லது, நல்லா இருக்கும், அதான், அதேதான், அதே, அதுவே, இதுவே, சரியா இருக்கு, சரியாக இருக்கிறது, சரிதான், கரெக்ட்*, கரெக்டா, ஃபிக்ஸ், சம்மதம்,
+podhum, pothum, adhaan, athaan, adhuve, athuve, adhe, athe, nalladhu, correct ah iruku, correcta irukku, sariya irukku, sammadham,
+"""
+
+# "Don't bother me" asks us to stop as well.
+bother_word = """
+disturb, bother, harass, trouble, irritate, pester, spam, disturbing, bothering, harassing, spamming,
+pareshan, pareshaan, preshan, tang, disturb mat, dimaag kharab, परेशान, तंग, डिस्टर्ब,
+தொந்தரவு, தொல்லை, டிஸ்டர்ப், thondharavu, thontharavu, thollai,
 """

@@ -13,7 +13,7 @@ from app.agent.reading import Reading
 from app.agent.refusal import did_not_order, read_refusal, someone_ordered
 from app.agent.stop import wants_silence
 from app.agent.text import WORDS, clauses, clean, language, tokens
-from app.agent.when import read_when
+from app.agent.when import read_when, split_at_next_day
 
 LONGEST = 1000  # characters we read. Nobody confirms a delivery in an essay.
 THUMBS = re.compile(r"([👍✅👌🙏👎❌])[\U0001F3FB-\U0001F3FF]?")
@@ -75,7 +75,7 @@ def read(
 
     address, masked = read_address(text, asked, is_other_talk)
     raw = re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked)
-    t = tokens(THUMBS.sub(r" \1 ", raw))
+    t = split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw)))
     t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", t))
     when = read_when(t, raw, now, agreed_slot, asked)
 
@@ -152,7 +152,7 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
     wants_us = r.wants & {"deliver", "prepaid", "refuse"} or r.address or r.slot
     if WORDS.off_topic.search(t) and not wants_us and not (r.day and not r.question):
         r.wants.add("off_topic")
-        r.day = None
+        r.day, r.avoid_days, r.avoid_slots = None, set(), set()
 
 
 def _has_the_parcel(t: str) -> bool:

@@ -32,22 +32,24 @@ X_NOT_Y = [
 
 BEFORE_PLACE = r"(?:near by|nearby|near to|near|nr\.?|opposite to|opposite|opp\.?|behind|beside|next to|in front of|close to|adjacent to|backside of)"
 JUST = r"(?:thik |theek |bilkul |just |ekdum |ठीक |बिल्कुल |एकदम )?"
-AFTER_PLACE = rf"(?:k[e]? {JUST}(?:paas|pas|samne|saamne|piche|peeche|bagal|upar|uper|niche|neeche)|के {JUST}(?:पास|सामने|पीछे|बगल|नज़दीक|नजदीक|ऊपर|नीचे)|அருகில்|அருகே|பக்கத்தில்|பக்கத்துல|பக்கம்|எதிரில்|எதிரே|எதிர்ல|எதிர்புறம்|பின்னால்|பின்னாடி|மேல|மேலே|மேல்|கீழ|கீழே|kitta|pakkathula|pakkathil|arugil|edhire|ethire|edhirla|ethirla)"
+AFTER_PLACE = rf"(?:k[e]? {JUST}(?:paas|pas|samne|saamne|piche|peeche|bagal|upar|uper|niche|neeche)(?: mein| me| hi)*|के {JUST}(?:पास|सामने|पीछे|बगल|नज़दीक|नजदीक|ऊपर|नीचे)(?: में| ही)*|அருகில்|அருகே|பக்கத்தில்|பக்கத்துல|பக்கம்|எதிரில்|எதிரே|எதிர்ல|எதிர்புறம்|பின்னால்|பின்னாடி|மேல|மேலே|மேல்|கீழ|கீழே|kitta|pakkathula|pakkathil|arugil|edhire|ethire|edhirla|ethirla)"
 # "Bete ke paas" is near my son, not near a landmark.
 NOT_A_PLACE = re.compile(
     r"\b(?:missing|wrong|galat|nahi|not|chhuta|bete|beti|bhai|doctor|dr|mere|hamare|aapke|courier|uncle|aunty|dost|friend)\b"
     r"|बेटे|बेटी|भाई|डॉक्टर|मेरे|हमारे|आपके|दोस्त|नहीं|गलत|என்|உங்க",
     re.IGNORECASE,
 )
-LANDMARK_WORD = r"(?:land ?mark|लैंडमार्क|லேண்ட்மார்க்|அடையாளம்)"
+LANDMARK_WORD = r"(?:land ?mark|लैंडमार्क|லேண்ட்மார்க்|அடையாளத்துக்கு|அடையாளமா|அடையாளம்)"
 _PLACE = r"([^,;।|\n]+?)"
+# "Adyar. Ganapathy Stores pakkathula": the place starts after the full stop, but not after "St."
+_LAST_PLACE = r"((?:(?!(?<!\b(?:dr|st|mr|no))\.\s)[^,;।|\n])+?)"
 _END = rf"(?=\s*(?:[,;।|\n]|\.(?:\s|$)|$|(?:and )?{PIN_WORD}\b|\d{{5,6}}\b))"
 LANDMARKS = [
     re.compile(
         rf"\b{LANDMARK_WORD}\s*(?:is|hai|है|:|-|=)*\s*(?:{BEFORE_PLACE}\s+)?{_PLACE}{_END}",
         re.IGNORECASE,
     ),
-    re.compile(rf"(?:^|(?<=[,;।|\n.]))\s*{_PLACE}\s+{AFTER_PLACE}(?!\w)", re.IGNORECASE),
+    re.compile(rf"(?:^|(?<=[,;।|\n.]))\s*{_LAST_PLACE}\s+{AFTER_PLACE}(?!\w)", re.IGNORECASE),
     re.compile(rf"(?<!\w){BEFORE_PLACE}\s+(?:the |to )?{_PLACE}{_END}", re.IGNORECASE),
 ]
 
@@ -118,7 +120,7 @@ INTRO = re.compile(
     r"|(?:my |the |full |correct |right |new |complete |actual )+(?:address|adress) (?:is|should be)\s+(?!wrong|not|incorrect|galat|missing|incomplete)"
     r"|(?:sahi|pura|poora|naya|mera) (?:address|pata)\s*(?:hai|ye hai|yeh hai)?\s+(?!galat|wrong)"
     r"|\b(?:road|street|building|society|colony|area|apartment|flat|house) name (?:is|hai)?\s+"
-    r"|\bit is\s+|\bits\s+|\bit's\s+|\bit should be\s+|(?:सही |पूरा |नया |मेरा )+(?:पता|एड्रेस)\s*(?:है|यह है|ये है)?\s*[:\-,]?\s*(?!गलत)"
+    r"|\bit is\s+|\bits\s+|\bit's\s+|\bit should be\s+|(?:सही |पूरा |नया |मेरा )+(?:पता|एड्रेस)\s*(?:है|यह है|ये है|लिखिए|लिख लीजिए|लिखो|लिख लो|नोट कीजिए|नोट करें|नोट कर लो)?\s*[:\-,]?\s*(?!गलत)"
     r"|(?:சரியான |முழு |புதிய |புது |என் )+(?:முகவரி|அட்ரஸ்)(?: இது| இதுதான்)?\s*[:\-,]?\s*(?!தவறு))",
     re.IGNORECASE,
 )
@@ -128,6 +130,9 @@ CHATTER = re.compile(
     r"|.*\b(?:house|flat|ghar|door)\b.*\b(?:no|number|num)\b.*\b(?:missing|galat|wrong|nahi|not)\b.*"
     r"|.*(?:पता|एड्रेस|मकान नंबर|घर का नंबर).*(?:गलत|ग़लत|अधूरा|छूट|नहीं).*"
     r"|.*(?:முகவரி|அட்ரஸ்|வீட்டு எண்).*(?:தவறு|தப்பு|இல்லை|விடுபட்).*"
+    # "We have moved": they mention a house, but it is not the address
+    r"|.*(?:\b(?:house|home|ghar|flat|place|veedu)\b|घर|मकान|வீடு).*(?:\b(?:shift\w*|moved|badal\w*|change\w*|maari\w*)\b|बदल|शिफ्ट|மாறி|மாத்தி|ஷிஃப்ட்).*"
+    r"|(?:we|i|we have|i have|we've|i've|hum|hum log|हम|हम लोग|நாங்க) (?:have )?(?:shifted|moved|shift).*"
     r"|(?:full |correct |new |my |the )*(?:address|adress|pata|पता|முகவரி)(?: is| hai| है)?"
     r"|(?:wrong|galat|correct|right|sahi|use|instead of|earlier i gave|correct one is|new|old|likho|karo|change|to)(?: hai| है)?"
     r"|(?:sorry|ok|okay|yes|no|haan|nahi|ji|please|pls|hi|hello|thanks|हाँ|हां|जी|नहीं|माफ़ कीजिए|माफ कीजिए|ஆம்|சரி|இல்லை|மன்னிக்கவும்))$",
@@ -136,7 +141,7 @@ CHATTER = re.compile(
 # Trimmed from both ends of an address line.
 EDGE_NOISE = re.compile(
     r"^(?:(?:but|lekin|add|also|bhi|then|wala|correct one|use|deliver|send|bring|come|bhej(?:o|na|do)?|to|at|it|is|its|the address|address|my|new|on|and|aur|please|pls|sorry|no|yes"
-    r"|haan|kindly|in|par|pe|ko|mein|main|i live|i stay|i am|we are|full|correct|sahi|ye|yeh|hai|है|और|कृपया)[\s:,\-]+)+"
+    r"|haan|kindly|in|par|pe|ko|mein|main|i live|i stay|i am|we are|full|correct|sahi|ye|yeh|hai|है|और|कृपया|now|ab|अब|ippo|இப்போ|இப்ப|இப்போது)[\s:,\-]+)+"
     r"|(?:[\s,\-]+(?:also|too|bhi|likho|likh do|hai|है|par|pe|ko|mein|please|pls|and|aur|bhej|do|bhejo|deliver|kar|karo|में|पर|को|भेजो|भेज|दीजिए|and|with|la|le|ku|dhaan|thaan|ஆகும்))+$",
     re.IGNORECASE,
 )
@@ -157,11 +162,14 @@ NO_LANDMARK = re.compile(
 # "Yes, there is a temple", "haan mandir hai paas mein"
 LANDMARK_LEAD = re.compile(
     r"^(?:(?:yes|yeah|ya|ok|okay|haan|han|ha|ji|हाँ|हां|जी|ஆமா|ஆம்|aama)[\s,.]+)*"
-    r"(?:(?:there is|there's|theres|we have|you will see|it is|its|it's)\s+)?(?:(?:a|an|the|one|ek|एक|ஒரு|oru)\s+)?",
+    r"(?:(?:there is|there's|theres|we have|you will see|it is|its|it's|(?:my |our )?house is"
+    r"|(?:mera |mere |hamara |hamare )?ghar(?: ke (?:paas|pas|samne|saamne|bagal)(?: mein| me| hi)*)?"
+    r"|(?:मेरा |मेरे |हमारा |हमारे )?(?:घर|मकान)(?: के (?:पास|सामने|बगल)(?: में| ही)*)?|(?:எங்க |என் )?வீடு)\s+)?"
+    rf"(?:{LANDMARK_WORD}\s+)?(?:(?:a|an|the|one|ek|एक|ஒரு|oru)\s+)?",
     re.IGNORECASE,
 )
 LANDMARK_TAIL = re.compile(
-    r"(?:\s+(?:hai|h|है|there|nearby|near by|irukku|இருக்கு|(?:k[e]? |के )?(?:paas|pas|पास)(?: mein| me| में| hi)?|is there|only))+$",
+    r"(?:\s+(?:hai|h|है|there|nearby|near by|irukku|இருக்கு|(?:k[e]? |के )?(?:paas|pas|पास)(?: mein| me| में| hi)?|is there|only|padta|milega|dikhega|dekhiye|पड़ता|मिलेगा|दिखेगा|देखिए|paarunga|பாருங்க|இருக்குங்க|தான்|thaan))+$",
     re.IGNORECASE,
 )
 
@@ -172,6 +180,13 @@ CITIES = {
 CITY_NAMES = re.compile(
     r"^(?:new )?(?:delhi|lucknow|jaipur|mumbai|bombay|pune|hyderabad|bengaluru|bangalore|chennai|madras|coimbatore|kovai|patna"
     r"|दिल्ली|लखनऊ|जयपुर|मुंबई|पुणे|हैदराबाद|बेंगलुरु|बैंगलोर|चेन्नई|पटना|சென்னை|கோயம்புத்தூர்|கோவை|மும்பை|பெங்களூரு)$",
+    re.IGNORECASE,
+)
+
+
+# "Metro Cinema irukku, athu pakkathula thaan": the second half only points back at the first.
+POINTS_BACK = re.compile(
+    rf"[,.]\s*(?:its?|it is|it's|we are|wo|woh|usi|us|uske|वो|वह|उसी|उस|उसके|athu|adhu|athukku|அது|அதுக்கு|அதுக்குப்)\b[^,]*?(?:near(?: that| it)?|paas|पास|सामने|बगल|{AFTER_PLACE}).*$",
     re.IGNORECASE,
 )
 
@@ -208,6 +223,7 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     if asked == "landmark" and not PIN.search(text) and "[" not in text:
         if NO_LANDMARK.match(text.strip(" .!")):
             return {"landmark": ""}, "[ADDRESS]"
+        text = POINTS_BACK.sub("", text)
         place = LANDMARK_TAIL.sub("", LANDMARK_LEAD.sub("", text.strip(" .,!"))).strip(" .,!")
         is_place = place and not (is_other_talk(place) or _asks_us(text) or _is_house(place))
         if place and not _asks_us(text) and ENDS_IN_PLACE.match(place):
@@ -223,14 +239,23 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     if pincode is not None:
         parts["pincode"] = pincode
 
-    if found := _find_landmark(text, is_other_talk):
-        parts["landmark"], (start, end) = found
+    # "Any good place near Churchgate?" asks us something. It does not tell us where they live.
+    told = (
+        text if asked in ("address", "landmark", "pincode") else re.sub(r"[^,.!।]*\?", _blank, text)
+    )
+    if found := _find_landmark(told, is_other_talk):
+        place, (start, end) = found
+        parts["landmark"] = LANDMARK_TAIL.sub("", place) or place
         text = f"{text[:start]} | [ADDRESS] | {text[end:]}"
 
     line, text = _read_line(text, asked, bool(parts), is_other_talk)
     if line:
         parts["line1"] = line
     return parts, re.sub(r"\s*\|[\s|]*", ", ", text).strip(" ,")
+
+
+def _blank(m: re.Match) -> str:
+    return "?" * len(m.group())
 
 
 def _asks_us(text: str) -> bool:

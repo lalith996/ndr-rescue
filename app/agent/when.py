@@ -32,6 +32,25 @@ IN_N_DAYS = [
     re.compile(rf"(?<= )(?:in|after) {_N} {_DAYS}(?= )"),
 ]
 
+# "Tomorrow is a wedding, come the day after that": counts from the day named before it.
+DAY_AFTER_THAT = re.compile(
+    r"(?<= )(?:(?:the )?(?:next day|day after)(?: that| it)?|(?:us ?ke|iske|uske) (?:agle|dusre|doosre|baad wale|next) (?:din|day)"
+    r"|(?:उसके|इसके) (?:अगले|दूसरे|बाद वाले) दिन|(?:அதுக்கு|அதற்கு|அதோட) (?:அடுத்த|மறு) நாள்|மறுநாள்|மறு நாள்"
+    r"|(?:athuku|adhuku|adhukku|athukku) (?:adutha|aduttha|maru) naal|maru ?naal)(?= )"
+)
+
+
+def next_day_phrase(t: str) -> re.Match | None:
+    # "நாளை மறுநாள்" is the day after tomorrow, one phrase of its own.
+    return DAY_AFTER_THAT.search(WORDS.day_after.sub(lambda m: "_" * len(m.group()), t))
+
+
+def split_at_next_day(t: str) -> str:
+    """ "Kal shaadi hai uske agle din aana": busy on the first day, not on the second."""
+    m = next_day_phrase(t)
+    return f"{t[: m.start()]}| {t[m.start() :]}" if m else t
+
+
 MONTHS = {
     m: i
     for i, names in enumerate(
@@ -291,6 +310,13 @@ def _find_days(t: str, raw: str, today: date, asked: str) -> list[tuple[int, int
         for m in pattern.finditer(t):
             n = NUMBER_WORDS.get(m[1]) or int(m[1])
             add(m, today + timedelta(days=n))
+    if after_that := next_day_phrase(t):
+        # The day it counts from only sets the scene: "kal shaadi hai, uske agle din aana".
+        named = _find_days(f"{t[: after_that.start()]} ", "", today, asked)
+        if named:
+            found += named[:-1]
+            add(after_that, named[-1][2] + timedelta(days=1))
+            t = f"{' ' * after_that.start()}{t[after_that.start() :]}"
     for words, offset in (
         (WORDS.day_after, 2), (WORDS.three_days, 3), (WORDS.next_week, 7), (WORDS.today, 0),
     ):  # fmt: skip

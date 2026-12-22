@@ -22,6 +22,7 @@ def tokens(text: str) -> str:
     t = re.sub(r"(\w)'(\w)", r"\1\2", t)  # don't -> dont
     t = re.sub(r"(?<=\d)[:.](?=\d)", "_", t)  # keep 6:30 in one piece
     t = re.sub(r"(?<=\d)-(?=[^\W\d])", "", t)  # and 2-ஆம்
+    t = re.sub(r"(?<=[a-z0-9])-(?=[\u0900-\u097f\u0b80-\u0bff])", " ", t)  # message-உம், list-ல
     t = re.sub(r"([a-z])\1{2,}", r"\1", t)  # pleaseee -> please
     t = re.sub(r"[,.!?।;:\n()\-–—…/]+", " | ", t)
     t = re.sub(r"[\"'“”*_~](?!\d)", " ", t)
@@ -37,9 +38,13 @@ PHRASES = {
 
 
 def phrases(name: str) -> str:
-    """One entry of phrases.toml as a regex, longest first. A trailing * matches any ending."""
+    """One entry of phrases.toml as a regex, longest first. A trailing * matches any ending.
+
+    A Tamil word drops its last dot when an ending follows: மெசேஜ், but மெசேஜும். So "்*" also
+    matches without the dot.
+    """
     ordered = sorted(PHRASES[name], key=len, reverse=True)
-    return "|".join(re.escape(w).replace(r"\*", r"[^ |]*") for w in ordered)
+    return "|".join(re.escape(w.replace("்*", "*")).replace(r"\*", r"[^ |]*") for w in ordered)
 
 
 # WORDS.yes, WORDS.deliver, WORDS.monday ... one compiled pattern per entry. They match on
