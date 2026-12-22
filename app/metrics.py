@@ -1,0 +1,119 @@
+"""The numbers Ritu asked for on Friday: rescued, how fast, and what each one costs."""
+
+from app import db
+
+# Assumptions behind the cost figure. Shown on the Insights page next to the result.
+WHATSAPP_RUPEES = 0.145  # per message we send, highest utility rate quoted for India
+RUPEES_PER_DOLLAR = 95
+GEMINI_IN, GEMINI_OUT = 0.30, 2.50  # dollars per million tokens, paid tier
+RTO_RUPEES = 175  # middle of the 150 to 200 in the brief
+
+RESCUED = "('reattempt', 'address', 'prepaid')"
+
+SUMMARY = f"""
+with picked as (
+    select c.*, n.reason, n.brand, n.failed_at,
+           exists (select 1 from messages where conversation_id = c.id and sender = 'agent') as contacted
+    from conversations c join ndrs n on n.id = c.ndr
+    where not c.superseded and (%(source)s = '' or c.source = %(source)s)
+)
+select count(*) filter (where contacted)::int as contacted,
+       count(replied_at)::int as replied,
+       count(*) filter (where outcome is not null)::int as resolved,
+       count(*) filter (where outcome in {RESCUED})::int as rescued,
+       count(*) filter (where outcome = 'reattempt')::int as reattempts,
+       count(*) filter (where outcome = 'rto')::int as returned,
+       count(*) filter (where status = 'human')::int as with_desk,
+       count(*) filter (where status = 'opted_out')::int as opted_out,
+       percentile_cont(0.5) within group (order by extract(epoch from resolved_at - created_at))
+           filter (where resolved_at is not null) as median_seconds,
+       percentile_cont(0.5) within group (order by extract(epoch from created_at - failed_at))
+           filter (where source = 'live' and failed_at > created_at - interval '1 day') as reach_seconds
+from picked
+"""
+
+BY = """
+select {column} as name, count(*)::int as chats,
+       count(*) filter (where c.outcome in {rescued})::int as rescued,
+       count(*) filter (where c.outcome = 'rto')::int as returned,
+       count(*) filter (where c.status = 'human')::int as desk
+from conversations c join ndrs n on n.id = c.ndr
+where not c.superseded and (%(source)s = '' or c.source = %(source)s)
+group by 1 order by 2 desc
+"""
+
+USAGE = """
+select (select count(*)::int from messages m join conversations c on c.id = m.conversation_id
+        where m.sender <> 'customer' and not c.superseded
+          and (%(source)s = '' or c.source = %(source)s)) as messages,
+       (select count(*)::int from messages m join conversations c on c.id = m.conversation_id
+        where m.sender = 'customer' and not c.superseded
+          and (%(source)s = '' or c.source = %(source)s)) as heard,
+       count(l.id)::int as llm_calls, coalesce(sum(l.tokens_in), 0)::int as tokens_in,
+       coalesce(sum(l.tokens_out), 0)::int as tokens_out
+from llm_calls l join conversations c on c.id = l.conversation_id
+where not c.superseded and (%(source)s = '' or c.source = %(source)s)
+"""
+
+TMS_HEALTH = """
+select count(*)::int as writes,
+       count(*) filter (where w.status = 'done')::int as done,
+       count(*) filter (where w.status = 'done' and w.attempts > 1)::int as recovered,
+       count(*) filter (where w.status = 'pending')::int as pending,
+       (select count(*)::int from events e join conversations c on c.id = e.conversation_id
+        where e.kind = 'double_booking_blocked' and (%(source)s = '' or c.source = %(source)s)) as blocked
+from writes w join conversations c on c.id = w.conversation_id
+where (%(source)s = '' or c.source = %(source)s)
+"""
+
+HANDOFFS = """
+select handoff_reason as name, count(*)::int as chats from conversations
+where status = 'human' and not superseded and (%(source)s = '' or source = %(source)s)
+group by 1 order by 2 desc
+"""
+
+NEVER_CAME = """
+select count(distinct e.conversation_id)::int as n from events e
+join conversations c on c.id = e.conversation_id
+where e.kind = 'courier_never_came' and not c.superseded
+  and (%(source)s = '' or c.source = %(source)s)
+"""
+
+
+def cost(messages: int, tokens_in: int, tokens_out: int) -> dict:
+    whatsapp = messages * WHATSAPP_RUPEES
+    gemini = (tokens_in * GEMINI_IN + tokens_out * GEMINI_OUT) / 1e6 * RUPEES_PER_DOLLAR
+    return {"whatsapp": round(whatsapp, 2), "gemini": round(gemini, 2)}
+
+
+async def summary(source: str) -> dict:
+    picked = {"source": source}
+
+    async def one(sql: str) -> dict:
+        return (await db.named(sql, picked))[0]
+
+    totals, usage = await one(SUMMARY), await one(USAGE)
+    spent = cost(usage["messages"], usage["tokens_in"], usage["tokens_out"])
+    rescued = totals["rescued"]
+    return {
+        **totals,
+        "by_reason": await db.named(BY.format(column="n.reason", rescued=RESCUED), picked),
+        "by_brand": await db.named(BY.format(column="n.brand", rescued=RESCUED), picked),
+        "by_language": await db.named(BY.format(column="c.lang", rescued=RESCUED), picked),
+        "handoffs": await db.named(HANDOFFS, picked),
+        "never_came": (await one(NEVER_CAME))["n"],
+        "tms": await one(TMS_HEALTH),
+        "usage": usage,
+        "cost": {
+            **spent,
+            "per_rescue": round(sum(spent.values()) / rescued, 2) if rescued else None,
+            "freight_saved": rescued * RTO_RUPEES,
+            "assumptions": {
+                "whatsapp_rupees": WHATSAPP_RUPEES,
+                "rupees_per_dollar": RUPEES_PER_DOLLAR,
+                "gemini_in": GEMINI_IN,
+                "gemini_out": GEMINI_OUT,
+                "rto_rupees": RTO_RUPEES,
+            },
+        },
+    }

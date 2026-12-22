@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     eval_enabled: bool = True
 
+    replay_samples: int = 0  # play this many pilot conversations into an empty console
+
     ops_user: str = "ops"
     ops_password: str = ""
 

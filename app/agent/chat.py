@@ -130,6 +130,11 @@ class Chat:
         await self._carry_out()
         return self._message()
 
+    def give_up(self) -> str | None:
+        """The TMS never answered. A person has to finish this one."""
+        self.hand_off("tms_down")
+        return self._message()
+
     # Deciding
 
     async def _respond(self, r: Reading) -> None:

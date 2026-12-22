@@ -1,0 +1,122 @@
+-- One row per TMS key: the desk's own feed, the public demo, and keys from the test hooks.
+create table if not exists tenants (
+    id          text primary key,               -- hash of the key, safe to log
+    kind        text not null,                  -- desk | demo | eval
+    api_key     text not null,                  -- encrypted
+    webhook_url text,                           -- where the TMS sends ndr.created events
+    created_at  timestamptz not null default now()
+);
+
+-- One row per failed delivery attempt.
+create table if not exists ndrs (
+    id            bigserial primary key,
+    tenant_id     text not null references tenants(id),
+    ndr_id        text not null,
+    awb           text not null,
+    brand         text not null,
+    reason        text not null,
+    remark        text not null default '',
+    customer_name text not null default '',
+    phone         text not null default '',
+    language      text,
+    address       jsonb not null default '{}',
+    item          text not null default '',
+    payment_mode  text not null default 'COD',
+    cod_amount    numeric not null default 0,
+    attempt_no    int not null default 1,
+    failed_at     timestamptz,
+    tms_status    text not null default 'NDR',
+    next_attempt  jsonb,
+    backlog       boolean not null default false, -- older than our first import: the desk decides
+    first_seen_at timestamptz not null default now(),
+    unique (tenant_id, ndr_id)
+);
+create index if not exists ndrs_awb on ndrs (tenant_id, awb);
+
+create table if not exists conversations (
+    id             text primary key,            -- random, doubles as the customer chat link
+    ndr            bigint not null references ndrs(id),
+    source         text not null,               -- live | eval | demo | replay
+    status         text not null default 'open',-- open | human | resolved | closed | opted_out
+    outcome        text,                        -- reattempt | address | prepaid | rto
+    handoff_reason text,
+    lang           text not null default 'en',
+    memory         jsonb not null default '{}', -- the agent's notes between turns
+    lose_responses boolean not null default false, -- demo switch: drop the first TMS response
+    superseded     boolean not null default false, -- a test run started over on this shipment
+    reminded_at    timestamptz,
+    due_at         timestamptz,                 -- when the next reminder or hand-off fires
+    created_at     timestamptz not null default now(),
+    replied_at     timestamptz,                 -- first customer reply
+    resolved_at    timestamptz,
+    updated_at     timestamptz not null default now()
+);
+create unique index if not exists one_chat_per_ndr on conversations (ndr) where not superseded;
+create index if not exists conversations_recent on conversations (updated_at desc);
+create index if not exists conversations_due on conversations (due_at) where due_at is not null;
+
+create table if not exists messages (
+    id              bigserial primary key,
+    conversation_id text not null references conversations(id),
+    sender          text not null,              -- customer | agent | desk
+    text            text not null,
+    at              timestamptz not null default now()
+);
+create index if not exists messages_by_conversation on messages (conversation_id, id);
+
+-- The shipment timeline. Never holds phone numbers or address text.
+create table if not exists events (
+    id              bigserial primary key,
+    conversation_id text not null references conversations(id),
+    kind            text not null,
+    detail          jsonb not null default '{}',
+    at              timestamptz not null default now()
+);
+create index if not exists events_by_conversation on events (conversation_id, id);
+
+-- Outbox. A write is stored here, with its key, before it is sent to the TMS.
+create table if not exists writes (
+    id              bigserial primary key,
+    conversation_id text not null references conversations(id),
+    ndr             bigint not null references ndrs(id),
+    action          text not null,              -- reattempt | address | prepaid | rto | opt_out
+    body            jsonb not null,
+    idem_key        text not null unique,
+    status          text not null default 'pending', -- pending | done | rejected | mismatch
+    attempts        int not null default 0,
+    result          jsonb,
+    error           text,
+    created_at      timestamptz not null default now(),
+    done_at         timestamptz
+);
+create index if not exists writes_by_conversation on writes (conversation_id, id);
+
+-- Last line of defence against double-booking: the database refuses a second live
+-- re-attempt for the same failed delivery, whoever asks for it.
+create unique index if not exists one_reattempt_per_ndr
+    on writes (ndr) where action = 'reattempt' and status <> 'rejected';
+
+create table if not exists opt_outs (
+    tenant_id text not null references tenants(id),
+    contact   text not null,                    -- hash of the phone (live) or the AWB (tests)
+    at        timestamptz not null default now(),
+    primary key (tenant_id, contact)
+);
+
+create table if not exists brands (
+    name      text primary key,
+    tone      text not null default 'friendly', -- friendly | formal
+    actions   text[] not null default '{reattempt,address,prepaid,rto}',
+    languages text[] not null default '{en,hinglish,hi,ta}'
+);
+
+create table if not exists llm_calls (
+    id              bigserial primary key,
+    conversation_id text references conversations(id),
+    model           text not null,
+    tokens_in       int not null default 0,
+    tokens_out      int not null default 0,
+    ms              int not null default 0,
+    ok              boolean not null,
+    at              timestamptz not null default now()
+);

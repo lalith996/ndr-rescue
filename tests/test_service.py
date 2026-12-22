@@ -1,0 +1,163 @@
+"""STOP, reminders, people taking over, and the console's view of it all."""
+
+from datetime import timedelta
+
+from app import db
+from app.config import settings
+
+DESK_KEY = "desk-key"
+
+
+async def live_chat(world, **ndr) -> str:
+    awb = world.tms.add(**ndr)
+    tenant = await world.service.tenant(DESK_KEY, "desk")
+    return (await world.service.open(tenant, awb, "live"))["id"]
+
+
+async def texts(cid: str) -> list[str]:
+    return [m["text"] for m in await db.rows(
+        "select text from messages where conversation_id = %s and sender <> 'customer' order by id",
+        cid,
+    )]  # fmt: skip
+
+
+async def pass_time(world, cid: str, minutes: float) -> None:
+    world.now += timedelta(minutes=minutes)
+    await world.service.nudge(cid)
+
+
+async def test_hook_contract(world):
+    awb = world.tms.add()
+    r = await world.http.post(
+        "/api/eval/conversations", json={"awb": awb, "tms_api_key": "judge-key"}
+    )
+    assert set(r.json()) == {"conversation_id", "messages"}
+    assert [set(m) for m in r.json()["messages"]] == [{"text"}]
+    missing = {"awb": "NOPE", "tms_api_key": "judge-key"}
+    assert (await world.http.post("/api/eval/conversations", json=missing)).status_code == 404
+
+
+async def test_starting_twice_returns_the_same_chat_until_it_is_used(world):
+    awb = world.tms.add()
+    first, _ = await world.chat(awb)
+    again, _ = await world.chat(awb, "tomorrow evening")
+    fresh, heard = await world.chat(awb)
+    assert first == again != fresh
+    assert len(heard) == 1
+
+
+async def test_stop_is_final(world):
+    awb = world.tms.add()
+    cid, heard = await world.chat(awb, "STOP")
+    assert len(heard) == 2
+    assert world.tms.shipments[awb]["opted_out"]
+    assert await world.say(cid, "hello") == []
+    _, later = await world.chat(awb)
+    assert later == []
+
+
+async def test_stop_covers_every_parcel_of_that_person(world):
+    first, second = await live_chat(world), await live_chat(world)
+    await world.service.hear(first, "stop")
+    assert (await world.service.load(second))["status"] == "opted_out"
+    before = len(await texts(second))
+    await pass_time(world, second, 600)
+    assert len(await texts(second)) == before
+    third = await live_chat(world)
+    assert await texts(third) == []
+
+
+async def test_stop_works_after_a_person_took_over_and_the_desk_cannot_write_again(world):
+    cid = await live_chat(world)
+    await world.service.take_over(cid, "ops")
+    assert await world.service.hear(cid, "stop messaging me")
+    assert not await world.service.desk_reply(cid, "hello?", "ops")
+
+
+async def test_one_reminder_then_a_person(world):
+    cid = await live_chat(world)
+    minutes = settings().reminder_minutes + 1
+    await pass_time(world, cid, minutes)
+    assert len(await texts(cid)) == 2
+    await pass_time(world, cid, minutes)
+    await pass_time(world, cid, minutes)
+    c = await world.service.load(cid)
+    assert len(await texts(cid)) == 2
+    assert (c["status"], c["handoff_reason"]) == ("human", "no_reply")
+
+
+async def test_no_reminders_at_night(world):
+    world.now = world.now.replace(hour=20, minute=50)
+    cid = await live_chat(world)
+    due = (await world.service.load(cid))["due_at"].astimezone(world.now.tzinfo)
+    assert (due.day, due.hour) == (23, 9)
+
+
+async def test_agent_is_silent_while_a_person_is_in_the_chat(world):
+    cid = await live_chat(world)
+    assert await world.service.desk_reply(cid, "Hi, Ritu's team here", "ops")
+    assert await world.service.hear(cid, "tomorrow evening") is None
+    await world.service.release(cid, "ops")
+    assert "Is that right?" in await world.service.hear(cid, "tomorrow evening")
+
+
+async def test_brand_settings_change_what_the_agent_may_do(world):
+    await db.run(
+        "insert into brands values ('Wakefit', 'formal', '{reattempt,address,rto}', '{en,hi}')"
+    )
+    cid = await live_chat(world, reason="COD_NOT_READY", language="ta")
+    assert (await world.service.load(cid))["lang"] == "en"
+    await world.service.hear(cid, "I want to pay online")
+    assert await db.row("select 1 from writes") is None
+
+
+async def test_going_live_does_not_message_the_whole_backlog(world):
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    for _ in range(60):
+        world.tms.add()
+    assert await world.feed.sync() == 60
+    assert await world.feed.sync() == 0
+    assert await db.rows("select 1 from conversations") == []
+
+    old = world.tms.add(attempted_at="2026-12-15T05:30:00.000Z")
+    fresh = world.tms.add()
+    assert await world.feed.sync() == 2
+    chats = await db.rows("select n.awb from conversations c join ndrs n on n.id = c.ndr")
+    assert [c["awb"] for c in chats] == [fresh] != [old]
+
+
+async def test_webhook_delivered_twice_starts_one_chat(world):
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    awb = world.tms.add()
+    for payload in ({"event": "ndr.created", "data": {"awb": awb}}, {"awb": awb}):
+        await world.feed.webhook(payload)
+    assert (await db.row("select count(*) as n from conversations"))["n"] == 1
+
+
+async def test_console_needs_a_login_and_shows_the_chat(world, monkeypatch):
+    monkeypatch.setattr(settings(), "ops_password", "test-password")
+    cid = await live_chat(world)
+    assert (await world.http.get("/api/console/conversations")).status_code == 401
+    wrong = {"user": "ops", "password": "nope"}
+    assert (await world.http.post("/api/login", json=wrong)).status_code == 401
+    right = {"user": "ops", "password": "test-password"}
+    assert (await world.http.post("/api/login", json=right)).status_code == 200
+
+    listed = (await world.http.get("/api/console/conversations?status=open")).json()
+    assert [c["id"] for c in listed["items"]] == [cid]
+    await world.service.hear(cid, "tomorrow evening")
+    await world.service.hear(cid, "yes")
+    detail = (await world.http.get(f"/api/console/conversations/{cid}")).json()
+    assert detail["outcome"] == "reattempt"
+    assert "9167021521" not in str(detail)
+    numbers = (await world.http.get("/api/console/metrics")).json()
+    assert (numbers["contacted"], numbers["rescued"]) == (1, 1)
+    assert numbers["cost"]["per_rescue"] < 10
+
+
+async def test_timeline_and_logs_hold_no_private_data(world, caplog):
+    awb = world.tms.add("ADDRESS_ISSUE")
+    await world.chat(awb, "Flat 302, Rose Villa, near SBI ATM, 400021", "yes")
+    timeline = str(await db.rows("select kind, detail from events")) + caplog.text
+    for private in ("Rose Villa", "SBI", "400021", "9167021521", "Kavya", "judge-key"):
+        assert private not in timeline

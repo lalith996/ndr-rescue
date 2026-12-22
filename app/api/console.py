@@ -1,0 +1,258 @@
+"""Everything the NDR desk's screen needs. All routes need the desk login."""
+
+import hmac
+from datetime import date
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
+from itsdangerous import BadSignature, URLSafeTimedSerializer
+from pydantic import BaseModel, Field
+
+from app import db, metrics
+from app.agent import replies
+from app.agent.slots import SLOTS, problem
+from app.api.chat import event_stream, limit
+from app.config import settings
+from app.tms import TmsError
+
+COOKIE, WEEK = "desk", 7 * 24 * 3600
+
+
+def _signer() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(settings().secret_key, salt="desk-login")
+
+
+def signed_in(request: Request) -> str:
+    try:
+        return _signer().loads(request.cookies.get(COOKIE, ""), max_age=WEEK)
+    except BadSignature:
+        raise HTTPException(401, "Please sign in") from None
+
+
+User = Annotated[str, Depends(signed_in)]
+login = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api/console", dependencies=[Depends(signed_in)])
+
+
+class Login(BaseModel):
+    user: str
+    password: str
+
+
+@login.post("/login")
+async def sign_in(body: Login, request: Request, response: Response) -> dict:
+    limit(f"login:{request.client.host if request.client else '?'}", 10)
+    s = settings()
+    good = hmac.compare_digest(body.user.encode(), s.ops_user.encode())
+    good &= hmac.compare_digest(body.password.encode(), s.ops_password.encode())
+    if not good or not s.ops_password:
+        raise HTTPException(401, "Wrong user name or password")
+    response.set_cookie(
+        COOKIE, _signer().dumps(body.user), max_age=WEEK, httponly=True, samesite="strict",
+        secure=request.headers.get("x-forwarded-proto") == "https",
+    )  # fmt: skip
+    return {"user": body.user}
+
+
+@login.post("/logout")
+async def sign_out(response: Response) -> dict:
+    response.delete_cookie(COOKIE)
+    return {}
+
+
+@login.get("/me")
+async def me(user: User) -> dict:
+    return {"user": user}
+
+
+LIST = """
+select c.id, c.status, c.outcome, c.handoff_reason, c.lang, c.source, c.updated_at, c.created_at,
+       c.reminded_at, n.awb, n.brand, n.reason, n.customer_name, n.address->>'city' as city,
+       n.cod_amount::int as amount, last.text as last_text, last.sender as last_sender
+from conversations c
+join ndrs n on n.id = c.ndr
+left join lateral (
+    select text, sender from messages where conversation_id = c.id order by id desc limit 1
+) last on true
+where not c.superseded
+  and (%(status)s = '' or c.status = %(status)s)
+  and (%(outcome)s = '' or c.outcome = %(outcome)s)
+  and (%(reason)s = '' or n.reason = %(reason)s)
+  and (%(brand)s = '' or n.brand = %(brand)s)
+  and (%(lang)s = '' or c.lang = %(lang)s)
+  and (%(source)s = '' or c.source = %(source)s)
+  and (%(q)s = '' or n.awb ilike %(like)s or n.customer_name ilike %(like)s)
+order by (c.status = 'human') desc, c.updated_at desc
+limit 100 offset %(offset)s
+"""
+
+
+@router.get("/conversations")
+async def conversations(
+    status: str = "",
+    outcome: str = "",
+    reason: str = "",
+    brand: str = "",
+    lang: str = "",
+    source: str = "",
+    q: str = "",
+    offset: int = 0,
+) -> dict:
+    filters = {
+        "status": status, "outcome": outcome, "reason": reason, "brand": brand, "lang": lang,
+        "source": source, "q": q.strip(), "like": f"%{q.strip()}%", "offset": max(offset, 0),
+    }  # fmt: skip
+    counts = await db.rows(
+        "select status, count(*)::int as n from conversations where not superseded group by status"
+    )
+    backlog = await db.row(
+        """select count(*)::int as n from ndrs n join tenants t on t.id = n.tenant_id
+           where t.kind = 'desk' and n.tms_status = 'NDR'
+             and not exists (select 1 from conversations where ndr = n.id)"""
+    )
+    return {
+        "items": await db.named(LIST, filters),
+        "counts": {c["status"]: c["n"] for c in counts},
+        "backlog": backlog["n"],
+    }
+
+
+@router.get("/conversations/{cid}")
+async def conversation(cid: str) -> dict:
+    c = await db.row(
+        """select c.id, c.status, c.outcome, c.handoff_reason, c.lang, c.source, c.created_at,
+                  c.replied_at, c.resolved_at, c.reminded_at, c.due_at, c.memory, n.awb, n.ndr_id,
+                  n.brand, n.reason, n.remark, n.customer_name, right(n.phone, 4) as phone_end,
+                  n.address, n.item, n.payment_mode, n.cod_amount::int as amount, n.attempt_no,
+                  n.failed_at, n.tms_status, n.next_attempt
+           from conversations c join ndrs n on n.id = c.ndr where c.id = %s""",
+        cid,
+    )
+    if not c:
+        raise HTTPException(404, "Unknown conversation")
+    memory = c.pop("memory")
+    c["note"], c["asked"] = memory.get("note"), memory.get("asked")
+    c["messages"] = await db.rows(
+        "select id, sender, text, at from messages where conversation_id = %s order by id", cid
+    )
+    c["events"] = await db.rows(
+        "select id, kind, detail, at from events where conversation_id = %s order by id", cid
+    )
+    return c
+
+
+@router.get("/conversations/{cid}/tms")
+async def tms_state(cid: str, request: Request) -> dict:
+    """The shipment and its timeline, straight from the TMS."""
+    n = await db.row(
+        """select n.tenant_id, n.awb from conversations c join ndrs n on n.id = c.ndr
+           where c.id = %s""",
+        cid,
+    )
+    if not n:
+        raise HTTPException(404)
+    try:
+        return await (await request.app.state.service.tms(n["tenant_id"])).shipment(n["awb"])
+    except TmsError as e:
+        raise HTTPException(503, f"TMS is not answering ({e.code})") from None
+
+
+@router.post("/conversations/{cid}/takeover")
+async def take_over(cid: str, request: Request, user: User) -> dict:
+    await request.app.state.service.take_over(cid, user)
+    return {}
+
+
+@router.post("/conversations/{cid}/release")
+async def release(cid: str, request: Request, user: User) -> dict:
+    await request.app.state.service.release(cid, user)
+    return {}
+
+
+class Reply(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+
+@router.post("/conversations/{cid}/reply")
+async def reply(cid: str, body: Reply, request: Request, user: User) -> dict:
+    if not await request.app.state.service.desk_reply(cid, body.text.strip(), user):
+        raise HTTPException(409, "This customer said STOP. They must not be messaged.")
+    return {}
+
+
+class DeskAction(BaseModel):
+    action: Literal["reattempt", "prepaid", "rto"]
+    date: str = ""
+    slot: str = ""
+
+
+@router.post("/conversations/{cid}/action")
+async def act(cid: str, body: DeskAction, request: Request, user: User) -> dict:
+    service = request.app.state.service
+    if body.action == "reattempt":
+        if body.slot not in SLOTS or problem(
+            date.fromisoformat(body.date), body.slot, service.clock()
+        ):
+            raise HTTPException(422, "Pick a day within 3 days, not a Sunday, and a slot")
+        payload = {"date": body.date, "slot": body.slot, "note": f"Booked by desk ({user})"}
+    else:
+        payload = {"mode": "prepaid"} if body.action == "prepaid" else {"reason": f"Desk ({user})"}
+    written = await service.desk_action(cid, body.action, payload, user)
+    if written.status == "rejected":
+        why = {
+            "ALREADY_BOOKED": "A re-attempt is already booked. A second one would double-book the courier.",
+            "OPTED_OUT": "This customer opted out, so the TMS refuses changes.",
+        }
+        raise HTTPException(409, why.get(written.code, f"TMS said {written.code}"))
+    return {"status": written.status}
+
+
+class Outreach(BaseModel):
+    count: int = Field(ge=1, le=25)
+
+
+@router.post("/outreach")
+async def outreach(body: Outreach, request: Request) -> dict:
+    return {"started": await request.app.state.feed.contact_backlog(body.count)}
+
+
+@router.get("/metrics")
+async def numbers(source: str = "") -> dict:
+    return await metrics.summary(source)
+
+
+class BrandConfig(BaseModel):
+    name: str
+    tone: Literal["friendly", "formal"]
+    actions: list[Literal["reattempt", "address", "prepaid", "rto"]]
+    languages: list[Literal["en", "hinglish", "hi", "ta"]] = Field(min_length=1)
+
+
+@router.get("/brands")
+async def brands() -> list[dict]:
+    return await db.rows(
+        """select b.name, coalesce(c.tone, 'friendly') as tone,
+                  coalesce(c.actions, '{reattempt,address,prepaid,rto}') as actions,
+                  coalesce(c.languages, '{en,hinglish,hi,ta}') as languages, b.ndrs
+           from (select brand as name, count(*)::int as ndrs from ndrs group by brand) b
+           left join brands c on c.name = b.name order by b.name"""
+    )
+
+
+@router.put("/brands")
+async def save_brand(body: BrandConfig) -> dict:
+    actions = sorted({"reattempt", *body.actions})
+    languages = [lang for lang in replies.LANGUAGES if lang in body.languages]
+    await db.run(
+        """insert into brands (name, tone, actions, languages) values (%s, %s, %s, %s)
+           on conflict (name) do update set tone = excluded.tone, actions = excluded.actions,
+                  languages = excluded.languages""",
+        body.name, body.tone, actions, languages,
+    )  # fmt: skip
+    return {}
+
+
+@router.get("/stream")
+async def console_stream() -> StreamingResponse:
+    return event_stream("console")

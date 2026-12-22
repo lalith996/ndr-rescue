@@ -72,12 +72,12 @@ class Tms:
         transport: httpx.AsyncBaseTransport | None = None,
         max_tries: int = 5,
         backoff: float = 0.5,
-        patience: float = 75,
+        patience: float = 45,
     ):
         self.http = httpx.AsyncClient(
             base_url=base_url,
             headers={"Authorization": f"Bearer {api_key}"},
-            timeout=httpx.Timeout(10, connect=5),
+            timeout=httpx.Timeout(6, connect=4),
             transport=transport,
         )
         self.limiter = RateLimiter()
@@ -99,12 +99,13 @@ class Tms:
             yield data
             page = data["next_page"]
 
-    async def ndr(self, awb: str) -> dict | None:
-        data, _ = await self._request("GET", "/v1/ndr", params={"awb": awb})
+    async def ndr(self, awb: str, background: bool = False) -> dict | None:
+        params = {"awb": awb}
+        data, _ = await self._request("GET", "/v1/ndr", params=params, background=background)
         return data["data"][0] if data["data"] else None
 
-    async def shipment(self, awb: str) -> dict:
-        data, _ = await self._request("GET", f"/v1/shipments/{awb}")
+    async def shipment(self, awb: str, background: bool = False) -> dict:
+        data, _ = await self._request("GET", f"/v1/shipments/{awb}", background=background)
         return data
 
     async def pincode(self, pincode: str) -> dict:
@@ -127,6 +128,10 @@ class Tms:
 
     async def register_webhook(self, url: str) -> None:
         await self._request("POST", "/v1/webhooks", json={"url": url})
+
+    async def new_sandbox_tenant(self, name: str) -> str:
+        data, _ = await self._request("POST", "/v1/sandbox/tenants", json={"name": name})
+        return data["api_key"]
 
     async def _request(
         self,
