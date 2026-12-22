@@ -542,7 +542,7 @@ class Chat:
         values = {
             "brand": case.brand,
             "item": case.item or "parcel",
-            "amount": case.amount,
+            "amount": f"{case.amount:,}",
             "name": case.name.split()[0] if case.name else "",
             **values,
         }
