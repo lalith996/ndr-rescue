@@ -1,6 +1,7 @@
 """Plays the 300 pilot conversations against the agent and an in-memory TMS.
 
-    python -m evals.samples              rules only
+    python -m evals.samples              phrase lists only
+    python -m evals.samples --gemini     with Gemini for unsure messages (needs GEMINI_API_KEY)
     python -m evals.samples --failures   also print what went wrong
 
 A conversation passes only if the TMS ends up in the state the gold label describes.
@@ -14,10 +15,11 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from app import llm, metrics
 from app.agent import replies
 from app.agent.chat import Brand, Case, Chat, Memory, Written
-from app.agent.rules import read
 from app.agent.slots import IST
+from app.agent.understand import understand
 from app.tms import Tms, TmsRejected
 from tests.fake_tms import FakeTms
 
@@ -47,7 +49,9 @@ class DirectDesk:
         return Written("done", shipment=shipment)
 
 
-async def play(sample: dict, now: datetime = NOW) -> tuple[dict, FakeTms, list[tuple[str, str]]]:
+async def play(
+    sample: dict, now: datetime = NOW, gemini: llm.Gemini | None = None
+) -> tuple[dict, FakeTms, list[tuple[str, str]]]:
     """Run one conversation. Returns the final shipment, the fake TMS and the transcript."""
     fake = FakeTms(lambda: now)
     lang = sample.get("language")
@@ -67,8 +71,10 @@ async def play(sample: dict, now: datetime = NOW) -> tuple[dict, FakeTms, list[t
     )
     chat = Chat(case, Brand(), Memory(), DirectDesk(tms, awb), now)
     transcript = [("agent", chat.open())]
+    fake.usage = []
     for turn in sample["customer_turns"]:
-        reading, _ = read(turn, chat.m.asked, now)
+        reading, usage = await understand(turn, case, chat.m, now, gemini)
+        fake.usage += [usage] if usage else []
         transcript.append(("customer", turn))
         if answer := await chat.hear(reading):
             transcript.append(("agent", answer))
@@ -137,12 +143,20 @@ def check(sample: dict, ship: dict, fake: FakeTms, transcript: list) -> str | No
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--failures", action="store_true")
+    parser.add_argument("--gemini", action="store_true")
     args = parser.parse_args()
+    gemini = llm.from_settings() if args.gemini else None
+    if args.gemini and not gemini:
+        parser.error("GEMINI_API_KEY is not set")
 
     samples = [json.loads(line) for line in DATA.read_text().splitlines()]
     total, passed = Counter(), Counter()
+    messages, rescued, calls = 0, 0, []
     for sample in samples:
-        ship, fake, transcript = await play(sample)
+        ship, fake, transcript = await play(sample, gemini=gemini)
+        messages += sum(who == "agent" for who, _ in transcript)
+        rescued += fake.memory.outcome in ("reattempt", "address", "prepaid")
+        calls += fake.usage
         wrong = check(sample, ship, fake, transcript)
         for group in (sample["gold"]["action"], f"lang: {sample['language']}", "all"):
             total[group] += 1
@@ -153,6 +167,15 @@ async def main() -> None:
                 print(f"  {who:>8}: {text}")
     for group in sorted(total, key=lambda g: (g == "all", g)):
         print(f"{group:<18} {passed[group]:>3}/{total[group]}")
+
+    spent = metrics.cost(
+        messages, sum(c.tokens_in for c in calls), sum(c.tokens_out for c in calls)
+    )
+    per_rescue = sum(spent.values()) / rescued
+    print(f"\n{rescued} rescued, {messages} messages sent, {len(calls)} Gemini calls")
+    print(
+        f"₹{per_rescue:.2f} per rescued shipment (WhatsApp ₹{spent['whatsapp']}, Gemini ₹{spent['gemini']})"
+    )
 
 
 if __name__ == "__main__":
