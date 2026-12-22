@@ -1,0 +1,1167 @@
+# situation, what must happen, what the customer writes. See test_replies.py.
+open	W:STOP	stop it
+open	W:STOP	stop it please
+open	W:STOP	just stop
+open	W:STOP	pls stop this
+open	W:STOP	STOP!!!
+open	W:STOP	stop now
+open	W:STOP	stop everything
+open	W:STOP	please stop sending
+open	W:STOP	stop sending these
+open	W:STOP	no more messages
+open	W:STOP	don't message
+open	W:STOP	don't msg me
+open	W:STOP	don't send messages
+open	W:STOP	do not send any message to this number
+open	W:STOP	please don't message me on this number
+open	W:STOP	I don't want these messages
+open	W:STOP	I do not want messages from you
+open	W:STOP	don't call or message me
+open	W:STOP	remove me from this list
+open	W:STOP	take me off your list
+open	W:STOP	kindly stop sending messages
+open	W:STOP	mat bhejo message
+open	W:STOP	mujhe message mat karo
+open	W:STOP	msg mat karna ab
+open	W:STOP	message karna band karo
+open	W:STOP	dobara message mat karna
+open	W:STOP	ab message mat bhejna
+open	W:STOP	mujhe ab message nahi chahiye
+open	W:STOP	messages nahi chahiye
+open	W:STOP	please message na karein
+open	W:STOP	contact na karo
+open	W:STOP	contact mat karo
+open	W:STOP	band karo
+open	W:STOP	sandesh mat bhejo
+open	W:STOP	संदेश मत भेजिए
+open	W:STOP	मैसेज ना करें
+open	W:STOP	मैसेज न करें
+open	W:STOP	मुझे मैसेज मत करना
+open	W:STOP	मैसेज भेजना बंद करें
+open	W:STOP	बंद करो ये मैसेज
+open	W:STOP	मत भेजो मैसेज
+open	W:STOP	मुझे ये मैसेज नहीं चाहिए
+open	W:STOP	மெசேஜ் அனுப்ப வேண்டாம்
+open	W:STOP	எனக்கு மெசேஜ் பண்ணாதீங்க
+open	W:STOP	இனிமே மெசேஜ் வேண்டாம்
+open	W:STOP	நிறுத்துங்க
+open	W:STOP	மெசேஜ் நிறுத்துங்க
+open	W:STOP	message panna vendam
+open	W:STOP	msg pannadheenga
+open	W:STOP	message anuppadheenga
+open	W:STOP	stop pannunga
+open	W:STOP	இனி மெசேஜ் அனுப்பாதீர்கள்
+open	!st:opted_out;!W:STOP	delivery stop karo
+open	!st:opted_out;!W:STOP	delivery stop kar do
+open	!st:opted_out;!W:STOP	order stop karo
+open	!st:opted_out;!W:STOP	return stop kar do
+open	!st:opted_out;!W:STOP	return stop karo
+open	!st:opted_out;!W:STOP	delivery stop pannunga
+open	!st:opted_out;!W:STOP	stop karo ye return
+open	!st:opted_out;!W:STOP	the courier never contacted me
+open	!st:opted_out;!W:STOP	courier never messaged me
+open	!st:opted_out;!W:STOP	rider never texted or called
+open	!st:opted_out;!W:STOP	nobody came and they never contacted me
+open	!st:opted_out;!W:STOP	I never messaged you
+open	!st:opted_out;!W:STOP	your delivery boys don't contact before coming
+open	!st:opted_out;!W:STOP	I got no message or call
+open	!st:opted_out;!W:STOP	I received no messages from the courier
+open	!st:opted_out;!W:STOP	there was no message from the courier
+open	!st:opted_out;!W:STOP	no message no call nothing
+open	!st:opted_out;!W:STOP	mera whatsapp band ho gaya tha
+open	!st:opted_out;!W:STOP	mera whatsapp band ho gaya tha isliye reply nahi kiya
+open	!st:opted_out;!W:STOP	मेरा व्हाट्सएप बंद हो गया था
+open	!st:opted_out;!W:STOP	Flat 302, Shivaji Stop, 400021
+open	!st:opted_out;!W:STOP	landmark is Aarey stop
+open	!st:opted_out;!W:STOP	don't stop
+open	!st:opted_out;!W:STOP	stop calling my wife, call me
+open	!st:opted_out;!W:STOP	non stop problem
+open	!st:opted_out;!W:STOP	bus stop ke paas
+open	!st:opted_out;!W:STOP	phone band ho gaya tha
+open	!st:opted_out;!W:STOP	message padha nahi tha
+open	!st:opted_out;!W:STOP	aapka message late mila
+open	!R	don't deliver tomorrow
+open	!R	kal mat aana
+open	!R	कल मत आना
+open	!R	நாளைக்கு வராதீங்க
+open	!R	don't come today
+open	!R	aaj mat aana
+open	!R;SL:e	dont come in the morning, come in the evening
+open	!R	please dont send it tomorrow, I am out
+open	!R	kal mat bhejna, main bahar hu
+open	!R	कल मत भेजना
+open	!R	நாளைக்கு அனுப்பாதீங்க
+open	!R	don't send today
+open	!R	subah mat aana
+open	!R	dont come before 6
+open	V:23e	sun bhai kal shaam ko aa jana
+open	D:23	tomorrow rather than Friday
+open	V:24e	Thursday evening instead of tomorrow
+open	V:24m	I was out on Monday, come thursday morning
+open	V:23e	monday ko ghar pe nahi tha, kal shaam ko aana
+open	V:25e	main kal se bahar hu, friday ko aaunga, friday shaam bhejo
+open	V:25m	I'm back on thursday so friday morning
+open	V:25m	I return thursday, friday morning is fine
+open	V:24e	kal exam hai parso shaam ko
+open	V:25e	tomorrow is my exam, friday evening please
+open	V:24e	kal function hai ghar pe, parso shaam
+open	V:24e	tomorrow I have an interview, thursday evening
+open	V:22e	my wife's birthday is tomorrow, can you come today evening
+open	V:24e	24th not 23rd evening
+open	V:24e	not 23rd, 24th evening
+open	V:23e	tomorrow at 5
+open	V:23e	tomorrow 5 pm
+open	V:23e	tomorrow 5-6 pm
+open	V:23e	tomorrow between 5 and 7 pm
+open	V:23m	kal 11-12 baje
+open	V:23a	kal 1 baje
+open	V:23e	kal 4 baje shaam
+open	V:23e	tomorrow 17:00
+open	V:23a	kal 12 baje
+open	V:23a	tomorrow by 4 pm
+open	V:23m	tomorrow before 12
+open	V:23m	last night your guy came, come tomorrow morning
+open	V:23m	kal raat ko aaya tha, kal subah bhejo
+open	D:24;!SL:a	after 2 days
+open	V:24e	in 2 days evening
+open	V:24e	2 din baad shaam ko
+open	V:25m	after 3 days morning
+open	V:25m	25-12 morning
+open	V:25e	25/12 evening
+open	V:25m	Christmas morning
+open	!D:23;!D:24	I am out till thursday
+open	!D:23;!D:24	thursday tak bahar hu
+open	!D:23;!D:24	I'm out of town till Thursday, come after that
+open	!D:24;!D:25	kal se bahar hu
+open	!D:23	after wednesday any time
+open	!D:23;!D:22	23 ke baad kabhi bhi
+open	V:24e	from thursday onwards evening is ok
+open	!say:up to;!say:works	I was home on Monday but nobody came
+open	!say:tak book;!D:28	monday ko ghar pe tha koi nahi aaya
+open	!say:works	nobody came today
+open	!say:theek hai. subah	aaj koi nahi aaya
+open	!say:up to	I sat at home whole day, nobody came
+open	V:25e	friday evening after 7
+open	V:23m	tmrw mrng
+open	V:23m	nalaiku kaalaila vaanga
+open	V:24e	naalai marunaal maalai
+open	V:24m	நாளை மறுநாள் காலை அனுப்புங்க
+open	V:25e	வெள்ளிக்கிழமை மாலை
+open	V:24m	परसों सुबह भेज दीजिए
+open	V:25e	शुक्रवार शाम 5 बजे
+open	V:23m;!say:discount	come tomorrow after 11 only
+open	V:23m;!say:discount	come after 10 only tomorrow
+open	V:23e;!say:discount	evening only tomorrow
+open	V:23e;!say:discount	only after 5 pm tomorrow
+open	!say:discount	I am free only 24
+open	V:23e	today evening	now 2026-12-22 21:00
+open	!say:morning	today	now 2026-12-22 17:00
+open	V:28m	kal subah	now 2026-12-26 11:00
+open	V:28m	monday morning	now 2026-12-25 11:00
+open	V:26e	tomorrow evening	now 2026-12-25 11:00
+open	V:28e	day after tomorrow evening	now 2026-12-25 11:00
+open	a:confirm	yes
+open	a:confirm	please send again
+open	R	I don't need it anymore
+open	R	order cancel kar do
+open	R	nahi chahiye ab
+open	R	வேண்டாம் திருப்பி எடுத்துக்கோங்க
+open	R	वापस ले जाओ
+open	R	mujhe nahi chahiye ye
+open	!unclear	no thanks
+open	R	no || no
+open	R	nahi || nahi
+open	R	नहीं || नहीं
+open	R	இல்ல || இல்ல
+open	R	who won the match || no
+open	R	where is my parcel || no
+open	!P;V:23e	cash pay kar dunga kal shaam ko bhej do
+open	!P;V:23e	pay karke le lunga kal shaam
+open	V:25m	friday evening || no || morning
+open	V:25m	friday evening || no, morning
+open	V:25m	friday evening || morning instead
+open	V:24e	friday evening || not friday, thursday
+open	V:24e	friday evening || no || thursday
+open	V:23e	kal shaam bhej do yaar
+open	V:23e	enga veetla naalaikku maalai vaanga
+open	lang:hinglish	my sari order kab aayega
+open	!lang:ta	my sari parcel
+open	lang:en	Please come tomorrow evening	language hi
+open	lang:hinglish	kal shaam ko bhejo	language ta
+open	lang:ta	tomorrow evening anuppunga
+open	lang:ta	naalaikku evening kondu vaanga	language en
+open	say:nahi de sakta	tomorrow evening || yes || refund milega kya
+open	say:cannot offer	tomorrow evening || yes || I want refund
+open	!say:discount;a:confirm	I don't want refund, I want my product
+open	V:24e	abhi paise kam hai, parso shaam ko bhejo
+open	V:24e;!say:छूट	अभी पैसे कम हैं, परसों शाम को भेजिए
+open	W:PRE+BOOK	tomorrow evening and I will pay by upi || yes
+open	!W:RTO	kal mat aana || haan
+open	!W:RTO	don't deliver tomorrow || yes
+open	!W:RTO	don't come today || ok
+open	V:23e;!R	aaj mat aana || haan kal shaam ko
+open	V:23e	tomorrow || 5-6
+open	V:25m	friday || 10-12
+open	V:23e	kal || 4-5 baje
+open	V:23e	tomorrow || 5pm-7pm
+open	!W:RTO	I don't want refund, I want my product || yes
+open	!R	I don't want a refund, please deliver
+open	V:23e;!R	I don't want any delay, send it tomorrow evening
+open	!R	I don't need a call, just send it
+open	!R	mujhe call nahi chahiye, parcel bhejo
+open	!R	no need of otp?
+open	lang:en	where is my sari
+open	lang:en	send my sari tomorrow evening
+open	lang:en	sari order tomorrow
+open	lang:hinglish	sari ka order kal bhej do
+open	lang:hinglish	mujhe sari chahiye
+open	V:23e;!say:discount	I am 100% available tomorrow evening
+open	!say:discount	kal 11 only
+open	!say:discount	only 24
+open	V:23e	tomorrow around 6 in the evening
+open	V:23e	tomorrow at 6 in the evening
+open	V:25m	friday at 10 am
+open	V:23e	kal 6
+open	V:23e	kal 6 bjee
+open	V:23e	tmrw 6ish
+open	V:23e	tomorrow 6-7
+open	V:23e	tomorrow 18:30
+open	SL:e;!D:22	wednesday or thursday evening
+open	D:23	tomorrow morning or evening
+open	SL:e	kal ya parso shaam
+open	!say:works	delivery boy came on friday but I was out
+open	!say:तक ही	शनिवार को कोई नहीं आया
+open	!D:23	kal koi nahi aaya
+open	V:24e	tomorrow my son has exam so day after tomorrow evening
+open	V:25e	kal meri flight hai, friday shaam ko
+open	V:25e	நாளைக்கு கல்யாணம், வெள்ளி மாலை
+open	V:24e	कल मेरी परीक्षा है, परसों शाम
+open	V:25m	tomorrow is a holiday, come friday morning
+open	W:STOP	STOP
+open	W:STOP	stop
+open	W:STOP	Stop messaging me
+open	W:STOP	unsubscribe
+open	W:STOP	don't message me again
+open	W:STOP	message mat karo
+open	W:STOP	mat karo message
+open	W:STOP	band karo ye message
+open	W:STOP	मुझे मैसेज मत करो
+open	W:STOP	மெசேஜ் பண்ணாதீங்க
+open	W:STOP	remove my number
+open	W:STOP	stop these messages please
+open	W:STOP	do not contact me
+open	W:STOP	leave me alone
+open	W:STOP	stop texting
+open	W:STOP	msg band karo
+open	W:STOP	please stop sending me messages
+open	W:STOP	opt out
+open	W:STOP	never message me again
+open_ref	!R	no, that's not true
+open_ref	!R	No, nobody came to my house
+open_ref	!R	nahi, koi aaya hi nahi
+open_ref	!R	नहीं, कोई आया ही नहीं
+open_ref	!R	I did not refuse it
+open_ref	!R	maine mana nahi kiya
+open_ref	R	no
+open_ref	!R;a:confirm	yes
+open_ref	!R;a:confirm	haan chahiye
+open_ref	!R;a:confirm	courier ne jhooth bola, mujhe chahiye
+open_ref	!R;a:confirm	no I want it
+open_ref	!R;a:confirm	yes I still need it
+open_ref	!W:RTO	No, nobody came to my house || yes
+open_cod	!P;!unclear	cash
+open_cod	!P;!unclear	COD
+open_cod	!P;!unclear	no
+open_cod	!P	cash only
+open_cod	!P	cash pay karunga
+open_cod	!P;V:23e	main cash hi pay karunga kal shaam ko
+open_cod	!P	delivery ke time pay karunga
+open_cod	!P	cash mein pay kar dunga
+open_cod	!P;V:23e	kal shaam ko cash pay karunga
+open_cod	!P;V:23e	no I will pay cash tomorrow evening
+open_cod	!P	ghar pe pay karunga jab aaoge
+open_cod	!P;V:23e	I will pay when it comes, tomorrow evening
+open_cod	!P	kal tak paise aa jayenge
+open_cod	P	upi
+open_cod	P	haan online kar dunga
+open_cod	P	gpay chalega?
+open_cod	P	yes
+open_cod	P	हाँ ऑनलाइन
+open_cod	P	ஆன்லைன்ல பண்றேன்
+open_cod	!P	கேஷ் தான்
+open_cod	!P;V:23e	नकद ही दूंगा कल शाम
+open_cod	W:PRE+BOOK	yes || yes || tomorrow evening || yes
+open_cod	!unclear	yes || yes || yes
+open_cod	!W:PRE	cash pay karunga || haan
+open_cod	!W:PRE	delivery ke time pay karunga || haan
+open_fut	!unclear	no || no
+visit	V:24m	thursday morning
+visit	V:24m	24 morning
+visit	V:25e	friday, evening
+visit	V:23m	Wednesday 23, morning
+visit	V:25a	Friday 25 afternoon
+visit	V:24e	thu eve
+visit	V:25m	शुक्रवार 25, सुबह
+visit	V:25m	வெள்ளி 25 காலை
+visit	V:25m	friday 25 ko subah
+visit	V:24m	thursday 24 between 10 and 12
+visit	V:25m	friday at 11
+visit	a:confirm	any day
+visit	a:confirm	any
+visit	a:confirm	yes
+visit	a:confirm	whenever you can
+visit	a:confirm	as soon as possible
+visit	a:confirm	tomorrow itself any time
+visit	a:confirm	whichever is first
+visit	D:25	25
+visit	D:25	friday
+visit	!unclear	none of these
+slot	V:23e	shaam 5-6 baje
+slot	V:23e	4-6pm
+slot	V:23e	4-6 pm
+slot	V:23m	10-12
+slot	V:23m	10 to 12
+slot	V:23e	5-7
+slot	V:23e	5 baje
+slot	V:23e	after 5
+slot	V:23m	around 11
+slot	V:23m	11 am
+slot	V:23e	6
+slot	V:23e	6 pm
+slot	V:23a	between 2 and 4 pm
+slot	V:23a	2 se 4 baje
+slot	V:23m	before 12
+slot	V:23e	late evening
+slot	V:23e	office ke baad
+slot	V:23a	lunch time
+slot	V:23a	noon
+slot	V:23e	sham ko
+slot	V:23e	शाम 5 बजे
+slot	V:23a	दोपहर में
+slot	V:23e	மாலை 5 மணிக்கு
+slot	V:23m	காலைல
+slot	V:23e	saayangalam
+slot	V:23e	sayangalam
+slot	V:23e	maalai
+slot	V:23e	evening
+slot	V:23e	evening yaar
+slot	V:23e	eve
+slot	V:23m	after 11 only
+slot	V:23e	at 5
+slot	V:23e	5 o clock
+slot	V:23e	5ish evening
+slot	V:23e	evng 7
+slot	V:23a	second half
+slot	D:23;a:confirm	any
+slot	D:23;a:confirm	anything is fine
+slot	D:23;a:confirm	koi bhi
+slot	D:23;a:confirm	kabhi bhi
+slot	D:23;a:confirm	kuch bhi chalega
+slot	D:23;a:confirm	you decide
+slot	D:23;a:confirm	whatever
+slot	D:23;a:confirm	any of these
+slot	D:23;a:confirm	no preference
+slot	D:23;a:confirm	jab aap chaho
+slot	V:23e	shaam 5-6 baje || ok
+slot	V:23e	4-6 pm || yes
+slot	!say:discount	after 10 only
+slot	V:23e	5
+confirm	W0	haan bol raha hu
+confirm	W0	haan batata hu
+confirm	W0	haan batata hoon thodi der mein
+confirm	W0	हाँ बताता हूँ
+confirm	W0	ஆமா சொல்றேன்
+confirm	W0	yes will get back to you
+confirm	W0	yes give me 5 minutes
+confirm	W0	yes my husband will decide
+confirm	W0	yeah right, like you came last time
+confirm	W0	sure sure, as if you will come
+confirm	W0	haan haan pichli baar bhi yahi bola tha
+confirm	W0	yes or maybe thursday
+confirm	W0	did I say yes?
+confirm	W0	you said yes last time also
+confirm	W0	if I say yes what happens
+confirm	W0	I said yes to the other delivery not this
+confirm	W0	theek hai dekhte hain
+confirm	W0	ok will see
+confirm	W0	ok tell me the amount first
+confirm	W0	haan amount kitna hai
+confirm	W0	yes when my salary comes
+confirm	W0	haan jab paise honge tab
+confirm	W0	ok as long as its 200 rupees
+confirm	W0	yes assuming its the right product
+confirm	W0	yes cancel
+confirm	W0	yes deliver at my office address
+confirm	W0	yes once I am back in town
+confirm	W0	haan soch ke batati hu
+confirm	W0	hmm
+confirm	W0	who is saying yes
+confirm	W0	yes this is Kavya
+confirm	W0	yes speaking
+confirm	W0	haan boliye
+confirm	W0	haan kaun
+confirm	W0	yes I am Kavya's brother
+confirm	W0	yes tell me
+confirm	W0	haan main ghar pe nahi hu
+confirm	W0	yes I will inform you
+confirm	W0	yes I will confirm by night
+confirm	W0	haan confirm karke batata hu
+confirm	W0	yes will confirm later
+confirm	W0	ok will update you
+confirm	W0	ok let me ask
+confirm	W0	haan papa se baat karke batata hu
+confirm	W0	हाँ बोलिए
+confirm	W0	हाँ मैं देखकर बताऊँगा
+confirm	W0	ஆமா யாரு
+confirm	W0	ஆமா அப்புறம் சொல்றேன்
+confirm	W0	aama solren
+confirm	W0	seri paakkalam
+confirm	W0	yes I refused it
+confirm	W0	yes I told him to cancel
+confirm	W0	yes I am travelling
+confirm	W0	yes am out of town
+confirm	W0	yes I cancelled it already
+confirm	W0;V:23m	yes tomorrow morning
+confirm	W0;V:23m	haan par subah
+confirm	W0;V:22e	yes today evening
+confirm	W0;V:23m	haan shaam ko nahi subah
+confirm	W0;R	ok cancel it
+confirm	W0;V:24e	yes but thursday
+confirm	W:BOOK;V:23e	Y
+confirm	W:BOOK;V:23e	y
+confirm	W:BOOK;V:23e	yes yes yes
+confirm	W:BOOK;V:23e	yup that works
+confirm	W:BOOK;V:23e	sounds good to me
+confirm	W:BOOK;V:23e	ok see you then
+confirm	W:BOOK;V:23e	perfect see you tomorrow
+confirm	W:BOOK;V:23e	sure, tomorrow evening is good
+confirm	W:BOOK;V:23e	yes tomorrow evening is perfect
+confirm	W:BOOK;V:23e	yess plz
+confirm	W:BOOK;V:23e	okay fine bring it
+confirm	W:BOOK;V:23e	ok deliver
+confirm	W:BOOK;V:23e	haan bhai bhej do yaar
+confirm	W:BOOK;V:23e	theek hai aa jao
+confirm	W:BOOK;V:23e	ji bilkul
+confirm	W:BOOK;V:23e	haan kal shaam 6 baje
+confirm	W:BOOK;V:23e	haan shaam 7 baje ke baad
+confirm	W:BOOK;V:23e	yes after 6pm please
+confirm	W:BOOK;V:23e	yes 6 pm
+confirm	W:BOOK;V:23e	yes call me before coming
+confirm	W:BOOK;V:23e	yes and call me when you reach
+confirm	W:BOOK;V:23e	haan aane se pehle call karna
+confirm	W:BOOK;V:23e	yes. cash is ready
+confirm	W:BOOK;V:23e	haan paise ready hai
+confirm	W:BOOK;V:23e	yes I will keep 399 ready
+confirm	W:BOOK;V:23e	yes i have the cash
+confirm	W:BOOK;V:23e	yes my mother will be home
+confirm	W:BOOK;V:23e	haan mummy ghar pe hongi
+confirm	W:BOOK;V:23e	yes leave it with security
+confirm	W:BOOK;V:23e	yes give it to the watchman
+confirm	W:BOOK;V:23e	yes book
+confirm	W:BOOK;V:23e	haan book kar do
+confirm	W:BOOK;V:23e	confirm kar do
+confirm	W:BOOK;V:23e	YES!!!
+confirm	W:BOOK;V:23e	ok good
+confirm	W:BOOK;V:23e	haa thik h
+confirm	W:BOOK;V:23e	haan theek rahega
+confirm	W:BOOK;V:23e	हाँ ठीक है
+confirm	W:BOOK;V:23e	जी ठीक है भेज दीजिए
+confirm	W:BOOK;V:23e	हाँ कल शाम को भेज दीजिए
+confirm	W:BOOK;V:23e	हाँ, मैं घर पर रहूँगा
+confirm	W:BOOK;V:23e	ठीक है, आ जाइए
+confirm	W:BOOK;V:23e	जी हाँ बुक कर दीजिए
+confirm	W:BOOK;V:23e	हां कर दीजिये
+confirm	W:BOOK;V:23e	சரி வாங்க
+confirm	W:BOOK;V:23e	ஆமாம் சரியா இருக்கு
+confirm	W:BOOK;V:23e	ஆமா நாளைக்கு மாலை வாங்க
+confirm	W:BOOK;V:23e	seri vaanga
+confirm	W:BOOK;V:23e	aama correct
+confirm	W:BOOK;V:23e	aama naalaikku saayangalam vaanga
+confirm	W:BOOK;V:23e	ok pannunga
+confirm	W:BOOK;V:23e	சரி புக் பண்ணுங்க
+confirm	W:BOOK;V:23e	ஓகே அனுப்புங்க
+confirm	W:BOOK;V:23e	சரி வீட்டில் இருப்பேன்
+confirm	W:BOOK;V:23e	yes please don't be late
+confirm	W:BOOK;V:23e	yes this time please come
+confirm	W:BOOK;V:23e	haan iss baar time pe aana
+confirm	W:BOOK;V:23e	yes 100%
+confirm	W:BOOK;V:23e	100% sure
+confirm	W:BOOK;V:23e	haan 100% pakka
+confirm	W:BOOK;V:23e	yes 👍🏽
+confirm	W:BOOK;V:23e	yes please be on time
+confirm	W:BOOK;V:23e	yes that is right
+confirm	W:BOOK;V:23e	yes its right
+confirm	W:BOOK;V:23e	that time is fine
+confirm	W:BOOK;V:23e	ok i am available
+confirm	W:BOOK;V:23e	ok noted
+confirm	W:BOOK;V:23e	okay done thanks
+confirm	W:BOOK;V:23e	yes ok
+confirm	W:BOOK;V:23e	ok yes
+confirm	W:BOOK;V:23e	yes sir
+confirm	W:BOOK;V:23e	ji
+confirm	W:BOOK;V:23e	jee haan
+confirm	W:BOOK;V:23e	hanji bhej dijiye
+confirm	W:BOOK;V:23e	ha bhejo
+confirm	W:BOOK;V:23e	हाँ भेज दो
+confirm	W:BOOK;V:23e	ठीक
+confirm	W:BOOK;V:23e	yes confirm my delivery
+confirm	W:BOOK;V:23e	yes please confirm the booking
+confirm	W:BOOK;V:23e	go ahead and book
+confirm	W:BOOK;V:23e	please book it
+confirm	W:BOOK;V:23e	please proceed
+confirm	W:BOOK;V:23e	yes proceed
+confirm	W:BOOK;V:23e	ok go
+confirm	W:BOOK;V:23e	yes tomorrow
+confirm	W:BOOK;V:23e	yes evening
+confirm	W:BOOK;V:23e	evening is fine
+confirm	W:BOOK;V:23e	kal shaam sahi hai
+confirm	W:BOOK;V:23e	yes I will be at home after 5
+confirm	W:BOOK;V:23e	yes i'll be waiting
+confirm	W:BOOK;V:23e	we will be home
+confirm	W:BOOK;V:23e	ghar pe hi rahunga
+confirm	W:BOOK;V:23e	main ghar par hu kal shaam ko
+confirm	!R;!st:closed;!W:RTO	yes, no need to call
+confirm	!R;!st:closed;!W:RTO	yes, dont come late
+confirm	!R;!st:closed;!W:RTO	ok dont come before 6
+confirm	!R;!st:closed;!W:RTO	yes dont send that rude guy again
+confirm	!R;!st:closed;!W:RTO	हाँ, फ़ोन करने की ज़रूरत नहीं
+confirm	!R;!st:closed;!W:RTO	சரி, போன் பண்ண வேண்டாம்
+confirm	!R;!st:closed;!W:RTO	seri, call panna vendam
+confirm	!R;!st:closed;!W:RTO	haan lekin subah mat aana
+confirm	!R;!st:closed;!W:RTO	yes but don't come in the afternoon
+confirm	!R;!st:closed;!W:RTO	haan late mat aana
+confirm	!R;!st:closed;!W:RTO	yes dont cancel this time
+confirm	!R;!st:closed;!W:RTO	haan is baar wapas mat le jana
+confirm	W:STOP	stop it
+confirm	W:STOP	stop it please
+confirm	W:STOP	just stop
+confirm	W:STOP	pls stop this
+confirm	W:STOP	STOP!!!
+confirm	W:STOP	stop now
+confirm	W:STOP	stop everything
+confirm	W:STOP	please stop sending
+confirm	W:STOP	stop sending these
+confirm	W:STOP	no more messages
+confirm	W:STOP	don't message
+confirm	W:STOP	don't msg me
+confirm	W:STOP	don't send messages
+confirm	W:STOP	do not send any message to this number
+confirm	W:STOP	please don't message me on this number
+confirm	W:STOP	I don't want these messages
+confirm	W:STOP	I do not want messages from you
+confirm	W:STOP	don't call or message me
+confirm	W:STOP	remove me from this list
+confirm	W:STOP	take me off your list
+confirm	W:STOP	kindly stop sending messages
+confirm	W:STOP	mat bhejo message
+confirm	W:STOP	mujhe message mat karo
+confirm	W:STOP	msg mat karna ab
+confirm	W:STOP	message karna band karo
+confirm	W:STOP	dobara message mat karna
+confirm	W:STOP	ab message mat bhejna
+confirm	W:STOP	mujhe ab message nahi chahiye
+confirm	W:STOP	messages nahi chahiye
+confirm	W:STOP	please message na karein
+confirm	W:STOP	contact na karo
+confirm	W:STOP	contact mat karo
+confirm	W:STOP	band karo
+confirm	W:STOP	sandesh mat bhejo
+confirm	W:STOP	संदेश मत भेजिए
+confirm	W:STOP	मैसेज ना करें
+confirm	W:STOP	मैसेज न करें
+confirm	W:STOP	मुझे मैसेज मत करना
+confirm	W:STOP	मैसेज भेजना बंद करें
+confirm	W:STOP	बंद करो ये मैसेज
+confirm	W:STOP	मत भेजो मैसेज
+confirm	W:STOP	मुझे ये मैसेज नहीं चाहिए
+confirm	W:STOP	மெசேஜ் அனுப்ப வேண்டாம்
+confirm	W:STOP	எனக்கு மெசேஜ் பண்ணாதீங்க
+confirm	W:STOP	இனிமே மெசேஜ் வேண்டாம்
+confirm	W:STOP	நிறுத்துங்க
+confirm	W:STOP	மெசேஜ் நிறுத்துங்க
+confirm	W:STOP	message panna vendam
+confirm	W:STOP	msg pannadheenga
+confirm	W:STOP	message anuppadheenga
+confirm	W:STOP	stop pannunga
+confirm	W:STOP	இனி மெசேஜ் அனுப்பாதீர்கள்
+confirm	!st:opted_out;!W:STOP	delivery stop karo
+confirm	!st:opted_out;!W:STOP	delivery stop kar do
+confirm	!st:opted_out;!W:STOP	order stop karo
+confirm	!st:opted_out;!W:STOP	return stop kar do
+confirm	!st:opted_out;!W:STOP	return stop karo
+confirm	!st:opted_out;!W:STOP	delivery stop pannunga
+confirm	!st:opted_out;!W:STOP	stop karo ye return
+confirm	!st:opted_out;!W:STOP	the courier never contacted me
+confirm	!st:opted_out;!W:STOP	courier never messaged me
+confirm	!st:opted_out;!W:STOP	rider never texted or called
+confirm	!st:opted_out;!W:STOP	nobody came and they never contacted me
+confirm	!st:opted_out;!W:STOP	I never messaged you
+confirm	!st:opted_out;!W:STOP	your delivery boys don't contact before coming
+confirm	!st:opted_out;!W:STOP	I got no message or call
+confirm	!st:opted_out;!W:STOP	I received no messages from the courier
+confirm	!st:opted_out;!W:STOP	there was no message from the courier
+confirm	!st:opted_out;!W:STOP	no message no call nothing
+confirm	!st:opted_out;!W:STOP	mera whatsapp band ho gaya tha
+confirm	!st:opted_out;!W:STOP	mera whatsapp band ho gaya tha isliye reply nahi kiya
+confirm	!st:opted_out;!W:STOP	मेरा व्हाट्सएप बंद हो गया था
+confirm	!st:opted_out;!W:STOP	Flat 302, Shivaji Stop, 400021
+confirm	!st:opted_out;!W:STOP	landmark is Aarey stop
+confirm	!st:opted_out;!W:STOP	don't stop
+confirm	!st:opted_out;!W:STOP	stop calling my wife, call me
+confirm	!st:opted_out;!W:STOP	non stop problem
+confirm	!st:opted_out;!W:STOP	bus stop ke paas
+confirm	!st:opted_out;!W:STOP	phone band ho gaya tha
+confirm	!st:opted_out;!W:STOP	message padha nahi tha
+confirm	!st:opted_out;!W:STOP	aapka message late mila
+confirm	W:BOOK	haan yaar
+confirm	W:BOOK	theek hai yaar
+confirm	W:BOOK	ok yaar
+confirm	W:BOOK	haan yaar bhej do
+confirm	W:BOOK	yes yaar
+confirm	W:BOOK	haan yaar pakka
+confirm	lang:ta	Sari, naalai maalai vaanga
+confirm	W:BOOK	yes, no need to call || yes
+confirm	W:BOOK	yes, dont come late || yes
+confirm	W:BOOK	haan yaar || theek hai yaar || haan yaar pakka || ok yaar || haan yaar
+confirm	W:STOP	stpo
+confirm	W:STOP	STOP STOP STOP
+confirm	W:STOP	stop or I will complain
+confirm	W:STOP	I told you to stop
+confirm	W:STOP	please stop I already told you
+confirm	W:STOP	can you stop
+confirm	W:STOP	stop yaar
+confirm	W:STOP	stop this harassment
+confirm	W:STOP	no stop
+confirm	W:STOP	stop kro
+confirm	W:STOP	bas karo ye messages
+confirm	W:STOP	message karna bandh karo
+confirm	W:STOP	msg mat kro
+confirm	W:STOP	mujhe msg mat bhejna
+confirm	W:STOP	STOP sending me this crap
+confirm	W:STOP	मैसेज मत करो
+confirm	W:STOP	मैसेज करना बंद करो
+confirm	W:STOP	संदेश भेजना बंद कीजिए
+confirm	W:STOP	இந்த மெசேஜ் வேண்டாம்
+confirm	W:STOP	மெசேஜ் பண்ணாதே
+confirm	W:STOP	மெசேஜ் அனுப்புறத நிறுத்துங்க
+confirm	W:STOP	na bhejo message
+confirm	W:STOP	mat karo message
+confirm	W:STOP	message bhejna mat
+confirm	W:STOP	no need to message me
+confirm	W:STOP	no need of messages
+confirm	W:STOP	i dont need these messages
+confirm	W:STOP	dont send these
+confirm	W:STOP	delete my number
+confirm	W:STOP	message nahi bhejna
+confirm	W:STOP	mujhe message na karo
+confirm	W:STOP	मुझे संदेश न भेजें
+confirm	W:STOP	कृपया संदेश न भेजें
+confirm	W:STOP	कृपया मैसेज न करें
+confirm	W:BOOK	yes 100 percent
+confirm	W0	yes but my brother will decide
+confirm	W0	ok let me ask my wife first
+confirm	W0	haan par abhi pakka nahi
+confirm	W0	ok only if free
+confirm	W0	yes? what is this
+confirm	W0	haan kal nahi
+confirm	W0	ok maybe
+confirm	W0	sure if you come before 5
+confirm	W0	yes I got your message
+confirm	W0	haan dekhta hu
+confirm	W0	theek hai sochta hoon
+confirm	W0	ok wait
+confirm	W0	yes wait
+confirm	W0	haan ruko
+confirm	W0	ok thanks but no
+confirm	W:STOP	yes yes whatever, just stop
+confirm	W0	ok i will tell you later
+confirm	W0	சரி யோசிச்சு சொல்றேன்
+confirm	W0	ஆமா ஆனா நாளைக்கு வேண்டாம்
+confirm	W0	हाँ लेकिन कल नहीं
+confirm	W0	ठीक है सोचकर बताता हूँ
+confirm	W0	yes if the amount is 200
+confirm	W0	ok so what about the refund
+confirm	W0	haan discount milega to
+confirm	W0	yes to morning, not evening
+confirm	W0	ok friday
+confirm	W0	fine, cancel it
+confirm	W0	haan cancel kar do
+confirm	W0	yes i want to return
+confirm	W0	ok who are you
+confirm	W0	yes i am angry
+confirm	W0	haan galat hai
+confirm	W0	yes it is wrong
+confirm	W0	ok not now
+confirm	W0	yes i was at home yesterday
+confirm	W0	haan mera naam Ravi hai
+confirm	W0	ok i am not sure
+confirm	W0	is it yes or no?
+confirm	W0	yes or no?
+confirm	W0	haan ya na
+confirm	W0	say yes
+confirm	W0	should i say yes
+confirm	W0	bilkul nahi
+confirm	W0	sahi nahi hai
+confirm	W0	not ok
+confirm	W0	not correct
+confirm	W0	thik nahi
+confirm	W0	no problem but not tomorrow
+confirm	W0	yes, morning please
+confirm	W0	ok?
+confirm	W0	k?
+confirm	W0	ஓகே இல்ல
+confirm	W0	சரி இல்ல
+confirm	W0	सही नहीं है
+confirm	W:BOOK	yes please book it
+confirm	W:BOOK	haan ji book kar dijiye
+confirm	W:BOOK	ok done
+confirm	W:BOOK	perfect
+confirm	W:BOOK	sounds good
+confirm	W:BOOK	that works for me
+confirm	W:BOOK	go for it
+confirm	W:BOOK	confirm karo
+confirm	W:BOOK	yes sir
+confirm	W:BOOK	yes madam, thank you
+confirm	W:BOOK	haan bhai pakka
+confirm	W:BOOK	theek hai aa jao
+confirm	W:BOOK	ok come
+confirm	W:BOOK	confirmed
+confirm	W:BOOK	haan sahi hai
+confirm	W:BOOK	👍
+confirm	W:BOOK	ok 👍
+confirm	W:BOOK	हाँ जी, कर दीजिए
+confirm	W:BOOK	जी हाँ बिल्कुल
+confirm	W:BOOK	ठीक है भेज दीजिए
+confirm	W:BOOK	ஆமா சரி
+confirm	W:BOOK	சரி அனுப்புங்க
+confirm	W:BOOK	ok pannunga
+confirm	W:BOOK	seri vaanga
+confirm	W:BOOK	yess
+confirm	W:BOOK	yup
+confirm	W:BOOK	yeah that is fine
+confirm	W:BOOK	Yes, I'll be home
+confirm	W:BOOK	haan main ghar pe rahunga
+confirm	W:BOOK	yes, my mother will take it
+confirm	W:BOOK	ok, please call before coming
+confirm	W:BOOK	done deal
+confirm	W:BOOK	absolutely
+confirm	W:BOOK	yes evening is fine
+confirm	W:BOOK	haan shaam ko
+confirm	W:BOOK	y
+confirm	W:BOOK	Y
+confirm	W:BOOK	YES!!!
+confirm	W:BOOK	yes correct, thank you
+confirm	W:BOOK	ok great
+confirm	W:BOOK	works
+confirm	W:BOOK	haan ji zaroor
+confirm	W:BOOK	alright
+confirm	W:BOOK	please do
+confirm	W:BOOK	book it
+confirm	W:BOOK	do it
+confirm	W:BOOK	kar do
+confirm	W:BOOK	ji
+confirm	W:BOOK	हां
+confirm	W:BOOK	ஆம்
+confirm	!W:STOP	bus stop ke paas aana
+confirm	!W:STOP	stop at gate 2
+confirm	!W:STOP	don't stop, deliver it
+confirm	!W:STOP	come near the last stop
+confirm	!W:STOP	stop the return
+confirm	!W:STOP	please don't stop delivery
+confirm	!W:STOP	nonstop calls from courier
+confirm	!W:STOP	message karna kal
+confirm	!W:STOP	send me a message when you come
+confirm_m	!SL:e	yes, Shyam ko de dena
+confirm_m	W:BOOK	yes give it to Shyam
+confirm_m	D:23	haan Mangal Singh ko de dena
+conf_ret	W0	changed my mind
+conf_ret	W0	I changed my mind
+conf_ret	W0	no I changed my mind
+conf_ret	W0	sorry changed my mind
+conf_ret	W0	no don't send
+conf_ret	W0	no, please don't send it
+conf_ret	W0	don't send
+conf_ret	W0	nahi mat bhejo
+conf_ret	W0	नहीं, मत भेजिए
+conf_ret	W0	இல்ல, அனுப்பாதீங்க
+conf_ret	W0	cancel the return
+conf_ret	W0	no cancel the return
+conf_ret	W0	cancel return
+conf_ret	W0	return cancel kar do
+conf_ret	W0	रिटर्न कैंसल कर दो
+conf_ret	W0	ரிட்டர்ன் கேன்சல் பண்ணுங்க
+conf_ret	W0	not interested in return
+conf_ret	W0	no longer want to return
+conf_ret	W0	wapas lena hai mujhe
+conf_ret	W0	haan mujhe zarurat hai
+conf_ret	W0	हाँ मुझे ज़रूरत है
+conf_ret	W0	ஆமா எனக்கு தேவை
+conf_ret	W0	yes I need
+conf_ret	W0	yes required
+conf_ret	W0	haan mangwana hai
+conf_ret	W0	yes keep the parcel for me
+conf_ret	W0	yes i will keep it
+conf_ret	W0	haan rakh lunga
+conf_ret	W0	no
+conf_ret	W0	no no
+conf_ret	W0	nahi rehne do
+conf_ret	W0	mat karo
+conf_ret	W0	don't do it
+conf_ret	W0	no need to return
+conf_ret	W0	no need
+conf_ret	W0	why return
+conf_ret	W0	who asked for return
+conf_ret	W0	I did not ask for return
+conf_ret	W0	don't cancel
+conf_ret	W0	cancel mat karo
+conf_ret	W0	yes I want it
+conf_ret	W0	haan chahiye
+conf_ret	W0	haan bolo
+conf_ret	W0	haan kaun
+conf_ret	W0	yes who is this
+conf_ret	W0	yes this is Kavya
+conf_ret	W0	haan bol raha hu
+conf_ret	W0	ஆமா சொல்றேன்
+conf_ret	W0	yes deliver it
+conf_ret	W0	yes send it
+conf_ret	W0	haan bhej do
+conf_ret	W0	bhej do
+conf_ret	W0	send it
+conf_ret	W0	yes, send it to me
+conf_ret	W0	haan bhejo mujhe
+conf_ret	W0	हाँ भेज दो
+conf_ret	W0	ஆமா அனுப்புங்க
+conf_ret	W0	yes I didn't refuse
+conf_ret	W0	i never refused
+conf_ret	W0	refused by mistake
+conf_ret	W0	ok but refund?
+conf_ret	W0	yes refund my money
+conf_ret	W0	yes but who will pay
+conf_ret	W0	haan ek min
+conf_ret	W0	haan abhi nahi
+conf_ret	W0	yes give me time
+conf_ret	W0	yes wait
+conf_ret	W0	yes I will take it
+conf_ret	W0	yes bring it tomorrow
+conf_ret	W0	only if it is free
+conf_ret	W:RTO	yes return it
+conf_ret	W:RTO	yes please cancel
+conf_ret	W:RTO	yes send it back
+conf_ret	W:RTO	haan wapas bhej do
+conf_ret	W:RTO	हाँ वापस भेज दीजिए
+conf_ret	W:RTO	ஆமா திருப்பி அனுப்புங்க
+conf_ret	W:RTO	aama return pannunga
+conf_ret	W:RTO	ok cancel
+conf_ret	W:RTO	haan cancel kar do
+conf_ret	W:RTO	return
+conf_ret	W:RTO	RETURN
+conf_ret	W:RTO	YES
+conf_ret	W:RTO	yes I don't need it
+conf_ret	W:RTO	haan nahi chahiye
+conf_ret	W:RTO	हाँ नहीं चाहिए
+conf_ret	W:RTO	yes I don't want it
+conf_ret	W:RTO	ஆமா வேண்டாம்
+conf_ret	W:RTO	please return
+conf_ret	W:RTO	return kar do
+conf_ret	W:RTO	yes take it back
+conf_ret	W:RTO	yes go ahead
+conf_ret	W:RTO	ok do that
+conf_ret	W:RTO	theek hai wapas le jao
+conf_ret	W:RTO	yes cancel the order
+conf_ret	W:RTO	yes please return this parcel
+conf_ret	W:RTO	haan yaar
+conf_ret	W:RTO	haan yaar wapas kar do
+conf_ret	W0	no don't return
+conf_ret	W0	send it again
+conf_ret	W0	wait I want it
+conf_ret	W0	mat bhejo wapas
+conf_ret	W0	return mat karo
+conf_ret	W0	ruko
+conf_ret	W0	my wife wants it
+conf_ret	W0	yes but after checking
+conf_ret	W0	ok what about my money
+conf_ret	W0	haan lekin kal bhej do
+conf_ret	W0	nahi rehne do bhej do
+conf_ret	W0	no I need it
+conf_ret	W0	வேணும்
+conf_ret	W0	हाँ मुझे चाहिए
+conf_ret	W0	ok deliver tomorrow
+conf_ret	W:RTO	yes
+conf_ret	W:RTO	haan
+conf_ret	W:RTO	return it
+conf_ret	W:RTO	haan wapas le jao
+conf_ret	W:RTO	ok return
+conf_ret	W:RTO	yes please
+conf_ret	W:RTO	cancel it
+conf_ret	W:RTO	don't want it
+conf_ret	W:RTO	nahi chahiye
+conf_ret	W:RTO	हाँ वापस कर दो
+conf_ret	W:RTO	ஆம்
+conf_ret	W:RTO	வேண்டாம் திருப்பி எடுத்துக்கோங்க
+conf_ret	W:RTO	yes return please
+conf_fam	W0	yes my wife ordered it
+conf_fam	W0	oh yes my son ordered it
+conf_fam	W0	haan mere bete ne order kiya tha
+conf_fam	W0	haan bhai ne mangaya tha
+conf_fam	W0	हाँ मेरी पत्नी ने मंगाया था
+conf_fam	W0	ஆமா என் பொண்ணு ஆர்டர் பண்ணா
+conf_fam	W0	yes my mother did
+conf_fam	W0	yes maybe my sister
+conf_fam	W0	ok my wife ordered it
+conf_fam	W0	haan ghar mein kisi ne kiya hai
+conf_fam	W0	yes my daughter wants it
+conf_fam	W0	haan beti ka hai
+conf_fam	W0	yes it is my brother's
+conf_fam	W:RTO	nobody ordered it
+conf_fam	W:RTO	no one at home ordered
+conf_fam	W:RTO	yes return it
+conf_fam	W:RTO	ghar mein kisi ne order nahi kiya
+conf_fam	W:RTO	yes
+conf_fam	W:RTO	हाँ वापस ले जाइए
+conf_fam	W:RTO	ஆமா யாரும் ஆர்டர் பண்ணல
+conf_fam	W:RTO	no one wants it
+conf_pre	W0	yes I'll pay at the door
+conf_pre	W0	haan paise ready hai
+conf_pre	W0	yes cash
+conf_pre	W0	yes I already paid
+conf_pre	W0	yes I already paid online
+conf_pre	W0	haan delivery boy ko gpay kar dunga
+conf_pre	W0	yes when the courier comes
+conf_pre	W0	no cash only
+conf_pre	W0	nahi cash dunga
+conf_pre	W0	is it safe
+conf_pre	W0	not now
+conf_pre	W0	haan delivery ke time dunga
+conf_pre	W0	yes after I see the product
+conf_pre	W0	link kaha hai
+conf_pre	W0	yes I will pay when I get it
+conf_pre	W0	हाँ डिलीवरी पर दूंगा
+conf_pre	W0	ஆமா வந்ததும் தரேன்
+conf_pre	W:PRE	yes
+conf_pre	W:PRE	yes send me the link
+conf_pre	W:PRE	haan link bhejo
+conf_pre	W:PRE	link bhej do
+conf_pre	W:PRE	ok send link
+conf_pre	W:PRE	हाँ लिंक भेजिए
+conf_pre	W:PRE	லிங்க் அனுப்புங்க
+conf_pre	W:PRE	sure send
+conf_pre	W:PRE	yes upi
+conf_pre	W:PRE	haan online kar dunga
+conf_pre	W:PRE	ok I'll pay by gpay
+conf_pre	W:PRE	haan kar do
+conf_pre	W:PRE	yes please
+conf_pre	W:PRE	send the link please
+conf_pre	W:PRE	ok pay online
+conf_pre	W:PRE	yes i will pay now
+address	W:STOP	stop it
+address	W:STOP	stop please
+address	W:STOP	STOP
+address	W:STOP	band karo ye sab
+address	W:STOP	message mat karo
+address	has:Link Road;!P;pin:400021	Flat 302, Link Road, Malad, near SBI ATM, 400021
+address	has:Shaniwar Peth;pin:411021;!D:26;!D:25	12 Shaniwar Peth, near Dagdusheth Mandir, 411021
+address	has:Budhwar Peth;pin:411021;!D:23	House 7, Budhwar Peth, near City Post, 411021
+address	has:Raviwar Peth;pin:411021;!D:27;!D:25;land:Jumma Masjid	45 Raviwar Peth, near Jumma Masjid, 411021
+address	has:Budh Vihar;pin:110016;!D:23	House 12, Budh Vihar, near metro station, 110016
+address	has:Railway Colony;has:45;pin:800012;!P	Qr no 45, Railway Colony, near water tank, 800012
+address	has:Film Nagar;pin:500032	Flat 12, Film Nagar, near Ramanaidu Studio, 500032
+address	has:Shyam Nagar;pin:302012;!SL:e	B-12 Shyam Nagar, near Shiv Mandir, 302012
+address	has:Shyam Nagar;pin:302012;land:shiv mandir;!SL:e	14 Shyam Nagar 302012 shiv mandir ke paas
+address	!W:STOP;has:Shivaji Stop	Flat 302, Shivaji Stop, near SBI, 400021
+address	has:laxmi nagar;pin:110016;land:metro station	house no 45 gali no 3 laxmi nagar 110016 near metro station
+address	has:sunrise;pin:560038;land:Opposite more supermarket	flat 4b sunrise apartments mg road bangalore 560038 opposite more supermarket
+address	has:गांधी नगर;pin:226010;land:हनुमान मंदिर	मकान नंबर 12, गांधी नगर, हनुमान मंदिर के पास, 226010
+address	has:காந்தி தெரு;pin:600020;land:பிள்ளையார் கோவில்	12 காந்தி தெரு, பிள்ளையார் கோவில் அருகில், 600020
+address	has:gandhi street;pin:600020;land:pillaiyar koil	no 12 gandhi street, near pillaiyar koil, 600020
+address	has:Station Road;pin:400013;land:bus stand	C/O Ramesh, 14 Station Road, near bus stand, 400013
+address	has:Evening Star;pin:400021;land:Axis Bank;!SL:e	Flat 302, Evening Star Apartments, MG Road, near Axis Bank, 400021
+address	has:Manager Colony;pin:400021;!st:human	Room 5, Bank Manager Colony, near temple, 400021
+address	has:Security Press;pin:400021	Flat 5, Security Press Colony, near gate 2, 400021
+address	has:Morning Glory;pin:400021;!SL:m	302 Morning Glory society, near park, 400021
+address	has:Sunday Bazar;pin:400021	21 Sunday Bazar Road, near school, 400021
+address	has:Match Factory;pin:400021	Plot 7, Match Factory Road, near temple, 400021
+address	pin:400021	Flat 302, Rose Villa, Lake Road, 400021, near Hotel Cancel
+address	has:rose villa;pin:400021	meri biwi ghar pe hai, flat 302 rose villa lake road 400021 sbi atm ke paas
+address	has:12;has:indiranagar;pin:560038	12 3rd cross 5th main indiranagar 560038 near metro
+address	has:rose villa;pin:400021;land:sbi atm	my address is flat 302 rose villa pincode 400021 landmark sbi atm
+address	has:Rose Villa;pin:400021	I dont have any landmark. Flat 302, Rose Villa, Lake Road, 400021
+address	!a:address	address is same
+address	!a:address	address is correct only
+address	!a:address;!unclear	same as before
+address	!a:address	the address was right, your rider is lying
+address	!a:address	address toh sahi hi tha
+address	V:23e	same address, come tomorrow evening
+address	pin:400021	pincode 400021
+address	pin:400021	only pincode was wrong, it is 400021
+address	pin:400021	Flat 302, Rose Villa, Lake Road, near SBI ATM, 400013. sorry 400021
+pincode	W:STOP	stop it
+pincode	W:STOP	stop please
+pincode	W:STOP	STOP
+pincode	W:STOP	band karo ye sab
+pincode	W:STOP	message mat karo
+pincode	pin:400021	400013 wrong hai, 400021 sahi hai
+pincode	pin:400021	earlier I gave 400013, correct one is 400021
+pincode	pin:400021	old pincode 400013 new pincode 400021
+pincode	pin:400021	pehle 400013 tha ab 400021 hai
+pincode	pin:400021	400013 is wrong. 400021
+pincode	pin:400021	400021 not 400013
+pincode	pin:400021	not 400013, 400021
+pincode	pin:400021	400013 galat hai 400021 likho
+pincode	pin:400021	पहले 400013 था, अब 400021
+pincode	pin:400021	it is not 400013 it is 400021
+pincode	pin:400021	instead of 400013 use 400021
+pincode	pin:400021	400021
+pincode	pin:400021	4 0 0 0 2 1
+pincode	pin:400021	400 021
+pincode	pin:400021	its 400021
+pincode	pin:400021	400021 hai
+pincode	pin:400021	pincode is 400021 only
+pincode	pin:400021	४०००२१
+pincode	pin:400021	400-021
+pincode	pin:400021	40 00 21
+pincode	pin:400021	400021 mumbai
+pincode	has:Rose Villa	sector 5, 400021
+landmark	W:STOP	stop it
+landmark	W:STOP	stop please
+landmark	W:STOP	STOP
+landmark	W:STOP	band karo ye sab
+landmark	W:STOP	message mat karo
+landmark	land:sbi atm	sbi atm
+landmark	land:SBI ATM	SBI ATM ke paas
+landmark	land:metro	near metro
+landmark	land:Opposite city mall	opposite city mall
+landmark	land:hanuman mandir	hanuman mandir
+landmark	land:petrol pump	petrol pump
+landmark	land:	no
+landmark	land:	nahi hai koi
+landmark	land:	none
+landmark	land:	no landmark nearby
+landmark	land:	koi landmark nahi hai
+landmark	land:	there is no landmark
+landmark	land:	यहाँ कोई लैंडमार्क नहीं है
+landmark	land:	कोई नहीं
+landmark	land:	இல்லை
+landmark	land:	landmark illa
+landmark	land:मंदिर	मंदिर के पास
+landmark	land:கோவில்	கோவில் பக்கத்துல
+landmark	land:medical shop	medical shop
+landmark	land:Jumma masjid	Jumma masjid
+landmark	land:Shyam sweets	Shyam sweets
+landmark	land:budh mandir	budh mandir
+landmark	land:Friday market	Friday market
+landmark	land:Union Bank opposite	Union Bank opposite
+landmark	land:card factory	card factory
+landmark	land:link road signal	link road signal
+landmark	land:Paytm office	near Paytm office
+landmark	land:film studio	film studio
+landmark	land:security gate	security gate
+landmark	land:police station	police station
+landmark	land:Hotel Good Morning	Hotel Good Morning
+landmark	land:cricket ground	cricket ground
+landmark	land:match factory	near the match factory
+landmark	land:Cash n carry store	Cash n carry store
+landmark	land:mandir	haan, mandir hai paas mein
+landmark	land:SBI ATM	yes, SBI ATM
+landmark	land:temple	yes there is a temple
+landmark	a:confirm	don't know
+landmark	a:confirm	pata nahi
+landmark	a:confirm	skip
+landmark	a:confirm	not needed
+landmark	a:confirm	no need
+landmark	a:confirm	nothing like that
+landmark	a:confirm	kuch nahi hai yaha
+landmark	a:confirm	koi nahi
+landmark	a:confirm	leave it
+landmark	a:confirm	नहीं पता
+landmark	!st:human	courier can call me
+landmark	!st:human	call me when you reach
+landmark	V:23e	tomorrow evening
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	yes
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	yes same address
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	haan yahi address hai
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	right
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	sahi pata hai
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	correct address
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	yes all details are correct
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	yes update it
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	yes thats my address
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	ok update
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	हाँ यही पता है
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	सही पता है
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	ஆமா இதுதான் அட்ரஸ்
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	address sahi hai
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	yes the address is correct
+conf_addr	W:ADDR;line:Flat 302, Rose Villa, Lake Road	perfect
+conf_addr	has:Rose Villa;has:302	yes, 3rd floor
+conf_addr	has:Rose Villa;has:302	3rd floor
+conf_addr	has:Rose Villa;has:302	tower 4
+conf_addr	has:Rose Villa;has:302	add 2nd floor also
+conf_addr	has:Rose Villa;has:302	B wing
+conf_addr	has:Rose Villa;has:302	it is in sector 5
+conf_addr	has:Rose Villa;has:302	street number 4
+conf_addr	has:Rose Villa;has:302	block 2
+conf_addr	W0;line:Flat 203, Rose Villa, Lake Road	yes but flat 203
+conf_addr	W0;pin:400013;has:Rose Villa	no pincode is 400013
+conf_addr	W0;pin:400013;has:Rose Villa	haan bas pincode 400013 hai
+conf_addr	W0;land:Axis Bank;has:Rose Villa	landmark is Axis Bank
+conf_addr	W0;land:City Mall;has:Rose Villa	landmark galat hai, City Mall ke paas
+conf_addr	W0	pincode galat hai
+conf_addr	V:23e;has:Rose Villa	yes and come tomorrow evening
+conf_addr	W0;!P;has:Link Road	road name is Link Road
+conf_addr	W0;!P;has:Link Road;!has:Lake Road	not Lake Road, it is Link Road
+conf_addr	W0;pin:400013	pincode 400021 galat hai, 400013 karo
+conf_addr	W0;pin:400013	change 400021 to 400013
+conf_addr	W0;pin:400013	400021 is wrong, it is 400013
+conf_addr	W0;pin:400013	pincode should be 400013 instead of 400021
+conf_addr	!W:ADDR	old address is correct
+conf_addr	!W:ADDR	haan purana address hi sahi hai
+conf_addr	!W:ADDR	yes the old one
+conf_addr	!W:ADDR	haan bol raha hu
+conf_addr	has:3rd;has:Rose Villa	3rd floor
+conf_addr	!W:ADDR	yes, 3rd floor
+conf_addr	has:4;has:Rose Villa	tower 4
+conf_addr	has:Rose Villa	flat 302 3rd floor
+conf_addr	!W:ADDR	yes and 2nd floor
+conf_addr	has:Rose Villa	3rd floor pe hai
+conf_addr	has:tower b;has:Rose Villa	add tower B
+conf_addr	!W:ADDR	haan 3rd floor
+booked	!st:human;!R;W0;V:23e	thanks
+booked	!st:human;!R;W0;V:23e	ok
+booked	!st:human;!R;W0;V:23e	ok thank you
+booked	!st:human;!R;W0;V:23e	great
+booked	!st:human;!R;W0;V:23e	tomorrow evening right?
+booked	!st:human;!R;W0;V:23e	ok see you tomorrow evening
+booked	!st:human;!R;W0;V:23e	how much to pay
+booked	!st:human;!R;W0;V:23e	good morning
+booked	!st:human;!R;W0;V:23e	yes
+booked	!st:human;!R;W0;V:23e	👍
+booked	!st:human;!R;W0;V:23e	haan theek hai
+booked	!st:human;!R;W0;V:23e	சரி நன்றி
+booked	!st:human;!R;W0;V:23e	ok bye
+booked	!st:human;!R;W0;V:23e	cool
+booked	!st:human;!R;W0;V:23e	will be home
+booked	!R;W0;V:23e	don't come late
+booked	!R;W0;V:23e	dont come before 6
+booked	!R;W0;V:23e	no need to call
+booked	!R;W0;V:23e	please dont send the same rude guy
+booked	!R;W0;V:23e	late mat aana
+booked	!R;W0;V:23e	is it confirmed?
+booked	!R;W0;V:23e	what time exactly
+booked	!R;W0;V:23e	kitne baje aaoge
+booked	!R;W0;V:23e	kal office mein hu to neighbour ko de dena
+booked	!R;W0;V:23e	கால் பண்ண வேண்டாம்
+booked	st:human	make it friday
+booked	st:human	kal nahi parso
+booked	st:human	change to morning
+booked	st:human	aaj hi aa jao
+booked	st:human	can you come thursday instead
+booked	st:human	not tomorrow
+booked	R	cancel it
+booked	R	I don't want it now
+booked	R	nahi chahiye
+booked	W0	late mat aana || ok
+booked	W0	no need to call || ok
+confirm	W:STOP	stop calling me
+confirm	W:STOP	please stop calling
+confirm	!W:STOP	stop calling me, message instead
+confirm	!W:STOP	stop calling, come tomorrow
