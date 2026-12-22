@@ -16,4 +16,5 @@ COPY evals/sample_conversations.jsonl evals/
 COPY --from=web /web/dist web/dist
 RUN useradd --system app
 USER app
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
+# Open chat pages keep a connection each, so do not wait for them when a new version takes over.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --timeout-graceful-shutdown 5"]

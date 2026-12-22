@@ -272,6 +272,10 @@ async def test_outreach_at_night_waits_for_the_morning_and_survives_a_restart(wo
     assert await world.feed.contact_backlog(3) == 1  # the same three are not picked again
     await asyncio.sleep(0.02)
     assert await db.rows("select 1 from conversations") == []
+    monkeypatch.setattr(settings(), "ops_password", "secret")
+    await world.http.post("/api/login", json={"user": "ops", "password": "secret"})
+    shown = (await world.http.post("/api/console/conversations", json={})).json()
+    assert (shown["backlog"], shown["starting"], shown["chat_hours"]) == (0, 4, False)
 
     await world.crash()
     monkeypatch.setattr(settings(), "tms_api_key", DESK_KEY)

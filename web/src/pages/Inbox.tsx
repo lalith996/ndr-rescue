@@ -4,7 +4,13 @@ import { api, useData, useStream, type ListItem, type Status } from "../api";
 import { LANGS, OUTCOMES, REASONS, SOURCES, STATUSES, ago, handoff } from "../labels";
 import { ChatPanel } from "../parts/ChatPanel";
 
-type List = { items: ListItem[]; counts: Partial<Record<Status, number>>; backlog: number };
+type List = {
+  items: ListItem[];
+  counts: Partial<Record<Status, number>>;
+  backlog: number;
+  starting: number;
+  chat_hours: boolean;
+};
 type Filters = { status: string; reason: string; outcome: string; lang: string; source: string; q: string };
 
 const MOST_PAGES = 10;
@@ -35,21 +41,14 @@ export function Inbox({ id }: { id?: string }) {
   const filtered = Object.entries(filters).some(([key, value]) => key !== "status" && value);
 
   async function contact() {
-    setNotice("One moment");
     try {
-      const { queued, now } = await api<{ queued: number; now: boolean }>("/console/outreach", "POST", { count: 10 });
-      setNotice(
-        !queued
-          ? "Nobody is left to message."
-          : now
-            ? `Messaging ${queued} customers. The TMS is slow to read, so give it a minute or two.`
-            : `We only write between 9 am and 9 pm. These ${queued} customers get their message at 9 am.`,
-      );
+      const { queued } = await api<{ queued: number }>("/console/outreach", "POST", { count: 10 });
+      if (!queued) setNotice("Nobody is left to message.");
       await reload();
     } catch (e) {
       setNotice((e as Error).message);
     }
-    setTimeout(() => setNotice(""), 12000);
+    setTimeout(() => setNotice(""), 6000);
   }
 
   return (
@@ -135,9 +134,16 @@ export function Inbox({ id }: { id?: string }) {
           ) : (
             <p className="quiet pad">These are the latest {pages * 50}. Search or filter to find older ones.</p>
           ))}
-        {data && data.backlog > 0 && (
+        {data && data.backlog + data.starting > 0 && (
           <footer className="outreach">
-            <p role="status">{notice || `${data.backlog.toLocaleString("en-IN")} failed deliveries not contacted yet`}</p>
+            <p role="status">
+              {notice ||
+                (!data.starting
+                  ? `${data.backlog.toLocaleString("en-IN")} failed deliveries not contacted yet`
+                  : data.chat_hours
+                    ? `Messaging ${data.starting} more, as fast as the TMS lets us`
+                    : `${data.starting} get their message at 9 am. We do not write at night`)}
+            </p>
             <button className="button button-quiet" onClick={contact}>
               Message the latest 10
             </button>

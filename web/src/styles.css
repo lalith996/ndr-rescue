@@ -258,7 +258,7 @@ select {
 .shipment section { display: grid; gap: 0.75rem; justify-items: start; }
 .shipment section > * { max-width: 100%; }
 .shipment .unconfirmed { gap: 0.4rem; padding: 0.75rem 1rem; background: var(--warn-wash); border-radius: 6px; font-size: 0.9375rem; }
-.unconfirmed ul { padding-left: 1.1rem; }
+.unconfirmed ul { padding: 0; }
 .shipment .facts, .shipment .timeline { width: 100%; }
 .shipment .facts { grid-template-columns: 6rem minmax(0, 1fr); }
 .actions, .action-form { display: flex; flex-wrap: wrap; gap: 0.5rem; }

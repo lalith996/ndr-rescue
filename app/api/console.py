@@ -101,7 +101,7 @@ class Search(BaseModel):
 
 
 @router.post("/conversations")
-async def conversations(search: Search) -> dict:
+async def conversations(search: Search, request: Request) -> dict:
     """A POST, because people search by name and a URL ends up in logs."""
     filters = {**search.model_dump(), "like": f"%{search.q}%"}
     counts = await db.rows(
@@ -112,10 +112,13 @@ async def conversations(search: Search) -> dict:
            where t.kind = 'desk' and n.tms_status = 'NDR' and not n.desk_asked
              and not exists (select 1 from conversations where ndr = n.id)"""
     )
+    feed = request.app.state.feed
     return {
         "items": await db.named(LIST, filters),
         "counts": {c["status"]: c["n"] for c in counts},
         "backlog": backlog["n"],
+        "starting": len(feed.waiting),
+        "chat_hours": feed.in_chat_hours(),
     }
 
 
@@ -230,8 +233,7 @@ class Outreach(BaseModel):
 
 @router.post("/outreach")
 async def outreach(body: Outreach, request: Request) -> dict:
-    feed = request.app.state.feed
-    return {"queued": await feed.contact_backlog(body.count), "now": feed.in_chat_hours()}
+    return {"queued": await request.app.state.feed.contact_backlog(body.count)}
 
 
 @router.get("/metrics")
