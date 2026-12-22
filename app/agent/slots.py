@@ -44,10 +44,16 @@ def nearest(day: date, slot: str, now: datetime) -> date:
     return min(open_days(slot, now), key=lambda d: (abs((d - day).days), -d.toordinal()))
 
 
-def suggest(now: datetime, failed_at: datetime | None = None) -> tuple[date, str]:
+def suggest(
+    now: datetime,
+    failed_at: datetime | None = None,
+    slot: str | None = None,
+    avoid: set[date] = frozenset(),
+) -> tuple[date, str]:
     """Default offer: the next bookable day, avoiding the time of day that just failed."""
-    slot = "morning"
-    if failed_at and slot_for_hour(failed_at.astimezone(IST).hour) == "morning":
-        slot = "evening"
+    if not slot:
+        failed = slot_for_hour(failed_at.astimezone(IST).hour) if failed_at else None
+        slot = "evening" if failed == "morning" else "morning"
     today = now.astimezone(IST).date()
-    return next(d for d in open_days(slot, now) if d > today), slot
+    days = [d for d in open_days(slot, now) if d != today]
+    return next((d for d in days if d not in avoid), days[0]), slot

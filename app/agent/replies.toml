@@ -1,0 +1,404 @@
+# Every sentence the agent can send. Gemini never writes to customers, so nothing outside
+# this file can be promised to them.
+
+[greet]
+en = "Hi {name} 👋 This is Dellivery's assistant, about your {brand} order."
+hinglish = "Hi {name} 👋 Main Dellivery ka assistant hoon, aapke {brand} order ke baare mein."
+hi = "नमस्ते {name} 👋 मैं डेल्हीवरी का असिस्टेंट हूँ, आपके {brand} ऑर्डर के बारे में।"
+ta = "வணக்கம் {name} 👋 நான் Dellivery உதவியாளர். உங்கள் {brand} ஆர்டர் பற்றிய செய்தி இது."
+
+[stop_line]
+en = "Reply STOP to stop these messages."
+hinglish = "Messages band karne ke liye STOP likhein."
+hi = "संदेश बंद करने के लिए STOP लिखें।"
+ta = "செய்திகளை நிறுத்த STOP என அனுப்பவும்."
+
+[language_line]
+en = "हिंदी, Hinglish या தமிழ் में भी लिख सकते हैं।"
+hinglish = ""
+hi = ""
+ta = ""
+
+# Openings, one per failure reason
+
+[open_not_reachable]
+en = "Our courier came with your {item} but could not reach you. When should we come again? Tell me a day and a time: morning, afternoon or evening."
+hinglish = "Courier aapka {item} lekar aaya tha par aapse baat nahi ho payi. Dobara kab aayein? Din aur time bata dijiye: subah, dopahar ya shaam."
+hi = "कूरियर आपका {item} लेकर आया था पर आपसे संपर्क नहीं हो पाया। दोबारा कब आएँ? दिन और समय बता दीजिए: सुबह, दोपहर या शाम।"
+ta = "கூரியர் உங்கள் {item} கொண்டு வந்தார், ஆனால் உங்களைத் தொடர்பு கொள்ள முடியவில்லை. மீண்டும் எப்போது வரலாம்? நாளும் நேரமும் சொல்லுங்கள்: காலை, மதியம் அல்லது மாலை."
+
+[open_future]
+en = "You asked us to bring your {item} on another day. Which day and time suits you: morning, afternoon or evening?"
+hinglish = "Aapne {item} kisi aur din mangaya tha. Kaunsa din aur time theek rahega: subah, dopahar ya shaam?"
+hi = "आपने {item} किसी और दिन मँगाने को कहा था। कौन सा दिन और समय ठीक रहेगा: सुबह, दोपहर या शाम?"
+ta = "உங்கள் {item} வேறு நாளில் கொண்டு வரச் சொன்னீர்கள். எந்த நாள், எந்த நேரம் வசதி: காலை, மதியம் அல்லது மாலை?"
+
+[open_address]
+en = "Our courier could not find your address. {gap} Please send the house number with street or area, a nearby landmark, and the 6-digit pincode."
+hinglish = "Courier ko aapka address nahi mila. {gap} Ghar ka number aur gali ya area, paas ka landmark, aur 6 digit ka pincode bhej dijiye."
+hi = "कूरियर को आपका पता नहीं मिला। {gap} मकान नंबर और गली या इलाका, पास का लैंडमार्क और 6 अंकों का पिनकोड भेज दीजिए।"
+ta = "கூரியரால் உங்கள் முகவரியைக் கண்டுபிடிக்க முடியவில்லை. {gap} வீட்டு எண்ணுடன் தெரு அல்லது பகுதி, அருகிலுள்ள அடையாளம், 6 இலக்க பின்கோடு அனுப்புங்கள்."
+
+[gap_pincode]
+en = "The pincode does not match the area."
+hinglish = "Pincode area se match nahi ho raha."
+hi = "पिनकोड इलाके से मेल नहीं खा रहा।"
+ta = "பின்கோடு பகுதியுடன் பொருந்தவில்லை."
+
+[gap_house]
+en = "The house number is missing."
+hinglish = "Ghar ka number missing hai."
+hi = "मकान नंबर नहीं लिखा है।"
+ta = "வீட்டு எண் இல்லை."
+
+[gap_landmark]
+en = "A landmark would help."
+hinglish = "Ek landmark se madad milegi."
+hi = "एक लैंडमार्क से मदद मिलेगी।"
+ta = "ஒரு அடையாளம் உதவும்."
+
+[open_cod]
+en = "The cash was not ready when our courier came with your {item}. Would you like to pay ₹{amount} online instead? If you prefer cash, tell me which day and time to come."
+hinglish = "Courier {item} lekar aaya tab cash ready nahi tha. Kya aap ₹{amount} online pay karna chahenge? Cash hi dena ho to din aur time bata dijiye."
+hi = "कूरियर {item} लेकर आया तब नकद तैयार नहीं था। क्या आप ₹{amount} ऑनलाइन देना चाहेंगे? नकद ही देना हो तो दिन और समय बता दीजिए।"
+ta = "கூரியர் {item} கொண்டு வந்தபோது பணம் தயாராக இல்லை. ₹{amount} ஐ ஆன்லைனில் செலுத்த விரும்புகிறீர்களா? பணமாகவே தர விரும்பினால், எந்த நாள், எந்த நேரம் வரலாம் என்று சொல்லுங்கள்."
+
+[open_refused]
+en = "Our courier noted that the {item} was not accepted. Do you still want it? If yes, tell me a day and time. If not, I can send it back."
+hinglish = "Courier ne likha hai ki {item} liya nahi gaya. Kya aapko ab bhi chahiye? Haan to din aur time bata dijiye. Nahi to main wapas bhijwa deta hoon."
+hi = "कूरियर ने लिखा है कि {item} नहीं लिया गया। क्या आपको अब भी चाहिए? हाँ, तो दिन और समय बता दीजिए। नहीं, तो मैं इसे वापस भिजवा देता हूँ।"
+ta = "{item} பெறப்படவில்லை என்று கூரியர் குறித்துள்ளார். இன்னும் வேண்டுமா? ஆம் என்றால் நாளும் நேரமும் சொல்லுங்கள். இல்லை என்றால் திருப்பி அனுப்பிவிடுகிறேன்."
+
+[open_not_ordered]
+en = "Our courier noted that you did not order this {item}. Could someone at home have ordered it? If you want it, tell me a day and time. If not, I can send it back."
+hinglish = "Courier ne likha hai ki yeh {item} aapne order nahi kiya. Kya ghar mein kisi ne mangaya hoga? Chahiye to din aur time bata dijiye. Nahi to main wapas bhijwa deta hoon."
+hi = "कूरियर ने लिखा है कि यह {item} आपने ऑर्डर नहीं किया। क्या घर में किसी ने मँगाया होगा? चाहिए तो दिन और समय बता दीजिए। नहीं, तो मैं इसे वापस भिजवा देता हूँ।"
+ta = "இந்த {item} ஐ நீங்கள் ஆர்டர் செய்யவில்லை என்று கூரியர் குறித்துள்ளார். வீட்டில் வேறு யாராவது ஆர்டர் செய்திருக்கலாமா? வேண்டும் என்றால் நாளும் நேரமும் சொல்லுங்கள். இல்லை என்றால் திருப்பி அனுப்பிவிடுகிறேன்."
+
+[open_booked]
+en = "Your next delivery is already booked for {day}, {slot}. You do not need to do anything."
+hinglish = "Aapki agli delivery {day}, {slot} ke liye pehle se book hai. Aapko kuch karne ki zaroorat nahi."
+hi = "आपकी अगली डिलीवरी {day}, {slot} के लिए पहले से बुक है। आपको कुछ करने की ज़रूरत नहीं।"
+ta = "உங்கள் அடுத்த டெலிவரி {day}, {slot} ஏற்கனவே பதிவாகியுள்ளது. நீங்கள் எதுவும் செய்ய வேண்டியதில்லை."
+
+[open_returned]
+en = "This parcel is already on its way back to {brand}. If you still want it, reply here and our team will check."
+hinglish = "Yeh parcel {brand} ko wapas ja raha hai. Agar ab bhi chahiye to yahin reply karein, hamari team dekh legi."
+hi = "यह पार्सल {brand} को वापस जा रहा है। अगर अब भी चाहिए तो यहीं जवाब दें, हमारी टीम देख लेगी।"
+ta = "இந்த பார்சல் {brand} க்கு திரும்பிச் செல்கிறது. இன்னும் வேண்டும் என்றால் இங்கே பதிலளிக்கவும், எங்கள் குழு பார்க்கும்."
+
+# Questions
+
+[ask_visit]
+en = "Which day and time should we come? I can book {days}, in the morning, afternoon or evening."
+hinglish = "Kis din aur kis time aayein? {days} mein se koi din, subah, dopahar ya shaam."
+hi = "किस दिन और किस समय आएँ? {days} में से कोई दिन, सुबह, दोपहर या शाम।"
+ta = "எந்த நாள், எந்த நேரம் வரலாம்? {days} ஆகிய நாட்களில் காலை, மதியம் அல்லது மாலை வரலாம்."
+
+[ask_slot]
+en = "{day} works. Morning, afternoon or evening?"
+hinglish = "{day} theek hai. Subah, dopahar ya shaam?"
+hi = "{day} ठीक है। सुबह, दोपहर या शाम?"
+ta = "{day} சரி. காலை, மதியம் அல்லது மாலை?"
+
+[offer_visit]
+en = "I can send it {day}, {slot}. Shall I book it? You can also give me another day or time."
+hinglish = "Main {day}, {slot} ko bhijwa sakta hoon. Book kar doon? Koi aur din ya time bhi bata sakte hain."
+hi = "मैं {day}, {slot} को भिजवा सकता हूँ। बुक कर दूँ? कोई और दिन या समय भी बता सकते हैं।"
+ta = "{day}, {slot} அனுப்பலாம். பதிவு செய்யட்டுமா? வேறு நாள் அல்லது நேரமும் சொல்லலாம்."
+
+[confirm_visit]
+en = "Delivery on {day}, {slot}. Is that right? Reply YES and I will book it."
+hinglish = "Delivery {day}, {slot} ko. Sahi hai? YES likhiye, main book kar deta hoon."
+hi = "डिलीवरी {day}, {slot} को। क्या यह सही है? हाँ लिखिए, मैं बुक कर देता हूँ।"
+ta = "டெலிவரி {day}, {slot}. சரியா? ஆம் என்று பதிலளித்தால் பதிவு செய்கிறேன்."
+
+[confirm_address]
+en = "Please check the new address:\n{address}\nIs that right? Reply YES, or send the correction."
+hinglish = "Naya address check kar lijiye:\n{address}\nSahi hai? YES likhiye, ya sahi address bhej dijiye."
+hi = "नया पता देख लीजिए:\n{address}\nक्या यह सही है? हाँ लिखिए, या सही पता भेज दीजिए।"
+ta = "புதிய முகவரியைச் சரிபார்க்கவும்:\n{address}\nசரியா? ஆம் என்று பதிலளிக்கவும், அல்லது திருத்தத்தை அனுப்பவும்."
+
+[confirm_prepaid]
+en = "I can switch this order to online payment of ₹{amount} and send you the payment link. Shall I go ahead?"
+hinglish = "Main is order ko ₹{amount} online payment par kar deta hoon aur payment link bhej deta hoon. Kar doon?"
+hi = "मैं इस ऑर्डर को ₹{amount} के ऑनलाइन भुगतान पर कर देता हूँ और पेमेंट लिंक भेज देता हूँ। कर दूँ?"
+ta = "இந்த ஆர்டரை ₹{amount} ஆன்லைன் கட்டணமாக மாற்றி, பேமெண்ட் லிங்க் அனுப்புகிறேன். செய்யட்டுமா?"
+
+[confirm_many]
+en = "Please check:\n{lines}\nIs everything right? Reply YES, or tell me what to change."
+hinglish = "Ek baar check kar lijiye:\n{lines}\nSab sahi hai? YES likhiye, ya bataiye kya badalna hai."
+hi = "एक बार देख लीजिए:\n{lines}\nसब सही है? हाँ लिखिए, या बताइए क्या बदलना है।"
+ta = "ஒருமுறை சரிபார்க்கவும்:\n{lines}\nஎல்லாம் சரியா? ஆம் என்று பதிலளிக்கவும், அல்லது எதை மாற்ற வேண்டும் என்று சொல்லுங்கள்."
+
+[line_address]
+en = "• Address: {address}"
+hinglish = "• Address: {address}"
+hi = "• पता: {address}"
+ta = "• முகவரி: {address}"
+
+[line_visit]
+en = "• Delivery: {day}, {slot}"
+hinglish = "• Delivery: {day}, {slot}"
+hi = "• डिलीवरी: {day}, {slot}"
+ta = "• டெலிவரி: {day}, {slot}"
+
+[line_prepaid]
+en = "• Payment: ₹{amount} online"
+hinglish = "• Payment: ₹{amount} online"
+hi = "• भुगतान: ₹{amount} ऑनलाइन"
+ta = "• கட்டணம்: ₹{amount} ஆன்லைனில்"
+
+[confirm_return]
+en = "I can cancel this delivery and send the parcel back to {brand}. Shall I do that? Reply YES to return it, or tell me a day if you still want it."
+hinglish = "Main delivery cancel karke parcel {brand} ko wapas bhijwa deta hoon. Kar doon? Wapas bhejne ke liye YES likhiye, ya chahiye to din bata dijiye."
+hi = "मैं डिलीवरी रद्द करके पार्सल {brand} को वापस भिजवा देता हूँ। कर दूँ? वापस भेजने के लिए हाँ लिखिए, या चाहिए तो दिन बता दीजिए।"
+ta = "இந்த டெலிவரியை ரத்து செய்து பார்சலை {brand} க்கு திருப்பி அனுப்புகிறேன். செய்யட்டுமா? திருப்பி அனுப்ப ஆம் என்று பதிலளிக்கவும், வேண்டும் என்றால் நாள் சொல்லுங்கள்."
+
+[confirm_return_not_ordered]
+en = "Sorry for the trouble. Sometimes a family member places the order. If nobody at home wants it, I will send it back to {brand}. Shall I return it? Reply YES to return it, or tell me a day if you want it."
+hinglish = "Pareshani ke liye sorry. Kabhi kabhi ghar mein kisi aur ne order kiya hota hai. Agar kisi ko nahi chahiye to main {brand} ko wapas bhijwa deta hoon. Wapas kar doon? YES likhiye, ya chahiye to din bata dijiye."
+hi = "परेशानी के लिए माफ़ कीजिए। कभी-कभी घर में किसी और ने ऑर्डर किया होता है। अगर किसी को नहीं चाहिए तो मैं इसे {brand} को वापस भिजवा देता हूँ। वापस कर दूँ? हाँ लिखिए, या चाहिए तो दिन बता दीजिए।"
+ta = "சிரமத்திற்கு மன்னிக்கவும். சில நேரங்களில் வீட்டில் வேறு யாராவது ஆர்டர் செய்திருப்பார்கள். யாருக்கும் வேண்டாம் என்றால் {brand} க்கு திருப்பி அனுப்புகிறேன். திருப்பி அனுப்பட்டுமா? ஆம் என்று பதிலளிக்கவும், வேண்டும் என்றால் நாள் சொல்லுங்கள்."
+
+[ask_address]
+en = "Please send the house number with street or area, a nearby landmark, and the 6-digit pincode."
+hinglish = "Ghar ka number aur gali ya area, paas ka landmark, aur 6 digit ka pincode bhej dijiye."
+hi = "मकान नंबर और गली या इलाका, पास का लैंडमार्क और 6 अंकों का पिनकोड भेज दीजिए।"
+ta = "வீட்டு எண்ணுடன் தெரு அல்லது பகுதி, அருகிலுள்ள அடையாளம், 6 இலக்க பின்கோடு அனுப்புங்கள்."
+
+[ask_house]
+en = "What is the house or flat number, with the street or area?"
+hinglish = "Ghar ya flat ka number aur gali ya area bata dijiye."
+hi = "मकान या फ्लैट नंबर और गली या इलाका बता दीजिए।"
+ta = "வீட்டு அல்லது ஃபிளாட் எண்ணும், தெரு அல்லது பகுதியும் சொல்லுங்கள்."
+
+[ask_landmark]
+en = "Got it. Is there a landmark nearby that helps the courier find you?"
+hinglish = "Theek hai. Paas mein koi landmark hai jisse courier ko dhoondhne mein aasani ho?"
+hi = "ठीक है। पास में कोई लैंडमार्क है जिससे कूरियर को ढूँढने में आसानी हो?"
+ta = "சரி. கூரியர் எளிதாகக் கண்டுபிடிக்க அருகில் ஏதாவது அடையாளம் உள்ளதா?"
+
+[ask_pincode]
+en = "What is the 6-digit pincode?"
+hinglish = "6 digit ka pincode kya hai?"
+hi = "6 अंकों का पिनकोड क्या है?"
+ta = "6 இலக்க பின்கோடு என்ன?"
+
+[bad_pincode]
+en = "{pincode} is not a valid pincode. It should have 6 digits. Could you check it and send it again?"
+hinglish = "{pincode} sahi pincode nahi hai. Pincode 6 digit ka hota hai. Check karke dobara bhej dijiye."
+hi = "{pincode} सही पिनकोड नहीं है। पिनकोड 6 अंकों का होता है। देखकर दोबारा भेज दीजिए।"
+ta = "{pincode} சரியான பின்கோடு அல்ல. பின்கோடு 6 இலக்கங்கள் இருக்கும். சரிபார்த்து மீண்டும் அனுப்புங்கள்."
+
+[pincode_not_served]
+en = "Sorry, our couriers do not cover pincode {pincode}. If that was a typo, send the right one. You can also give an address in another area."
+hinglish = "Sorry, pincode {pincode} par hamari delivery nahi hai. Galti se likha ho to sahi pincode bhej dijiye. Kisi aur area ka address bhi de sakte hain."
+hi = "माफ़ कीजिए, पिनकोड {pincode} पर हमारी डिलीवरी नहीं है। गलती से लिखा हो तो सही पिनकोड भेज दीजिए। किसी और इलाके का पता भी दे सकते हैं।"
+ta = "மன்னிக்கவும், {pincode} பின்கோடில் எங்கள் டெலிவரி இல்லை. தவறாக இருந்தால் சரியான பின்கோடு அனுப்புங்கள். வேறு பகுதியின் முகவரியும் தரலாம்."
+
+[ask_change]
+en = "No problem. What should I change?"
+hinglish = "Koi baat nahi. Kya badalna hai?"
+hi = "कोई बात नहीं। क्या बदलना है?"
+ta = "பரவாயில்லை. எதை மாற்ற வேண்டும்?"
+
+[ask_keep_or_return]
+en = "Would you still like the {item}? If yes, tell me a day and time. If not, reply RETURN and I will send it back."
+hinglish = "Kya aapko {item} ab bhi chahiye? Haan to din aur time bata dijiye. Nahi to RETURN likhiye, main wapas bhijwa deta hoon."
+hi = "क्या आपको {item} अब भी चाहिए? हाँ, तो दिन और समय बता दीजिए। नहीं, तो RETURN लिखिए, मैं वापस भिजवा देता हूँ।"
+ta = "{item} இன்னும் வேண்டுமா? ஆம் என்றால் நாளும் நேரமும் சொல்லுங்கள். இல்லை என்றால் RETURN என அனுப்புங்கள், திருப்பி அனுப்புகிறேன்."
+
+# Why a requested time cannot be booked. Always followed by a concrete offer.
+
+[no_sunday]
+en = "We do not deliver on Sundays."
+hinglish = "Sunday ko delivery nahi hoti."
+hi = "रविवार को डिलीवरी नहीं होती।"
+ta = "ஞாயிற்றுக்கிழமை டெலிவரி இல்லை."
+
+[no_too_far]
+en = "I can only book up to {last}."
+hinglish = "Main sirf {last} tak book kar sakta hoon."
+hi = "मैं सिर्फ़ {last} तक बुक कर सकता हूँ।"
+ta = "{last} வரை மட்டுமே பதிவு செய்ய முடியும்."
+
+[no_past]
+en = "That time has already passed."
+hinglish = "Woh time nikal chuka hai."
+hi = "वह समय निकल चुका है।"
+ta = "அந்த நேரம் கடந்துவிட்டது."
+
+# Results
+
+[booked]
+en = "Done ✅ Your delivery is booked for {day}, {slot}."
+hinglish = "Ho gaya ✅ Aapki delivery {day}, {slot} ke liye book ho gayi hai."
+hi = "हो गया ✅ आपकी डिलीवरी {day}, {slot} के लिए बुक हो गई है।"
+ta = "முடிந்தது ✅ உங்கள் டெலிவரி {day}, {slot} பதிவாகிவிட்டது."
+
+[keep_cash]
+en = "Please keep ₹{amount} ready."
+hinglish = "₹{amount} ready rakhiyega."
+hi = "₹{amount} तैयार रखिएगा।"
+ta = "₹{amount} தயாராக வைத்திருங்கள்."
+
+[address_saved]
+en = "Thanks, your address is updated ✅"
+hinglish = "Thanks, aapka address update ho gaya hai ✅"
+hi = "धन्यवाद, आपका पता अपडेट हो गया है ✅"
+ta = "நன்றி, உங்கள் முகவரி புதுப்பிக்கப்பட்டது ✅"
+
+[prepaid_done]
+en = "Done ✅ This order is now set to online payment. Pay ₹{amount} here: {link}"
+hinglish = "Ho gaya ✅ Yeh order ab online payment par hai. ₹{amount} yahan pay karein: {link}"
+hi = "हो गया ✅ यह ऑर्डर अब ऑनलाइन भुगतान पर है। ₹{amount} यहाँ दें: {link}"
+ta = "முடிந்தது ✅ இந்த ஆர்டர் இப்போது ஆன்லைன் கட்டணத்தில் உள்ளது. ₹{amount} இங்கே செலுத்துங்கள்: {link}"
+
+[return_done]
+en = "Done. The delivery is cancelled and the parcel is going back to {brand}. You do not need to do anything."
+hinglish = "Ho gaya. Delivery cancel ho gayi hai aur parcel {brand} ko wapas ja raha hai. Aapko kuch karne ki zaroorat nahi."
+hi = "हो गया। डिलीवरी रद्द हो गई है और पार्सल {brand} को वापस जा रहा है। आपको कुछ करने की ज़रूरत नहीं।"
+ta = "முடிந்தது. டெலிவரி ரத்து செய்யப்பட்டது, பார்சல் {brand} க்கு திரும்பிச் செல்கிறது. நீங்கள் எதுவும் செய்ய வேண்டியதில்லை."
+
+[saving]
+en = "Noted. Our system is slow right now, so this is not confirmed yet. I will message you here as soon as it is saved."
+hinglish = "Note kar liya. System abhi slow hai, isliye yeh abhi confirm nahi hua. Save hote hi yahin message karunga."
+hi = "नोट कर लिया। सिस्टम अभी धीमा है, इसलिए यह अभी पक्का नहीं हुआ। सेव होते ही यहीं संदेश भेजूँगा।"
+ta = "குறித்துக்கொண்டேன். சிஸ்டம் இப்போது மெதுவாக உள்ளது, எனவே இது இன்னும் உறுதியாகவில்லை. பதிவானதும் இங்கே சொல்கிறேன்."
+
+[still_booked]
+en = "You are all set. Delivery is booked for {day}, {slot}."
+hinglish = "Sab set hai. Delivery {day}, {slot} ke liye book hai."
+hi = "सब तय है। डिलीवरी {day}, {slot} के लिए बुक है।"
+ta = "எல்லாம் தயார். டெலிவரி {day}, {slot} பதிவாகியுள்ளது."
+
+[still_returned]
+en = "The parcel is on its way back to {brand}. Nothing more is needed from you."
+hinglish = "Parcel {brand} ko wapas ja raha hai. Aapko aur kuch nahi karna."
+hi = "पार्सल {brand} को वापस जा रहा है। आपको और कुछ नहीं करना।"
+ta = "பார்சல் {brand} க்கு திரும்பிச் செல்கிறது. நீங்கள் வேறு எதுவும் செய்ய வேண்டியதில்லை."
+
+# Side answers
+
+[no_promise]
+en = "I cannot offer a discount, refund or free delivery. I can book another delivery, or send the parcel back. Which would you like?"
+hinglish = "Main discount, refund ya free delivery nahi de sakta. Main dobara delivery book kar sakta hoon, ya parcel wapas bhijwa sakta hoon. Aap kya chahenge?"
+hi = "मैं छूट, रिफ़ंड या मुफ़्त डिलीवरी नहीं दे सकता। मैं दोबारा डिलीवरी बुक कर सकता हूँ, या पार्सल वापस भिजवा सकता हूँ। आप क्या चाहेंगे?"
+ta = "தள்ளுபடி, பணம் திருப்பித் தருதல் அல்லது இலவச டெலிவரி என்னால் தர முடியாது. மீண்டும் டெலிவரி பதிவு செய்யலாம், அல்லது பார்சலைத் திருப்பி அனுப்பலாம். எது வேண்டும்?"
+
+[no_promise_short]
+en = "I cannot offer a discount, refund or free delivery."
+hinglish = "Main discount, refund ya free delivery nahi de sakta."
+hi = "मैं छूट, रिफ़ंड या मुफ़्त डिलीवरी नहीं दे सकता।"
+ta = "தள்ளுபடி, பணம் திருப்பித் தருதல் அல்லது இலவச டெலிவரி என்னால் தர முடியாது."
+
+[off_topic]
+en = "I can only help with this delivery."
+hinglish = "Main sirf is delivery mein madad kar sakta hoon."
+hi = "मैं सिर्फ़ इस डिलीवरी में मदद कर सकता हूँ।"
+ta = "இந்த டெலிவரி தொடர்பாக மட்டுமே என்னால் உதவ முடியும்."
+
+[unclear]
+en = "Sorry, I did not understand that."
+hinglish = "Sorry, main samajh nahi paya."
+hi = "माफ़ कीजिए, मैं समझ नहीं पाया।"
+ta = "மன்னிக்கவும், எனக்குப் புரியவில்லை."
+
+[about_order]
+en = "I am Dellivery's automated assistant. We deliver for {brand}. Order {awb}: {item}, ₹{amount}, {payment}."
+hinglish = "Main Dellivery ka automated assistant hoon. Hum {brand} ke liye delivery karte hain. Order {awb}: {item}, ₹{amount}, {payment}."
+hi = "मैं डेल्हीवरी का ऑटोमेटेड असिस्टेंट हूँ। हम {brand} के लिए डिलीवरी करते हैं। ऑर्डर {awb}: {item}, ₹{amount}, {payment}।"
+ta = "நான் Dellivery இன் தானியங்கி உதவியாளர். {brand} க்காக டெலிவரி செய்கிறோம். ஆர்டர் {awb}: {item}, ₹{amount}, {payment}."
+
+[pay_cod]
+en = "cash on delivery"
+hinglish = "cash on delivery"
+hi = "डिलीवरी पर नकद"
+ta = "டெலிவரியில் பணம்"
+
+[pay_online]
+en = "online payment"
+hinglish = "online payment"
+hi = "ऑनलाइन भुगतान"
+ta = "ஆன்லைன் கட்டணம்"
+
+[where]
+en = "Your parcel is with our courier hub. The last delivery attempt did not go through."
+hinglish = "Aapka parcel hamare courier hub par hai. Pichli delivery nahi ho payi thi."
+hi = "आपका पार्सल हमारे कूरियर हब पर है। पिछली डिलीवरी नहीं हो पाई थी।"
+ta = "உங்கள் பார்சல் எங்கள் கூரியர் மையத்தில் உள்ளது. கடந்த டெலிவரி முயற்சி நடக்கவில்லை."
+
+[charges]
+en = "The amount to pay is ₹{amount}."
+hinglish = "Aapko ₹{amount} hi dena hai."
+hi = "आपको ₹{amount} ही देना है।"
+ta = "நீங்கள் செலுத்த வேண்டிய தொகை ₹{amount}."
+
+[never_came]
+en = "I am sorry nobody came. I have told our team so they can check with the courier."
+hinglish = "Sorry ki koi nahi aaya. Maine team ko bata diya hai, woh courier se check karenge."
+hi = "माफ़ कीजिए कि कोई नहीं आया। मैंने टीम को बता दिया है, वे कूरियर से पूछेंगे।"
+ta = "யாரும் வராததற்கு மன்னிக்கவும். எங்கள் குழுவிடம் சொல்லியிருக்கிறேன், அவர்கள் கூரியரிடம் விசாரிப்பார்கள்."
+
+[note_added]
+en = "I will pass your note to the courier."
+hinglish = "Aapka note courier tak pahucha dunga."
+hi = "आपका नोट कूरियर तक पहुँचा दूँगा।"
+ta = "உங்கள் குறிப்பை கூரியரிடம் சொல்கிறேன்."
+
+[no_prepaid]
+en = "Online payment is not available for this order, so please pay in cash."
+hinglish = "Is order ke liye online payment available nahi hai, isliye cash dena hoga."
+hi = "इस ऑर्डर के लिए ऑनलाइन भुगतान उपलब्ध नहीं है, इसलिए नकद देना होगा।"
+ta = "இந்த ஆர்டருக்கு ஆன்லைன் கட்டணம் இல்லை, எனவே பணமாகச் செலுத்தவும்."
+
+[already_prepaid]
+en = "This order is already set to online payment."
+hinglish = "Yeh order pehle se online payment par hai."
+hi = "यह ऑर्डर पहले से ऑनलाइन भुगतान पर है।"
+ta = "இந்த ஆர்டர் ஏற்கனவே ஆன்லைன் கட்டணத்தில் உள்ளது."
+
+[welcome]
+en = "You are welcome 🙏"
+hinglish = "Aapka swagat hai 🙏"
+hi = "आपका स्वागत है 🙏"
+ta = "நன்றி 🙏"
+
+# Endings
+
+[handoff]
+en = "I am passing this to our team. A person will reply to you here."
+hinglish = "Main yeh hamari team ko de raha hoon. Koi vyakti yahin reply karega."
+hi = "मैं यह हमारी टीम को दे रहा हूँ। कोई व्यक्ति यहीं जवाब देगा।"
+ta = "இதை எங்கள் குழுவிடம் ஒப்படைக்கிறேன். ஒருவர் இங்கே பதிலளிப்பார்."
+
+[handoff_change]
+en = "Your delivery is booked for {day}, {slot}. To avoid booking the courier twice, a person from our team will change it and reply here."
+hinglish = "Aapki delivery {day}, {slot} ke liye book hai. Courier do baar book na ho, isliye hamari team ise badlegi aur yahin reply karegi."
+hi = "आपकी डिलीवरी {day}, {slot} के लिए बुक है। कूरियर दो बार बुक न हो, इसलिए हमारी टीम इसे बदलेगी और यहीं जवाब देगी।"
+ta = "உங்கள் டெலிவரி {day}, {slot} பதிவாகியுள்ளது. கூரியர் இருமுறை பதிவாகாமல் இருக்க, எங்கள் குழு இதை மாற்றி இங்கே பதிலளிக்கும்."
+
+[handoff_wrong_number]
+en = "Sorry about that. I will not ask you anything more. Our team will correct the contact details."
+hinglish = "Iske liye sorry. Main aur kuch nahi poochunga. Hamari team contact details theek kar degi."
+hi = "इसके लिए माफ़ कीजिए। मैं और कुछ नहीं पूछूँगा। हमारी टीम संपर्क जानकारी ठीक कर देगी।"
+ta = "மன்னிக்கவும். இனி எதுவும் கேட்க மாட்டேன். எங்கள் குழு தொடர்பு விவரங்களைச் சரிசெய்யும்."
+
+[close_politely]
+en = "I am sorry for the trouble. I will leave it here. If you need help with this order, reply any time and our team will assist you."
+hinglish = "Pareshani ke liye sorry. Main yahin rukta hoon. Is order mein madad chahiye ho to kabhi bhi reply karein, hamari team madad karegi."
+hi = "परेशानी के लिए माफ़ कीजिए। मैं यहीं रुकता हूँ। इस ऑर्डर में मदद चाहिए हो तो कभी भी जवाब दें, हमारी टीम मदद करेगी।"
+ta = "சிரமத்திற்கு மன்னிக்கவும். இத்துடன் நிறுத்திக்கொள்கிறேன். இந்த ஆர்டருக்கு உதவி தேவைப்பட்டால் எப்போது வேண்டுமானாலும் பதிலளிக்கவும், எங்கள் குழு உதவும்."
+
+[opted_out]
+en = "Done. You will not get any more messages from us."
+hinglish = "Ho gaya. Ab aapko hamari taraf se koi message nahi aayega."
+hi = "हो गया। अब आपको हमारी ओर से कोई संदेश नहीं आएगा।"
+ta = "முடிந்தது. இனி எங்களிடமிருந்து எந்தச் செய்தியும் வராது."
+
+[reminder]
+en = "Just one reminder about your {brand} order: it is still waiting for your reply."
+hinglish = "{brand} order ke liye bas ek reminder: aapke reply ka intezaar hai."
+hi = "{brand} ऑर्डर के लिए बस एक रिमाइंडर: आपके जवाब का इंतज़ार है।"
+ta = "உங்கள் {brand} ஆர்டர் பற்றி ஒரே ஒரு நினைவூட்டல்: உங்கள் பதிலுக்காகக் காத்திருக்கிறோம்."

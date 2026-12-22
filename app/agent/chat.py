@@ -1,0 +1,609 @@
+"""The conversation itself: what to ask next, what to confirm, what to write to the TMS.
+
+The agent builds up a small plan (address, payment, visit or return), reads it back, and
+only writes after the customer says yes. This file decides; it never talks to the network
+except through the `Desk` it is given, so tests and evals can run it on an in-memory TMS.
+"""
+
+from dataclasses import asdict, dataclass, field
+from datetime import date, datetime, timedelta
+from typing import Protocol
+
+from app.agent import replies
+from app.agent.address import city_for
+from app.agent.reading import Reading
+from app.agent.slots import IST, nearest, open_days, problem, suggest
+
+MAX_MISSES = 3  # unclear messages in a row before a person takes over
+
+
+@dataclass
+class Case:
+    """One failed delivery, as the TMS describes it."""
+
+    awb: str
+    brand: str
+    reason: str
+    remark: str = ""
+    name: str = ""
+    item: str = ""
+    amount: int = 0
+    language: str | None = None
+    address: dict = field(default_factory=dict)
+    prepaid: bool = False
+    failed_at: datetime | None = None
+    status: str = "NDR"
+    next_attempt: dict | None = None
+
+
+@dataclass
+class Brand:
+    tone: str = "friendly"
+    actions: tuple[str, ...] = ("reattempt", "address", "prepaid", "rto")
+    languages: tuple[str, ...] = replies.LANGUAGES
+
+
+@dataclass
+class Memory:
+    """What the agent remembers between messages. Stored as JSON."""
+
+    lang: str = "en"
+    status: str = "open"  # open | human | resolved | closed | opted_out
+    outcome: str | None = None  # reattempt | address | prepaid | rto
+    handoff_reason: str | None = None
+    asked: str = "opening"  # opening | slot | address | landmark | pincode | confirm | change
+    plan: dict = field(default_factory=dict)  # agreed parts: address, prepaid, visit, return
+    address: dict = field(default_factory=dict)  # address parts collected so far
+    day: str | None = None  # asked for, but not complete yet
+    slot: str | None = None
+    note: str = ""  # for the courier
+    booked: dict | None = None
+    misses: int = 0
+    saving: bool = False  # the TMS has not confirmed our last write yet
+
+    def dump(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
+class Written:
+    status: str  # done | rejected | pending
+    code: str | None = None
+    shipment: dict = field(default_factory=dict)
+
+
+class Desk(Protocol):
+    async def check_pincode(self, pincode: str) -> str: ...  # ok | invalid | not_served
+    async def write(self, action: str, body: dict) -> Written: ...
+
+
+class Chat:
+    def __init__(self, case: Case, brand: Brand, memory: Memory, desk: Desk, now: datetime):
+        self.case = case
+        self.brand = brand
+        self.m = memory
+        self.desk = desk
+        self.now = now.astimezone(IST)
+        self.said: list[str] = []
+
+    # Entry points. Each returns the one message to send, or None to stay silent.
+
+    def open(self) -> str:
+        known = self.case.language in self.brand.languages
+        self.m.lang = self.case.language if known else self._default_language()
+        self.say("greet", brand=self.case.brand)
+        if self.case.next_attempt and self.case.status == "REATTEMPT_SCHEDULED":
+            self.m.booked = dict(self.case.next_attempt)
+            self.m.status, self.m.outcome = "resolved", "reattempt"
+            self._say_visit("open_booked", self.m.booked)
+        elif self.case.status == "RTO_CONFIRMED":
+            self.m.status, self.m.outcome = "resolved", "rto"
+            self.say("open_returned")
+        else:
+            self._ask_opening()
+        if not self.case.language and len(self.brand.languages) > 1:
+            self.say("language_line")
+        self.say("stop_line")
+        return self._message()
+
+    def remind(self) -> str:
+        self.say("reminder")
+        self._ask_again()
+        return self._message()
+
+    async def hear(self, r: Reading) -> str | None:
+        if self.m.status == "opted_out":
+            return None
+        if r.lang in self.brand.languages:
+            self.m.lang = r.lang
+        if r.opt_out:
+            await self._opt_out()
+        elif self.m.status == "human":
+            return None
+        else:
+            await self._respond(r)
+        return self._message()
+
+    async def carry_on(self) -> str | None:
+        """Called once a slow write has finally landed."""
+        self.m.saving = False
+        await self._carry_out()
+        return self._message()
+
+    # Deciding
+
+    async def _respond(self, r: Reading) -> None:
+        m = self.m
+        if "wrong_number" in r.wants:
+            return self.hand_off("wrong_number", "handoff_wrong_number")
+        if "received" in r.wants:
+            return self.hand_off("says_received")
+        if "human" in r.wants:
+            return self.hand_off("asked_for_person")
+        if r.abuse and not r.usable and not r.yes:
+            m.status, m.plan = "closed", {}
+            return self.say("close_politely")
+        if m.saving:
+            return self.say("saving")
+        if m.status == "resolved":
+            return await self._after_done(r)
+        m.status = "open"  # a closed chat reopens when the customer comes back
+
+        if "never_came" in r.wants:
+            self.say("never_came")
+        if r.note and r.note not in m.note:
+            m.note = f"{m.note}; {r.note}".strip("; ")
+
+        # "Ok, but give me 10% off" is not a yes.
+        if r.concession:
+            if not (r.day or r.slot or r.address or r.wants & {"prepaid", "refuse", "not_ordered"}):
+                if m.asked == "confirm":
+                    self.say("no_promise_short")
+                    return self._ask_again()
+                m.asked = "opening"
+                return self.say("no_promise")
+            self.say("no_promise_short")
+
+        changed = self._update_plan(r)
+        if m.asked == "confirm" and not changed:
+            agrees = r.yes or (self._repeats_plan(r) and not r.question)
+            if agrees and not r.no and not r.concession:
+                return await self._carry_out()
+            if r.no:
+                return self._declined()
+        elif changed or self._answers_our_question(r):
+            m.misses = 0
+            return await self._next_step()
+        self._side_answer(r)
+
+    def _update_plan(self, r: Reading) -> bool:
+        """Fold the message into the plan. True if the customer told us something new."""
+        m = self.m
+        before = (dict(m.plan), dict(m.address), m.day, m.slot)
+        wants_it = r.day or r.slot or r.any_time or "deliver" in r.wants
+
+        if r.wants & {"refuse", "not_ordered"} and not (r.day or r.slot):
+            reason = "not_ordered" if "not_ordered" in r.wants else "refused"
+            if "return" in m.plan and "deliver" not in r.wants:  # they insist
+                r.no = False
+                return False
+            m.plan, m.day, m.slot = {"return": reason}, None, None
+            return True
+        if "return" in m.plan and (wants_it or r.address or "prepaid" in r.wants):
+            m.plan = {}
+
+        if r.address:
+            m.plan.pop("address", None)
+            m.address.update(r.address)
+        if "prepaid" in r.wants and not self.case.prepaid and "prepaid" in self.brand.actions:
+            m.plan["prepaid"] = True
+        if "cash" in r.wants:
+            m.plan.pop("prepaid", None)
+        if r.day or r.slot or r.any_time or r.avoid_days or r.avoid_slots:
+            self._update_visit(r)
+        return before != (m.plan, m.address, m.day, m.slot)
+
+    def _repeats_plan(self, r: Reading) -> bool:
+        """Saying the same thing again ("kal shaam bhej do") is a yes."""
+        plan = self.m.plan
+        if "return" in plan:
+            return bool(r.wants & {"refuse", "not_ordered"})
+        if "prepaid" in plan and "prepaid" in r.wants:
+            return True
+        return "visit" in plan and bool(r.day or r.slot or "deliver" in r.wants)
+
+    def _update_visit(self, r: Reading) -> None:
+        m = self.m
+        old = m.plan.pop("visit", None) or {"date": m.day, "slot": m.slot}
+        day = r.day or (date.fromisoformat(old["date"]) if old["date"] else None)
+        slot = r.slot or old["slot"]
+        day = None if day in r.avoid_days else day
+        slot = None if slot in r.avoid_slots else slot
+        if r.any_time or (r.avoid_days and not day) or (slot and not day):
+            best_day, best_slot = suggest(self.now, self.case.failed_at, slot, r.avoid_days)
+            day, slot = day or best_day, slot or best_slot
+        if day and slot:
+            m.plan["visit"] = {"date": day.isoformat(), "slot": slot}
+            day = slot = None
+        m.day, m.slot = day and day.isoformat(), slot
+
+    def _answers_our_question(self, r: Reading) -> bool:
+        """A bare yes, no or "please deliver" only means something next to what we asked."""
+        m = self.m
+        if "prepaid" in r.wants:
+            return True
+        if m.asked == "slot" and r.yes:  # "Morning, afternoon or evening?" "Yes"
+            self._offer_default()
+            return True
+        if m.asked == "landmark" and (r.no or r.yes):
+            m.address["landmark"] = ""
+            return True
+        if "wrong_address" in r.wants:
+            m.asked = "address"
+            return False
+        if m.asked in ("address", "pincode", "landmark"):
+            return False
+        if "cash" in r.wants or "deliver" in r.wants:
+            self._offer_default()
+            return True
+        if m.asked != "opening":
+            return False
+        if r.yes and not r.no:
+            if self.case.reason == "COD_NOT_READY" and "prepaid" in self.brand.actions:
+                m.plan["prepaid"] = True
+            else:
+                self._offer_default()
+            return True
+        if r.no and self.case.reason == "CUSTOMER_REFUSED":
+            m.plan = {"return": "refused"}
+            return True
+        return False
+
+    def _offer_default(self) -> None:
+        m = self.m
+        if "visit" in m.plan:
+            return
+        day = date.fromisoformat(m.day) if m.day else None
+        best_day, best_slot = suggest(self.now, self.case.failed_at, m.slot)
+        m.plan["visit"] = {"date": (day or best_day).isoformat(), "slot": m.slot or best_slot}
+        m.plan["offered"] = True  # our idea, not theirs, so word it as an offer
+        m.day = m.slot = None
+
+    async def _next_step(self) -> None:
+        """Ask for whatever is still missing, or read the plan back."""
+        m = self.m
+        if "return" in m.plan:
+            if "rto" not in self.brand.actions:
+                return self.hand_off("return_not_allowed")
+            return self._ask_confirm()
+        if m.address and "address" not in m.plan and not await self._complete_address():
+            return
+        if visit := m.plan.get("visit"):
+            self._make_bookable(visit)
+        elif m.day:
+            day = date.fromisoformat(m.day)
+            slots_open = [
+                s for s in ("evening", "afternoon", "morning") if not problem(day, s, self.now)
+            ]
+            if not slots_open:  # a Sunday, or too far ahead: offer a real day instead
+                _, slot = suggest(self.now, self.case.failed_at)
+                m.plan["visit"] = {"date": m.day, "slot": slot}
+                m.day = None
+                self._make_bookable(m.plan["visit"])
+            elif not m.plan:
+                m.asked = "slot"
+                return self.say("ask_slot", day=self._day(m.day))
+        if "prepaid" not in m.plan and not m.plan:
+            return self._ask_visit()
+        self._ask_confirm()
+
+    def _make_bookable(self, visit: dict) -> None:
+        """Swap a day we cannot serve for the closest one we can, and say why."""
+        day = date.fromisoformat(visit["date"])
+        why = problem(day, visit["slot"], self.now)
+        if why:
+            last = max(open_days(visit["slot"], self.now))
+            self.say(f"no_{why}", last=self._day(last))
+            visit["date"] = nearest(day, visit["slot"], self.now).isoformat()
+            self.m.plan["offered"] = True
+
+    async def _complete_address(self) -> bool:
+        """Check the pincode first: it is wrong most often, and the TMS will reject it."""
+        m, file = self.m, self.case.address
+        given = m.address
+        if pincode := given.get("pincode"):
+            state = "invalid" if len(pincode) != 6 else await self.desk.check_pincode(pincode)
+            if state in ("invalid", "not_served"):
+                del given["pincode"]
+                m.asked = "pincode"
+                key = "bad_pincode" if state == "invalid" else "pincode_not_served"
+                self.say(key, pincode=pincode)
+                return False
+        house_missing = "house" in self.case.remark.lower()
+        if "line1" not in given and (house_missing or not file.get("line1")):
+            m.asked = "address"
+            self.say("ask_house")
+            return False
+        if "pincode" not in given and "line1" in given:
+            m.asked = "pincode"
+            self.say("ask_pincode")
+            return False
+        if "landmark" not in given and not file.get("landmark"):
+            m.asked = "landmark"
+            self.say("ask_landmark")
+            return False
+        pincode = given.get("pincode") or file.get("pincode", "")
+        m.plan["address"] = {
+            "line1": given.get("line1") or file["line1"],
+            "landmark": given.get("landmark") or file.get("landmark") or "",
+            "city": city_for(pincode, file.get("city", "")),
+            "pincode": pincode,
+        }
+        return True
+
+    def _side_answer(self, r: Reading) -> None:
+        """Nothing we can act on. Answer briefly, then steer back to the delivery."""
+        m = self.m
+        if "about_order" in r.wants:
+            payment = "pay_online" if self.case.prepaid else "pay_cod"
+            self.say("about_order", awb=self.case.awb, payment=self._text(payment))
+        elif "charges" in r.wants:
+            self.say("charges")
+        elif "where" in r.wants:
+            self.say("where")
+        elif "prepaid" in r.wants:
+            self.say("already_prepaid" if self.case.prepaid else "no_prepaid")
+        elif not (
+            r.wants & {"greeting", "thanks", "never_came", "wrong_address"}
+            or r.note
+            or r.yes
+            or r.no
+        ):
+            m.misses += 1
+            if m.misses >= MAX_MISSES:
+                return self.hand_off("not_understood")
+            self.say("off_topic" if "off_topic" in r.wants else "unclear")
+        if m.asked == "opening" and (r.no or r.wants & {"off_topic", "about_order", "where"}):
+            return self._ask_opening_again()
+        self._ask_again()
+
+    def _declined(self) -> None:
+        """They said no to our summary."""
+        m = self.m
+        if "return" in m.plan:
+            m.plan = {}
+            self._offer_default()
+            return self._ask_confirm()
+        if "address" in m.plan:
+            m.plan.pop("address")
+            m.address = {}
+            m.asked = "address"
+            self.say("ask_change")
+            return self.say("ask_address")
+        m.plan.pop("visit", None)
+        m.plan.pop("prepaid", None)
+        m.plan.pop("offered", None)
+        self.say("ask_change")
+        self._ask_visit()
+
+    async def _after_done(self, r: Reading) -> None:
+        """The delivery is booked or going back, and the customer writes again."""
+        m = self.m
+        if m.outcome == "rto":
+            if (r.wants & {"deliver", "prepaid"} or r.day or r.slot) and "refuse" not in r.wants:
+                return self.hand_off("wants_it_after_return")
+            return self.say("welcome" if "thanks" in r.wants else "still_returned")
+
+        same_day = not r.day or r.day.isoformat() == m.booked["date"]
+        same_slot = not r.slot or r.slot == m.booked["slot"]
+        if not (same_day and same_slot) or r.avoid_days or r.avoid_slots:
+            # A second re-attempt would put the parcel on the courier's run twice.
+            m.status, m.handoff_reason = "human", "change_after_booking"
+            return self._say_visit("handoff_change", m.booked)
+        if m.asked == "confirm" and m.plan:
+            changed = self._update_plan(r)
+            if r.yes and not changed:
+                return await self._carry_out()
+            if r.no and not changed:
+                m.plan = {}
+        elif r.address or r.wants & {"refuse", "not_ordered", "prepaid"}:
+            r.day = r.slot = None
+            if self._update_plan(r):
+                return await self._next_step()
+        if "about_order" in r.wants:
+            return self._side_answer(r)
+        if "thanks" in r.wants:
+            return self.say("welcome")
+        self._say_visit("still_booked", m.booked)
+
+    # Acting
+
+    async def _carry_out(self) -> None:
+        """Write every confirmed part, one by one. Safe to run again after a slow write."""
+        m, plan = self.m, self.m.plan
+        if "return" in plan:
+            reason = {"not_ordered": "Customer did not order", "refused": "Customer refused"}
+            if await self._write("rto", {"reason": reason[plan["return"]]}):
+                m.status, m.outcome, m.plan = "resolved", "rto", {}
+                self.say("return_done")
+            return
+
+        if "address" in plan:
+            if not await self._write("address", plan["address"]):
+                return
+            self.case.address = plan.pop("address")
+            m.address = {}
+            m.outcome = m.outcome or "address"
+            self.say("address_saved")
+
+        if "prepaid" in plan:
+            if not await self._write("prepaid", {"mode": "prepaid"}):
+                return
+            plan.pop("prepaid")
+            self.case.prepaid = True
+            m.outcome = "prepaid" if m.outcome != "reattempt" else m.outcome
+            self.say("prepaid_done", link=self.last.shipment.get("payment_link", ""))
+
+        if "visit" in plan:
+            visit = plan["visit"]
+            note = m.note or "Slot confirmed by customer on chat"
+            if not await self._write("reattempt", {**visit, "note": note}):
+                return
+            m.plan = {}
+            m.booked = self.last.shipment.get("next_attempt") or visit
+            m.status, m.outcome = "resolved", "reattempt"
+            self._say_visit("booked", m.booked)
+            if not self.case.prepaid:
+                self.say("keep_cash")
+            if m.note:
+                self.say("note_added")
+        elif m.booked:
+            m.plan = {}
+        else:
+            m.plan = {}
+            if m.day:
+                m.asked = "slot"
+                return self.say("ask_slot", day=self._day(m.day))
+            self._ask_visit()
+
+    async def _write(self, action: str, body: dict) -> bool:
+        self.last = result = await self.desk.write(action, body)
+        if result.status == "done":
+            return True
+        m = self.m
+        if result.status == "pending":
+            m.saving = True
+            self.say("saving")
+        elif result.code == "OPTED_OUT":
+            m.status, m.plan, self.said = "opted_out", {}, []
+        elif result.code in ("BAD_PINCODE", "NOT_SERVICEABLE"):
+            pincode = body["pincode"]
+            m.plan.pop("address")
+            m.address = {k: v for k, v in body.items() if k in ("line1", "landmark")}
+            m.asked = "pincode"
+            key = "bad_pincode" if result.code == "BAD_PINCODE" else "pincode_not_served"
+            self.say(key, pincode=pincode)
+        elif result.code == "BAD_DATE":  # midnight passed between the offer and the yes
+            m.plan["visit"]["date"] = nearest(
+                self.now.date() + timedelta(days=1), body["slot"], self.now
+            ).isoformat()
+            m.plan["offered"] = True
+            self._ask_confirm()
+        else:
+            self.hand_off(f"tms_said_{(result.code or 'no').lower()}")
+        return False
+
+    async def _opt_out(self) -> None:
+        self.m.status, self.m.plan = "opted_out", {}
+        await self.desk.write("opt_out", {})
+        self.say("opted_out")
+
+    def hand_off(self, reason: str, key: str = "handoff") -> None:
+        self.m.status, self.m.handoff_reason = "human", reason
+        self.say(key)
+
+    # Talking
+
+    def say(self, key: str, **values) -> None:
+        case = self.case
+        values = {
+            "brand": case.brand,
+            "item": case.item or "parcel",
+            "amount": case.amount,
+            "name": case.name.split()[0] if case.name else "",
+            **values,
+        }
+        self.said.append(replies.render(key, self.m.lang, **values))
+
+    def _message(self) -> str | None:
+        text = " ".join(s for s in self.said if s).replace("  ", " ")
+        self.said = []
+        return (replies.without_emoji(text) if self.brand.tone == "formal" else text) or None
+
+    def _text(self, key: str) -> str:
+        return replies.render(key, self.m.lang)
+
+    def _day(self, day: date | str) -> str:
+        day = date.fromisoformat(day) if isinstance(day, str) else day
+        return replies.day_name(day, self.now.date(), self.m.lang)
+
+    def _say_visit(self, key: str, visit: dict) -> None:
+        slot = replies.SLOT_NAMES[self.m.lang][visit["slot"]]
+        self.say(key, day=self._day(visit["date"]), slot=slot)
+
+    def _ask_opening(self) -> None:
+        case, m = self.case, self.m
+        remark = case.remark.lower()
+        m.asked = "opening"
+        if case.reason == "ADDRESS_ISSUE":
+            m.asked = "address"
+            gaps = {"pincode": "gap_pincode", "house": "gap_house", "landmark": "gap_landmark"}
+            gap = next((key for word, key in gaps.items() if word in remark), None)
+            self.say("open_address", gap=self._text(gap) if gap else "")
+        elif case.reason == "COD_NOT_READY" and "prepaid" in self.brand.actions:
+            self.say("open_cod")
+        elif case.reason == "CUSTOMER_REFUSED":
+            self.say("open_not_ordered" if "not order" in remark else "open_refused")
+        elif case.reason == "FUTURE_DELIVERY_REQUESTED":
+            self.say("open_future")
+        else:
+            self.say("open_not_reachable")
+
+    def _ask_opening_again(self) -> None:
+        if self.case.reason in ("CUSTOMER_REFUSED", "CUSTOMER_NOT_REACHABLE"):
+            self.say("ask_keep_or_return")
+        else:
+            self._ask_opening()
+
+    def _ask_again(self) -> None:
+        """Repeat whatever we are waiting for."""
+        m = self.m
+        if m.asked == "confirm" and m.plan:
+            self._ask_confirm()
+        elif m.asked in ("address", "landmark", "pincode"):
+            self.say(f"ask_{m.asked}")
+        elif m.asked == "slot" and m.day:
+            self.say("ask_slot", day=self._day(m.day))
+        elif m.asked == "opening":
+            self._ask_opening_again()
+        else:
+            self._ask_visit()
+
+    def _ask_visit(self) -> None:
+        self.m.asked = "visit"
+        days = replies.day_list(open_days("evening", self.now), self.m.lang)
+        self.say("ask_visit", days=days)
+
+    def _ask_confirm(self) -> None:
+        m, plan = self.m, self.m.plan
+        m.asked = "confirm"
+        offered = plan.get("offered")
+        parts = [p for p in ("address", "visit", "prepaid") if p in plan]
+        if "return" in plan:
+            unordered = plan["return"] == "not_ordered"
+            self.say("confirm_return_not_ordered" if unordered else "confirm_return")
+        elif parts == ["visit"]:
+            self._say_visit("offer_visit" if offered else "confirm_visit", plan["visit"])
+        elif parts == ["address"]:
+            self.say("confirm_address", address=_one_line(plan["address"]))
+        elif parts == ["prepaid"]:
+            self.say("confirm_prepaid")
+        else:
+            earlier, self.said = self.said, []
+            for part in parts:
+                if part == "visit":
+                    self._say_visit("line_visit", plan["visit"])
+                elif part == "address":
+                    self.say("line_address", address=_one_line(plan["address"]))
+                else:
+                    self.say("line_prepaid")
+            lines, self.said = "\n".join(self.said), earlier
+            self.say("confirm_many", lines=lines)
+
+    def _default_language(self) -> str:
+        return "en" if "en" in self.brand.languages else self.brand.languages[0]
+
+
+def _one_line(address: dict) -> str:
+    parts = [address["line1"], address["landmark"], address["city"], address["pincode"]]
+    return ", ".join(p for p in parts if p)
