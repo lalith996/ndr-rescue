@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import psycopg
 
-from app import db
+from app import db, metrics
 from app.config import settings
 
 DESK_KEY = "desk-key"
@@ -260,3 +260,53 @@ async def test_the_feed_keeps_polling_after_an_error(world, monkeypatch):
     await asyncio.sleep(0.05)
     assert len(calls) > 1 and not poll.done()
     poll.cancel()
+
+
+async def test_outreach_at_night_waits_for_the_morning_and_survives_a_restart(world, monkeypatch):
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    for _ in range(4):
+        world.tms.add()
+    await world.feed.sync()  # the first import, so all of these are backlog
+    world.now = world.now.replace(hour=22)
+    assert await world.feed.contact_backlog(3) == 3 and not world.feed.in_chat_hours()
+    assert await world.feed.contact_backlog(3) == 1  # the same three are not picked again
+    await asyncio.sleep(0.02)
+    assert await db.rows("select 1 from conversations") == []
+
+    await world.crash()
+    monkeypatch.setattr(settings(), "tms_api_key", DESK_KEY)
+    await world.service.tenant("demo-key", "demo")
+    await world.feed.start()
+    assert len(world.feed.waiting) == 4
+    world.now += timedelta(hours=11, minutes=5)
+    await world.feed.contact_waiting()
+    await asyncio.sleep(0.05)  # the feed's own round may still be busy with one of them
+    assert len(await db.rows("select 1 from conversations")) == 4
+
+
+async def test_a_parcel_that_fails_again_is_one_rescue(world):
+    tenant = await world.service.tenant(DESK_KEY, "desk")
+    awb = world.tms.add()
+    for attempt in ("first", "second"):
+        world.tms.ndrs[awb]["ndr_id"] = f"NDR-{attempt}"
+        world.tms.shipments[awb].update(status="NDR", next_attempt=None)
+        cid = (await world.service.open(tenant, awb, "live"))["id"]
+        await world.service.hear(cid, "tomorrow evening")
+        await world.service.hear(cid, "yes")
+        world.now += timedelta(minutes=5)
+    numbers = await metrics.summary("")
+    assert (numbers["contacted"], numbers["rescued"]) == (2, 1)
+    assert sum(row["rescued"] for row in numbers["by_brand"]) == 1
+
+
+async def test_the_console_shows_what_the_tms_has_not_confirmed(world, monkeypatch):
+    monkeypatch.setattr(settings(), "ops_password", "secret")
+    await world.http.post("/api/login", json={"user": "ops", "password": "secret"})
+    cid = await live_chat(world, reason="ADDRESS_ISSUE")
+    said = "Flat 302, Rose Villa, near SBI ATM, 400021, deliver tomorrow evening"
+    await world.service.hear(cid, said)
+    world.tms.faults = ["500"] * 5000
+    await world.service.hear(cid, "yes")
+    shown = (await world.http.get(f"/api/console/conversations/{cid}")).json()["unconfirmed"]
+    assert [w["action"] for w in shown] == ["address", "reattempt"]
+    assert "Villa" not in str(shown)

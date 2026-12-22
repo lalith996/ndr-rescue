@@ -7,6 +7,7 @@ import { ChatPanel } from "../parts/ChatPanel";
 type List = { items: ListItem[]; counts: Partial<Record<Status, number>>; backlog: number };
 type Filters = { status: string; reason: string; outcome: string; lang: string; source: string; q: string };
 
+const MOST_PAGES = 10;
 const NONE: Filters = { status: "", reason: "", outcome: "", lang: "", source: "", q: "" };
 
 export function Inbox({ id }: { id?: string }) {
@@ -34,13 +35,21 @@ export function Inbox({ id }: { id?: string }) {
   const filtered = Object.entries(filters).some(([key, value]) => key !== "status" && value);
 
   async function contact() {
+    setNotice("One moment");
     try {
-      const { started } = await api<{ started: number }>("/console/outreach", "POST", { count: 10 });
-      setNotice(started ? `Messaging ${started} customers. Chats appear here as they start.` : "Nobody is left to message.");
+      const { queued, now } = await api<{ queued: number; now: boolean }>("/console/outreach", "POST", { count: 10 });
+      setNotice(
+        !queued
+          ? "Nobody is left to message."
+          : now
+            ? `Messaging ${queued} customers. The TMS is slow to read, so give it a minute or two.`
+            : `We only write between 9 am and 9 pm. These ${queued} customers get their message at 9 am.`,
+      );
+      await reload();
     } catch (e) {
       setNotice((e as Error).message);
     }
-    setTimeout(() => setNotice(""), 6000);
+    setTimeout(() => setNotice(""), 12000);
   }
 
   return (
@@ -118,11 +127,14 @@ export function Inbox({ id }: { id?: string }) {
             )}
           </div>
         )}
-        {data && data.items.length >= pages * 50 && (
-          <button className="link pad" onClick={() => setPages(pages + 1)}>
-            Show more
-          </button>
-        )}
+        {data && data.items.length >= pages * 50 &&
+          (pages < MOST_PAGES ? (
+            <button className="link pad" onClick={() => setPages(pages + 1)}>
+              Show more
+            </button>
+          ) : (
+            <p className="quiet pad">These are the latest {pages * 50}. Search or filter to find older ones.</p>
+          ))}
         {data && data.backlog > 0 && (
           <footer className="outreach">
             <p role="status">{notice || `${data.backlog.toLocaleString("en-IN")} failed deliveries not contacted yet`}</p>

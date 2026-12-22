@@ -109,7 +109,7 @@ async def conversations(search: Search) -> dict:
     )
     backlog = await db.row(
         """select count(*)::int as n from ndrs n join tenants t on t.id = n.tenant_id
-           where t.kind = 'desk' and n.tms_status = 'NDR'
+           where t.kind = 'desk' and n.tms_status = 'NDR' and not n.desk_asked
              and not exists (select 1 from conversations where ndr = n.id)"""
     )
     return {
@@ -136,6 +136,11 @@ async def conversation(cid: str) -> dict:
     c["note"], c["asked"] = memory.get("note"), memory.get("asked")
     c["messages"] = await db.rows(
         "select id, sender, text, at from messages where conversation_id = %s order by id", cid
+    )
+    c["unconfirmed"] = await db.rows(
+        """select action, body->>'date' as date, body->>'slot' as slot from writes
+           where conversation_id = %s and status = 'pending' and not withdrawn order by id""",
+        cid,
     )
     c["events"] = await db.rows(
         "select id, kind, detail, at from events where conversation_id = %s order by id", cid
@@ -225,7 +230,8 @@ class Outreach(BaseModel):
 
 @router.post("/outreach")
 async def outreach(body: Outreach, request: Request) -> dict:
-    return {"started": await request.app.state.feed.contact_backlog(body.count)}
+    feed = request.app.state.feed
+    return {"queued": await feed.contact_backlog(body.count), "now": feed.in_chat_hours()}
 
 
 @router.get("/metrics")

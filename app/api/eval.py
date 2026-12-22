@@ -39,7 +39,7 @@ async def start(body: Start, request: Request) -> dict:
         status = {"UNAUTHORIZED": 401, "NOT_FOUND": 404}.get(e.code, 502)
         raise HTTPException(status, f"TMS said {e.code}") from None
     except TmsUnavailable:
-        raise HTTPException(503, "TMS is not answering") from None
+        raise HTTPException(503, "TMS is not answering", {"Retry-After": "60"}) from None
     if not conversation:
         raise HTTPException(404, "No failed delivery for this AWB")
     if conversation["status"] == "opted_out":

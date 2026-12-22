@@ -1,14 +1,6 @@
 import type { ReactNode } from "react";
 import type { LogEvent, Shipment } from "../api";
-import { OUTCOMES, REASONS, day, handoff, when } from "../labels";
-
-const ACTIONS: Record<string, string> = {
-  reattempt: "Re-attempt",
-  address: "New address",
-  prepaid: "Switch to prepaid",
-  rto: "Return to seller",
-  opt_out: "Opt-out",
-};
+import { ACTIONS, OUTCOMES, REASONS, day, handoff, when } from "../labels";
 
 const TMS_EVENTS: Record<string, string> = {
   DELIVERY_FAILED: "Delivery failed",
@@ -60,8 +52,8 @@ function describe({ kind, detail: d }: LogEvent): Row {
         ? { tone: "good", title: "Pincode checked: we deliver there" }
         : { tone: "warn", title: d.result === "invalid" ? "Pincode checked: it does not exist" : "Pincode checked: not served" };
     case "tms_write": {
-      const tone = d.status === "done" ? "good" : d.status === "pending" ? "warn" : "bad";
-      const state = { done: "saved in the TMS", pending: "not confirmed yet, will retry", rejected: "refused by the TMS", mismatch: "TMS shows something else", cancelled: "replaced or no longer needed" }[d.status as string];
+      const tone = d.status === "done" ? "good" : ["rejected", "mismatch"].includes(d.status) ? "bad" : "warn";
+      const state = { done: "saved in the TMS", pending: "not confirmed yet, will retry", rejected: "refused by the TMS", mismatch: "TMS shows something else", cancelled: "not sent after all", skipped: "not sent after all" }[d.status as string];
       return {
         tone,
         title: `${ACTIONS[d.action] ?? d.action}${d.what ? ` (${day(d.what.split(" ")[0])}, ${d.what.split(" ")[1]})` : ""} ${state}`,

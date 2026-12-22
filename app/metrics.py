@@ -8,19 +8,24 @@ RUPEES_PER_DOLLAR = 95
 GEMINI_IN, GEMINI_OUT = 0.30, 2.50  # dollars per million tokens, paid tier
 RTO_RUPEES = 175  # middle of the 150 to 200 in the brief
 
-RESCUED = "('reattempt', 'address', 'prepaid')"
-
-SUMMARY = f"""
+# A parcel that fails again after we rescued it gets a second chat. It was not rescued the first
+# time after all, so only its latest chat counts.
+PICKED = """
 with picked as (
     select c.*, n.reason, n.brand, n.failed_at,
-           exists (select 1 from messages where conversation_id = c.id and sender = 'agent') as contacted
+           exists (select 1 from messages where conversation_id = c.id and sender = 'agent') as contacted,
+           c.outcome in ('reattempt', 'address', 'prepaid') and c.id = first_value(c.id)
+               over (partition by n.tenant_id, n.awb order by c.created_at desc) as rescued
     from conversations c join ndrs n on n.id = c.ndr
     where not c.superseded and (%(source)s = '' or c.source = %(source)s)
 )
+"""
+
+SUMMARY = f"""{PICKED}
 select count(*) filter (where contacted)::int as contacted,
        count(replied_at)::int as replied,
        count(*) filter (where outcome is not null)::int as resolved,
-       count(*) filter (where outcome in {RESCUED})::int as rescued,
+       count(*) filter (where rescued)::int as rescued,
        count(*) filter (where outcome = 'reattempt')::int as reattempts,
        count(*) filter (where outcome = 'rto')::int as returned,
        count(*) filter (where status = 'human')::int as with_desk,
@@ -32,14 +37,12 @@ select count(*) filter (where contacted)::int as contacted,
 from picked
 """
 
-BY = """
+BY = """{picked}
 select {column} as name, count(*)::int as chats,
-       count(*) filter (where c.outcome in {rescued})::int as rescued,
-       count(*) filter (where c.outcome = 'rto')::int as returned,
-       count(*) filter (where c.status = 'human')::int as desk
-from conversations c join ndrs n on n.id = c.ndr
-where not c.superseded and (%(source)s = '' or c.source = %(source)s)
-group by 1 order by 2 desc
+       count(*) filter (where rescued)::int as rescued,
+       count(*) filter (where outcome = 'rto')::int as returned,
+       count(*) filter (where status = 'human')::int as desk
+from picked group by 1 order by 2 desc
 """
 
 USAGE = """
@@ -97,9 +100,9 @@ async def summary(source: str) -> dict:
     rescued = totals["rescued"]
     return {
         **totals,
-        "by_reason": await db.named(BY.format(column="n.reason", rescued=RESCUED), picked),
-        "by_brand": await db.named(BY.format(column="n.brand", rescued=RESCUED), picked),
-        "by_language": await db.named(BY.format(column="c.lang", rescued=RESCUED), picked),
+        "by_reason": await db.named(BY.format(picked=PICKED, column="reason"), picked),
+        "by_brand": await db.named(BY.format(picked=PICKED, column="brand"), picked),
+        "by_language": await db.named(BY.format(picked=PICKED, column="lang"), picked),
         "handoffs": await db.named(HANDOFFS, picked),
         "never_came": (await one(NEVER_CAME))["n"],
         "tms": await one(TMS_HEALTH),

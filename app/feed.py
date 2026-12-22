@@ -35,8 +35,9 @@ class Feed:
         for n in await db.rows("select ndr_id from ndrs where tenant_id = %s", self.desk):
             self.known.add(n["ndr_id"])
         fresh = await db.rows(
-            """select awb from ndrs n where tenant_id = %s and failed_at > %s and not backlog
-                   and not exists (select 1 from conversations where ndr = n.id)""",
+            """select awb from ndrs n
+               where tenant_id = %s and (desk_asked or (failed_at > %s and not backlog))
+                 and not exists (select 1 from conversations where ndr = n.id)""",
             self.desk, self.service.clock() - FRESH,
         )  # fmt: skip
         self.waiting = {n["awb"] for n in fresh}
@@ -120,8 +121,11 @@ class Feed:
     def _is_fresh(self, ndr: dict) -> bool:
         return datetime.fromisoformat(ndr["attempted_at"]) > self.service.clock() - FRESH
 
+    def in_chat_hours(self) -> bool:
+        return self.service.clock().astimezone(IST).hour in CHAT_HOURS
+
     async def contact_waiting(self) -> None:
-        if self.service.clock().astimezone(IST).hour not in CHAT_HOURS:
+        if not self.in_chat_hours():
             return
         failed = set()
         try:
@@ -140,11 +144,15 @@ class Feed:
             self.waiting |= failed
 
     async def contact_backlog(self, count: int) -> int:
-        """Start chats for the most recent failures nobody has contacted yet."""
+        """Start chats for the most recent failures nobody has contacted yet. Outside chat hours
+        they wait for the morning, also if we restart before that."""
         rows = await db.rows(
-            """select awb from ndrs n where tenant_id = %s and tms_status = 'NDR' and not exists
-                   (select 1 from conversations where ndr = n.id)
-               order by failed_at desc limit %s""",
+            """update ndrs set desk_asked = true where id in
+                   (select id from ndrs n where tenant_id = %s and tms_status = 'NDR'
+                        and not desk_asked and not exists
+                            (select 1 from conversations where ndr = n.id)
+                    order by failed_at desc limit %s)
+               returning awb""",
             self.desk, count,
         )  # fmt: skip
         self.waiting.update(r["awb"] for r in rows)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, useData, useStream, type Conversation, type Shipment } from "../api";
-import { LANGS, REASONS, SOURCES, day, rupees, visit, when } from "../labels";
+import { ACTIONS, LANGS, REASONS, SOURCES, day, rupees, visit, when } from "../labels";
 import { State } from "../pages/Inbox";
 import { Bubbles } from "./Bubbles";
 import { Timeline, TmsTimeline } from "./Timeline";
@@ -104,6 +104,20 @@ export function ChatPanel({ id, changed, onBack }: { id: string; changed: number
 
       <aside className={`shipment ${side ? "is-open" : ""}`} aria-label="Shipment">
         <Facts c={c} />
+        {c.unconfirmed.length > 0 && (
+          <section className="unconfirmed" role="status">
+            <h2>Waiting for the TMS</h2>
+            <ul>
+              {c.unconfirmed.map((w) => (
+                <li key={w.action}>
+                  {ACTIONS[w.action]}
+                  {w.date && w.slot && `, ${visit({ date: w.date, slot: w.slot })}`}
+                </li>
+              ))}
+            </ul>
+            <p>We keep trying, each time with the same key. A new decision from you replaces the old one.</p>
+          </section>
+        )}
         {c.status !== "opted_out" && c.tms_status !== "RTO_CONFIRMED" && <Actions c={c} busy={busy} act={act} />}
         <section>
           <h2>What happened</h2>

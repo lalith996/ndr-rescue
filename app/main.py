@@ -77,6 +77,7 @@ async def stay_awake() -> None:
 
 
 app = FastAPI(title="NDR Rescue", lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
+app.add_middleware(guard.SmallBodies)
 app.include_router(eval.router)
 app.include_router(chat.router)
 app.include_router(console.login)

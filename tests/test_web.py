@@ -122,3 +122,18 @@ def test_the_limiter_forgets_old_callers(monkeypatch):
     clock[0] = 100
     guard.limit_calls("one more", 5)
     assert len(guard._recent) < 10
+
+
+async def test_a_huge_upload_is_refused(world):
+    huge = {"awb": "A" * 100_000, "tms_api_key": "judge-key"}
+    for path in ("/api/eval/conversations", settings().webhook_path(), "/api/login"):
+        assert (await world.http.post(path, json=huge)).status_code == 413
+
+
+async def test_a_busy_tms_tells_the_caller_when_to_come_back(world):
+    awb = world.tms.add()
+    world.tms.read_faults = ["500"] * 20
+    r = await world.http.post(
+        "/api/eval/conversations", json={"awb": awb, "tms_api_key": "judge-key"}
+    )
+    assert (r.status_code, r.headers["retry-after"]) == (503, "60")

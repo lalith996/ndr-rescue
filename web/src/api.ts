@@ -123,6 +123,7 @@ export type Conversation = Omit<ListItem, "city" | "last_text" | "last_sender"> 
   tms_status: string;
   next_attempt: Visit | null;
   note: string;
+  unconfirmed: { action: string; date: string | null; slot: string | null }[];
   messages: Message[];
   events: LogEvent[];
 };

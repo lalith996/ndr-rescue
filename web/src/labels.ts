@@ -25,6 +25,14 @@ export const OUTCOMES: Record<string, string> = {
   rto: "Going back to seller",
 };
 
+export const ACTIONS: Record<string, string> = {
+  reattempt: "Re-attempt",
+  address: "New address",
+  prepaid: "Switch to prepaid",
+  rto: "Return to seller",
+  opt_out: "Opt-out",
+};
+
 export const SOURCES: Record<string, string> = {
   live: "Live feed",
   eval: "Test hook",
@@ -45,6 +53,7 @@ export const HANDOFFS: Record<string, string> = {
   tms_down: "TMS did not confirm the change",
   taken_over: "Taken over by the desk",
   wants_it_after_return: "Wants it after a return was booked",
+  wrong_or_damaged_item: "Says the item was wrong or damaged",
   rto_not_allowed: "Wants to return it, brand leaves that to the desk",
   prepaid_not_allowed: "Wants to pay online, brand leaves that to the desk",
   address_not_allowed: "Has a new address, brand leaves that to the desk",

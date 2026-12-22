@@ -9,7 +9,31 @@ from typing import Annotated
 from fastapi import HTTPException, Request
 from pydantic import AfterValidator, BeforeValidator, StringConstraints
 
+LARGEST_BODY = 64 * 1024  # bytes. The longest message we accept is 4,000 characters.
+
 _recent: dict[str, deque] = defaultdict(deque)
+
+
+class SmallBodies:
+    """Refuses large uploads before they fill the memory of a small server."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        size = 0
+
+        async def counted():
+            nonlocal size
+            message = await receive()
+            size += len(message.get("body", b""))
+            if size > LARGEST_BODY:
+                raise HTTPException(413, "This is too large")
+            return message
+
+        await self.app(scope, counted, send)
 
 
 def limit_calls(key: str, per_minute: int) -> None:
