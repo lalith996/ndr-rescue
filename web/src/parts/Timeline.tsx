@@ -44,7 +44,8 @@ type Row = { tone?: "good" | "warn" | "bad"; title: ReactNode; more?: ReactNode 
 function describe({ kind, detail: d }: LogEvent): Row {
   switch (kind) {
     case "ndr_received":
-      return { title: `Failed delivery received: ${REASONS[d.reason] ?? d.reason}`, more: d.remark && `Courier wrote “${d.remark}”` };
+      // The sandbox puts the same remark on every delivery made for the demo, whatever the reason
+      return { title: `Failed delivery received: ${REASONS[d.reason] ?? d.reason}`, more: d.remark && d.source !== "demo" && `Courier wrote “${d.remark}”` };
     case "not_contacted":
       return { tone: "warn", title: "Not contacted", more: "This customer opted out earlier" };
     case "understood": {

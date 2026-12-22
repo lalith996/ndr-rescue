@@ -124,7 +124,7 @@ function Facts({ c }: { c: Conversation }) {
         <dt>Failed because</dt>
         <dd>
           {REASONS[c.reason]}
-          {c.remark && <small>“{c.remark}”</small>}
+          {c.remark && c.source !== "demo" && <small>“{c.remark}”</small>}
         </dd>
         <dt>Next attempt</dt>
         <dd>{c.next_attempt ? visit(c.next_attempt) : "Not booked"}</dd>
