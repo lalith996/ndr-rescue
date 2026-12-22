@@ -148,3 +148,12 @@ async def test_going_in_circles_ends_with_a_person(talk, reason, turns):
     ship, fake, _ = await talk(reason, *turns)
     assert fake.memory.status in ("human", "resolved")
     assert ship["timeline"].__len__() <= 1
+
+
+async def test_a_new_city_does_not_keep_the_old_street(talk):
+    _, fake, said = await talk("ADDRESS_ISSUE", "Flat 9, near SBI ATM, 411021")
+    assert fake.memory.asked == "address" and "house or flat number" in said[-1][1]
+    ship, _, _ = await talk(
+        "ADDRESS_ISSUE", "Plot 9, Sector 21, landmark: water tank, 411021", "yes"
+    )
+    assert ship["address"]["line1"] == "Plot 9, Sector 21"

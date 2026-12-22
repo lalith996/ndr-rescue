@@ -8,59 +8,64 @@ import re
 from datetime import datetime
 
 from app.agent.address import read_address
+from app.agent.consent import read_answer
 from app.agent.reading import Reading
+from app.agent.refusal import did_not_order, read_refusal, someone_ordered
 from app.agent.stop import wants_silence
 from app.agent.text import WORDS, clauses, clean, language, tokens
 from app.agent.when import read_when
 
 LONGEST = 1000  # characters we read. Nobody confirms a delivery in an essay.
 THUMBS = re.compile(r"([👍✅👌🙏👎❌])[\U0001F3FB-\U0001F3FF]?")
-POLITE_NA = re.compile(r"(?<=\S) (?:na|naa|ना) (?=\| |$)")  # "bhej do na" is a polite yes, not a no
+POLITE_NA = re.compile(
+    r"(?<=\S)(?<! ya)(?<! या) (?:na|naa|ना) (?=\| |$)"
+)  # "bhej do na" is a polite yes, not a no
 # "300 mein de do", "only 300", "100 kam": a price of their own.
 BARGAIN = re.compile(
-    r"(?<= )(?:only|sirf|bas|just|सिर्फ|मात्र) \d{2,5}(?= )"
+    r"(?<= )(?:only|sirf|bas|just|सिर्फ|मात्र) \d{3,5}(?= )"
+    r"|(?<= )\d{2,5} (?:rs |rupees |rupaye |rupay |rupee |रुपये |रुपए |ரூபாய் |ரூபா )"
+    r"(?:only|mein de|me de|में दे)(?= )|(?<= )\d{3,5} (?:only|mein de|me de|में दे)(?= )"
     r"|(?<= )\d{2,5} (?:rs |rupees |rupaye |rupay |rupee |रुपये |रुपए |ரூபாய் |ரூபா )?"
-    r"(?:only|kam|less|off|mein de|me de|mein do|me do|कम|में दे|குறை[^ |]*|கம்மி[^ |]*)(?= )"
+    r"(?:kam|less|off|कम|குறை[^ |]*|கம்மி[^ |]*)(?= )"
 )
-# Tamil puts the "don't" and the "if" into the ending: பண்ணாதீங்க, கொடுத்தா.
-TAMIL_DONT = re.compile(
-    r"(?<= )(?:[^ |]+(?:ாதீ|ாதே|ாத)[^ |]*|[a-z]+(?:adhee|aadhee|adhi|aadhe|atheeng)[a-z]*)(?= )"
+PERCENT = re.compile(r"(?<!\d)(?!100)\d{1,3} ?(?:%|percent)")  # "100% sure" is not a discount
+FIRST_NAME = " [name] "
+NOT_THE_CUSTOMER = re.compile(
+    r" (?:im|am|i am|this is|its|there is|theres) (?:not|no) \[name\] (?!at )| no \[name\] (?:here|lives|at this)"
+    r"| \[name\] (?:nahi|nhi|nahin|नहीं) (?:hu|hoon|hun|bol[^ ]*|हूँ|हूं|हु|बोल[^ ]*) "
+    r"| \[name\] (?:ka|का) (?:number )?(?:nahi|nhi|नहीं) | (?:naan|நான்) \[name\] (?:illa|illai|இல்ல|இல்லை|இல்லைங்க) "
+    r"| (?:number|नंबर) (?:[^ |]+ )?(?:ka|का) (?:nahi|nhi|नहीं) "
 )
-TAMIL_IF = re.compile(r"(?<= )[^ |]+(?:ந்தா|த்தா|ட்டா|ச்சா|னால்)(?= )")
 
 # Anything outside these lists counts as a word we did not understand.
 MEANINGFUL = [
     getattr(WORDS, name)
     for name in (
-        "yes no filler no_problem deliver refuse dont_want not_return keep_it not_ordered "
-        "order_word never_did never_came received wrong_number wrong_address right_address "
-        "unavailable prepaid cash human call_me courier_note about_order where charges "
-        "concession not_concession abuse opt_out off_topic greeting thanks small_talk courtesy"
+        "yes no filler no_problem deliver send_back dont_come dont_want other_things not_return "
+        "keep_it not_ordered changed_mind order_word never_did never_came not_refused received "
+        "wrong_number wrong_address right_address unavailable prepaid cash pay_word pay_later human "
+        "call_me courier_note rider_number about_order bad_item where charges concession "
+        "not_concession abuse opt_out off_topic later greeting thanks small_talk courtesy"
     ).split()
 ]
 # Chunks of text about these things are never part of an address.
 OTHER_TALK = [
     getattr(WORDS, name)
     for name in (
-        "yes deliver refuse dont_want not_ordered never_came prepaid cash human call_me "
+        "yes deliver send_back dont_come dont_want not_ordered never_came prepaid cash human call_me "
         "courier_note about_order where charges concession abuse opt_out off_topic greeting thanks"
     ).split()
-]
-# What may stand next to a yes without making us ask again. See _leftovers.
-UNDERSTOOD = [
-    getattr(WORDS, name)
-    for name in "refuse dont_want not_ordered deliver prepaid cash thanks greeting yes courtesy".split()
 ]
 
 
 def read(
-    text: str, asked: str, now: datetime, agreed_slot: str | None = None
+    text: str, asked: str, now: datetime, agreed_slot: str | None = None, name: str = ""
 ) -> tuple[Reading, str]:
     """Return what the message means, and a copy without the address and phone numbers."""
     text = clean(text)[:LONGEST]
     lang = language(text)
     silence, rest = wants_silence(text, asked)
-    if silence and not _asks_for_something(rest, now):
+    if silence == "yes" and not _asks_for_something(rest, now):
         return Reading(lang=lang, opt_out=True), ""
 
     def is_other_talk(chunk: str) -> bool:
@@ -72,20 +77,23 @@ def read(
     raw = re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked)
     t = tokens(THUMBS.sub(r" \1 ", raw))
     t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", t))
-    when = read_when(t, raw, now, agreed_slot)
+    when = read_when(t, raw, now, agreed_slot, asked)
 
-    r = Reading(lang=lang, address=address, maybe_stop=silence)
+    r = Reading(lang=lang, address=address, maybe_stop=bool(silence))
     r.day, r.slot, r.any_time = when.day, when.slot, when.any_time
-    r.avoid_days, r.avoid_slots = when.avoid_days, when.avoid_slots
+    r.avoid_days, r.avoid_slots, r.clock = when.avoid_days, when.avoid_slots, when.clock
     r.abuse = bool(WORDS.abuse.search(t))
     r.concession = _wants_money(t, raw)
-    r.question = "?" in raw or bool(WORDS.question_word.search(t))
-    r.note = _courier_note(masked, when.clock)
+    r.question = "?" in raw or bool(WORDS.question_word.search(WORDS.courier_note.sub(" ", t)))
+    r.note = _courier_note(masked)
 
     # A refund demand ("mera paisa wapas karo") is not a request to return the parcel.
-    body = WORDS.concession.sub(" ", WORDS.no_problem.sub(" ", WORDS.filler.sub(" ", t)))
-    _read_wants(r, t, body, now)
-    _read_yes_or_no(r, raw, t, body, when)
+    body = WORDS.concession.sub("refund", WORDS.no_problem.sub(" ", WORDS.filler.sub(" ", t)))
+    _read_wants(r, t, body, now, asked)
+    if name and NOT_THE_CUSTOMER.search(t.replace(f" {name.lower().split()[0]} ", FIRST_NAME)):
+        r.wants.add("wrong_number")
+    read_answer(r, t, body, when, asked, _questions(raw))
+    r.clear = r.clear and not silence  # "Yes yes whatever, just stop"
     r.sure = _is_sure(r, t, when, asked)
     return r, masked
 
@@ -93,45 +101,49 @@ def read(
 def _asks_for_something(rest: str, now: datetime) -> bool:
     """ "Stop messaging me and just deliver tomorrow": that needs a question, not an opt-out."""
     when = read_when(rest, "", now)
-    return bool(when.day or when.slot or WORDS.call_me.search(rest))
+    return bool(
+        when.day or when.slot or WORDS.call_me.search(rest) or re.search(r" i want (?!you)", rest)
+    )
 
 
 def _wants_money(t: str, raw: str) -> bool:
-    t = WORDS.not_concession.sub(" ", t)
-    return bool(WORDS.concession.search(t) or BARGAIN.search(t) or re.search(r"\d ?%", raw))
+    asks = "|".join(  # "I don't want a refund, I want my product"
+        c
+        for c in t.split("|")
+        if not (WORDS.dont_want.search(f" {c} ") and WORDS.deliver.search(t.replace(c, " ")))
+    )
+    asks = WORDS.not_concession.sub(" ", asks)
+    return bool(WORDS.concession.search(asks) or BARGAIN.search(asks) or PERCENT.search(raw))
 
 
-def _read_wants(r: Reading, t: str, body: str, now: datetime) -> None:
-    refuses, keeps = _refuses(WORDS.not_return.sub(" ", body), now)
-    if _did_not_order(body):
+def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> None:
+    refuses, keeps = read_refusal(WORDS.not_return.sub(" ", body), now)
+    if did_not_order(body):
         r.wants.add("not_ordered")
     elif refuses:
         r.wants.add("refuse")
-    wishes = WORDS.dont_want.sub(" ", WORDS.refuse.sub(" ", WORDS.keep_it.sub(" ", body)))
-    if keeps or WORDS.deliver.search(wishes):
+    wishes = body
+    for words in (WORDS.keep_it, WORDS.send_back, WORDS.dont_come, WORDS.dont_want):
+        wishes = words.sub(" ", wishes)
+    if keeps or WORDS.deliver.search(wishes) or (asked == "confirm_return" and someone_ordered(t)):
         r.wants.add("deliver")
     _read_payment(r, body)
 
-    for name in ("wrong_number", "never_came", "right_address", "human", "about_order", "where"):
+    for name in (
+        "wrong_number never_came not_refused right_address human about_order where charges later "
+        "bad_item rider_number changed_mind greeting thanks"
+    ).split():
         if getattr(WORDS, name).search(t):
             r.wants.add(name)
-    for name in ("charges", "greeting", "thanks"):
-        if getattr(WORDS, name).search(t):
-            r.wants.add(name)
+    if r.question and "charges" in r.wants and not (r.day or r.slot):
+        r.wants.discard("deliver")  # "Is there a charge for the redelivery?"
     if WORDS.wrong_address.search(t) and not r.address and "right_address" not in r.wants:
         r.wants.add("wrong_address")
-    # "Aapka message mil gaya": they received our message, not the parcel.
-    if any(
-        WORDS.received.search(c)
-        and not (
-            WORDS.message_word.search(c) or re.search(r" (?:missed )?(?:call|phone|link|otp) ", c)
-        )
-        for c in clauses(t)
-    ) and not (r.day or r.slot):
+    if not (r.day or r.slot) and _has_the_parcel(t):
         r.wants.add("received")
     # "Call me" on its own asks for a person. "Come at 6 and call me" is a note for the courier.
     if WORDS.call_me.search(WORDS.courier_note.sub(" ", t)) and not r.note:
-        if r.day or r.slot or r.address or "deliver" in r.wants:
+        if r.day or r.slot or r.address or "deliver" in r.wants or asked in ("landmark", "confirm"):
             r.note = "Customer asked for a call"
         else:
             r.wants.add("human")
@@ -143,157 +155,66 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime) -> None:
         r.day = None
 
 
-def _read_yes_or_no(r: Reading, raw: str, t: str, body: str, when) -> None:
-    # "There will be no extra charge, right?" is a question, not a no.
-    answers = [
-        c for c, asked_us in _with_question_marks(raw, body)
-        if not asked_us and not WORDS.question_word.search(f" {c.strip()} ")
-    ]  # fmt: skip
-    for clause in answers:
-        clause = f" {clause.strip()} "
-        r.no = r.no or bool(WORDS.no.search(clause))
-        without_yes = WORDS.yes.sub(" ", clause)
-        if WORDS.yes.search(WORDS.no.sub(" ", clause)) and not _negates(without_yes):
-            r.yes = True
-    # "The address is wrong. It is ..." corrects us, it does not answer our question with a no.
-    if r.address or r.avoid_days or r.avoid_slots:
-        r.no = False
-
-    left = _leftovers(t, when)
-    r.doubt = bool(
-        r.question
-        or r.concession
-        or r.avoid_days
-        or r.avoid_slots
-        or _negates(left)
-        or WORDS.condition.search(left)
-        or TAMIL_IF.search(left)
-        or re.search(r"\d\d", left)
-    )
-    unknown = len(left.replace("|", " ").split())
-    firm = r.yes and WORDS.firm_yes.search(t)
-    r.clear = not r.doubt and unknown <= (5 if firm else 0)
-
-
-def _negates(t: str) -> bool:
-    return bool(WORDS.negation.search(t) or TAMIL_DONT.search(t))
-
-
-def _blank(t: str, when) -> str:
-    """The message without its times."""
-    rest = list(t)
-    for start, end in when.spans:
-        rest[start:end] = " " * (end - start)
-    return re.sub(r" +", " ", "".join(rest))
-
-
-def _leftovers(t: str, when) -> str:
-    """The part of a message that a plain yes would not have."""
-    kept = [
-        c
-        for c in clauses(WORDS.no_problem.sub(" ", _blank(t, when)))
-        # "Yes. Please call me before coming."
-        if (not WORDS.courier_note.search(c) or re.search(r"\d{3}", c)) and not _did_not_order(c)
-    ]
-    left = f" {'|'.join(kept)} "
-    for words in UNDERSTOOD:
-        left = words.sub(" ", left)
-    return left
-
-
-def _did_not_order(t: str) -> bool:
-    if WORDS.not_ordered.search(t):
-        return True
+def _has_the_parcel(t: str) -> bool:
+    # "Aapka message mil gaya": they received our message, not the parcel.
+    something_else = re.compile(r" (?:missed )?(?:call|phone|link|otp) ")
     return any(
-        WORDS.order_word.search(c) and WORDS.never_did.search(c) and not WORDS.not_arrived.search(c)
+        WORDS.received.search(c) and not (WORDS.message_word.search(c) or something_else.search(c))
         for c in clauses(t)
     )
 
 
-def _refuses(t: str, now: datetime) -> tuple[bool, bool]:
-    """Does the customer refuse the parcel, or ask us not to cancel it?"""
-    keeps = bool(WORDS.keep_it.search(t))
-    refuses = False
-    t = "|".join(c for c in clauses(WORDS.keep_it.sub(" ", t)) if not WORDS.why.search(c))
-    for m in WORDS.refuse.finditer(t):
-        before = t[: m.start()].rsplit("|", 1)[-1].split()[-2:]
-        after = t[m.end() :].split("|", 1)[0].split()[:3]
-        negated = re.search(r" (?:dont|not|never|no) ", f" {' '.join(before)} ") or (
-            WORDS.dont_do.search(f" {' '.join(after)} ")
-        )
-        keeps, refuses = keeps or bool(negated), refuses or not negated
-    for clause in clauses(t):
-        if not WORDS.dont_want.search(clause):
-            continue
-        # "Kal nahi chahiye, parso bhejo" rules out a day, not the parcel.
-        when = read_when(clause, "", now)
-        about_something_else = (
-            when.avoid_days
-            or when.avoid_slots
-            or WORDS.prepaid.search(clause)
-            or WORDS.cash.search(clause)
-            or WORDS.concession.search(clause)
-        )
-        refuses = refuses or not about_something_else
-    return refuses, keeps
-
-
-def _with_question_marks(raw: str, body: str) -> list[tuple[str, bool]]:
-    """Pair each clause of `body` with whether it ended in a question mark."""
+def _questions(raw: str) -> list[bool]:
+    """For each clause of the message, whether it ended in a question mark."""
     ends = re.findall(r"[,.!?।;:\n()\-–—…/]+", re.sub(r"(?<=\d)[:.\-](?=\w)", "", raw))
-    parts = body.split("|")
-    marks = [("?" in e) for e in ends] + [False] * len(parts)
-    return list(zip(parts, marks, strict=False))
+    return [("?" in e) for e in ends] + [False] * (raw.count(" ") + 2)
 
 
 def _read_payment(r: Reading, t: str) -> None:
-    t = WORDS.ordered_online.sub(" ", t)
-    for m in WORDS.prepaid.finditer(t):
-        clause_end = t.find("|", m.end())
-        after = t[m.end() : clause_end if clause_end >= 0 else None].split()[:3]
-        before = t[: m.start()].rsplit("|", 1)[-1].split()[-3:]
-        negated = WORDS.not_after.search(f" {' '.join(after)} ") or re.search(
-            r" (?:not|dont|cant|no|without|didnt) ", f" {' '.join(before)} "
-        )
-        r.wants.add("cash" if negated else "prepaid")
-    if WORDS.cash.search(t) and "prepaid" not in r.wants:
-        r.wants.add("cash")
+    for clause in clauses(WORDS.ordered_online.sub(" ", t)):
+        if WORDS.cash.search(clause) or (
+            WORDS.pay_later.search(clause) and WORDS.pay_word.search(clause)
+        ):
+            r.wants.add("cash")  # "cash pay karunga", "delivery ke time pay karunga"
+            continue
+        for m in WORDS.prepaid.finditer(clause):
+            after = clause[m.end() :].split()[:3]
+            before = clause[: m.start()].split()[-3:]
+            negated = WORDS.not_after.search(f" {' '.join(after)} ") or re.search(
+                r" (?:not|dont|cant|no|without|didnt) ", f" {' '.join(before)} "
+            )
+            r.wants.add("cash" if negated else "prepaid")
     if "prepaid" in r.wants:
         r.wants.discard("cash")
 
 
-def _courier_note(masked: str, clock: str | None) -> str | None:
-    """Things the courier should know: "call before coming", "after 6 pm"."""
-    notes = [f"Customer asked for {clock}"] if clock else []
-    for clause in re.split(r"[,.!?।;\n]+", masked):
-        if WORDS.courier_note.search(tokens(clause)) and "[" not in clause:
-            notes.append(clause.strip())
+def _courier_note(masked: str) -> str | None:
+    """Things the courier should know, in the customer's words: "call before coming"."""
+    notes = [
+        clause.strip()
+        for clause in re.split(r"[,.!?।;\n]+", masked)
+        if WORDS.courier_note.search(tokens(clause)) and "[" not in clause
+    ]
     return "; ".join(notes)[:160] or None
 
 
 def _is_sure(r: Reading, t: str, when, asked: str) -> bool:
     if r.yes and r.no:
         return False
-    if asked == "confirm" and r.yes and not r.clear and not r.doubt:
-        return False  # a yes with words we do not know
     if {"deliver", "refuse"} <= r.wants or (
         r.wants & {"refuse", "not_ordered"} and (r.day or r.slot)
     ):
         return False
     understood = (
-        r.usable
-        or r.yes
-        or r.no
-        or r.abuse
-        or r.concession
-        or r.wants
-        or r.avoid_days
-        or r.avoid_slots
-    )
+        r.usable or r.yes or r.no or r.abuse or r.concession or r.wants or when.avoid_days
+        or when.avoid_slots
+    )  # fmt: skip
     if not understood:
         return False
-    left = _blank(t, when)
+    left = when.blank(t)
     for words in MEANINGFUL:
         left = words.sub(" ", left)
     unknown = [w for w in left.replace("|", " ").split() if not w.isdigit()]
+    if asked.startswith("confirm") and r.yes and unknown:
+        return False
     return len(unknown) <= (1 if len(t.split()) <= 4 else 3)

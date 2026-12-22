@@ -49,6 +49,12 @@ WORDS = SimpleNamespace(
 )
 
 
+# Tamil puts the "don't" into the ending: பண்ணாதீங்க, "pannadheenga".
+TAMIL_DONT = re.compile(
+    r"(?<= )(?:[^ |]+(?:ாதீ|ாதே|ாத)[^ |]*|[a-z]+(?:adhee|aadhee|adhi|aadhe|adhe|atheeng|adheng)[a-z]*)(?= )"
+)
+
+
 def clauses(t: str) -> list[str]:
     return [f" {c.strip()} " for c in t.split("|") if c.strip()]
 

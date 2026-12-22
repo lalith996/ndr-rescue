@@ -9,10 +9,12 @@ class Reading:
     lang: str | None = None
     yes: bool = False
     no: bool = False
+    only_no: bool = False  # a no and nothing else
     question: bool = False
     # Wants, in the customer's words: any of
     # deliver, refuse, not_ordered, prepaid, cash, human, wrong_number, received, never_came,
-    # wrong_address, right_address, about_order, where, charges, off_topic, greeting, thanks
+    # wrong_address, right_address, old_address, about_order, where, charges, rider_number,
+    # bad_item, not_refused, changed_mind, later, off_topic, greeting, thanks
     wants: set[str] = field(default_factory=set)
     day: date | None = None
     slot: str | None = None
@@ -21,13 +23,14 @@ class Reading:
     avoid_slots: set[str] = field(default_factory=set)
     # Address parts the customer gave: line1, landmark, pincode (may be malformed)
     address: dict[str, str] = field(default_factory=dict)
+    clock: str | None = None  # "after 7 pm", in their words
     note: str | None = None  # for the courier: "call before coming"
     opt_out: bool = False
     maybe_stop: bool = False  # mentions stopping, but also wants something from us
     abuse: bool = False
     concession: bool = False  # asked for a refund, discount or freebie
-    # Only a clear message may confirm a write. Doubt is a question, a condition, a "not" or a
-    # price next to the answer. Without either there are just words we do not know.
+    # Only a clear message may confirm a write: every word in it is either part of the answer or
+    # harmless. Doubt is a question, a condition, a "not" or a price next to the answer.
     clear: bool = False
     doubt: bool = False
     sure: bool = True  # False: ask Gemini for a second opinion

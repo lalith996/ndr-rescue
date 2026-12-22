@@ -8,9 +8,10 @@ except through the `Desk` it is given, so tests and evals can run it on an in-me
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Protocol
+from zlib import crc32
 
 from app.agent import replies
-from app.agent.address import HOUSE_ONLY, city_for, merge_line
+from app.agent.address import city_for, is_piece, merge_line
 from app.agent.reading import Reading
 from app.agent.slots import IST, nearest, open_days, problem, suggest
 
@@ -53,16 +54,21 @@ class Memory:
     status: str = "open"  # open | human | resolved | closed | opted_out
     outcome: str | None = None  # reattempt | address | prepaid | rto
     handoff_reason: str | None = None
-    asked: str = "opening"  # opening | slot | address | landmark | pincode | confirm | change
+    # The last question: opening | keep | visit | slot | address | landmark | pincode |
+    # confirm | confirm_return
+    asked: str = "opening"
     plan: dict = field(default_factory=dict)  # agreed parts: address, prepaid, visit, return
     address: dict = field(default_factory=dict)  # address parts collected so far
     day: str | None = None  # asked for, but not complete yet
     slot: str | None = None
+    declined: dict = field(default_factory=dict)  # a visit they chose and then said no to
     ruled_out: list[str] = field(default_factory=list)  # days the customer cannot do
+    clock: str | None = None  # "after 7 pm"
     note: str = ""  # for the courier
     booked: dict | None = None
     turns: int = 0
     stuck: int = 0
+    seen: list[int] = field(default_factory=list)  # points of the chat we have been at
     saving: bool = False  # the customer said yes and the TMS has not confirmed everything yet
 
     @property
@@ -179,12 +185,14 @@ class Chat:
     async def _respond(self, r: Reading) -> None:
         m = self.m
         m.turns += 1
-        before = self._progress()
         await self._decide(r)
         if m.status not in ("open", "resolved") or m.saving:
             return
-        if self._progress() != before:
+        # Coming back to a point we have been at before ("yes", "no", "yes") is no progress.
+        point = crc32(repr(self._progress()).encode())
+        if self._understood(r) and point not in m.seen:
             m.stuck = 0
+            m.seen.append(point)
         elif not self.m.is_settled or not self._understood(r):
             m.stuck += 1 if self._understood(r) else 2
         if m.stuck >= STUCK or (m.turns > MAX_TURNS and not self.m.is_settled):
@@ -218,6 +226,8 @@ class Chat:
             return self.hand_off("change_while_saving") if changes_mind else self.say("saving")
         if "received" in r.wants:
             return self.hand_off("says_received")
+        if "bad_item" in r.wants and not r.concession:
+            return self.hand_off("wrong_or_damaged_item")
         if switched_off := self._not_allowed(r):
             return self.hand_off(f"{switched_off}_not_allowed")
         if r.abuse and not r.usable and not r.yes:
@@ -231,11 +241,15 @@ class Chat:
             # A second re-attempt would put the parcel on the courier's run twice.
             m.status, m.handoff_reason = "human", "change_after_booking"
             return self._say_visit("handoff_change", m.booked)
-        if m.booked and r.note:
+        if m.booked and (r.note or (r.clock and r.clock != m.clock)):
             return self.hand_off("note_after_booking")
 
+        self._settle_meaning(r)
         if "never_came" in r.wants:
             self.say("never_came")
+        if "rider_number" in r.wants:
+            self.say("rider_number")
+            r.note = r.note or "Please call the customer before coming"
         if r.note and r.note not in m.note:
             m.note = f"{m.note}; {r.note}".strip("; ")
 
@@ -253,7 +267,7 @@ class Chat:
             m.plan.pop("address", None)
             m.address, m.asked = {}, "address"
             return self.say("ask_address")
-        if m.asked == "confirm" and m.plan and not changed:
+        if m.asked in ("confirm", "confirm_return") and m.plan and not changed:
             if self._agrees(r):
                 return await self._carry_out()
             if r.no and not r.yes:
@@ -261,6 +275,16 @@ class Chat:
         elif changed or self._answers_our_question(r):
             return await self._next_step()
         self._side_answer(r)
+
+    def _settle_meaning(self, r: Reading) -> None:
+        """Some words mean opposite things, depending on what we asked."""
+        refused = self.case.reason == "CUSTOMER_REFUSED" and self.m.asked == "opening"
+        if "changed_mind" in r.wants and not (r.usable or r.yes):
+            r.wants.add("deliver" if refused or "return" in self.m.plan else "refuse")
+        if refused and r.wants & {"not_refused", "never_came"}:
+            r.no = False  # "No, nobody came" denies the refusal. It does not refuse the parcel.
+            if not r.wants & {"refuse", "not_ordered"}:
+                r.wants.add("deliver")
 
     def _agrees(self, r: Reading) -> bool:
         """The only way to a TMS write. Anything short of a plain yes is asked again."""
@@ -301,7 +325,7 @@ class Chat:
         wants_it = r.day or r.slot or r.any_time or "deliver" in r.wants
 
         if r.wants & {"refuse", "not_ordered"} and not (r.day or r.slot):
-            if "return" in m.plan and "deliver" not in r.wants:  # they insist
+            if "return" in m.plan:  # they insist, or say two things at once and we ask again
                 r.no = False
                 return False
             reason = "not_ordered" if "not_ordered" in r.wants else "refused"
@@ -309,6 +333,11 @@ class Chat:
             return True
         if "return" in m.plan and (wants_it or r.address or "prepaid" in r.wants):
             m.plan = {}
+            if not (r.day or r.slot):
+                self._offer_default()
+        if "old_address" in r.wants:
+            m.plan.pop("address", None)
+            m.address = {}
 
         if r.address:
             m.plan.pop("address", None)
@@ -327,16 +356,24 @@ class Chat:
         if line := new.get("line1"):
             new = {**new, "line1": merge_line(address.get("line1", ""), line)}
         address.update(new)
+        if address.get("pincode") == "":  # "the pincode is wrong", without the right one
+            del address["pincode"]
+            address.setdefault("line1", self.case.address.get("line1", ""))
 
     def _update_visit(self, r: Reading) -> None:
         m = self.m
         if m.booked:
             return
+        if r.clock or (r.slot and r.slot != (m.plan.get("visit") or m.declined).get("slot")):
+            m.clock = r.clock  # "Make it evening instead" also drops the "at 10 am"
         m.ruled_out = sorted(
             {*m.ruled_out, *(d.isoformat() for d in r.avoid_days)} - {r.day and r.day.isoformat()}
         )
         m.plan.pop("offered", None)
         old = m.plan.pop("visit", None) or {"date": m.day, "slot": m.slot}
+        if not (old["date"] or old["slot"]) and m.declined:
+            old = m.declined  # "Friday evening", "no", "morning": they still mean Friday
+        m.declined = {}
         day = r.day or (date.fromisoformat(old["date"]) if old["date"] else None)
         slot = r.slot or old["slot"]
         day = None if day in r.avoid_days else day
@@ -362,6 +399,8 @@ class Chat:
             if self.case.prepaid:
                 self.say("already_prepaid")
             return True
+        if r.wants & {"charges", "rider_number", "later"} and not r.yes:
+            return False
         if m.asked == "slot" and r.yes:  # "Morning, afternoon or evening?" "Yes"
             self._offer_default()
             return True
@@ -377,18 +416,22 @@ class Chat:
         if "cash" in r.wants or "deliver" in r.wants:
             self._offer_default()
             return not m.booked
-        if m.asked != "opening":
+        if m.asked not in ("opening", "keep", "visit") or m.booked or r.yes == r.no:
             return False
-        if r.yes and not r.no:
-            if self.case.reason == "COD_NOT_READY" and "prepaid" in self.brand.actions:
-                m.plan["prepaid"] = True
-            else:
-                self._offer_default()
-            return True
-        if r.no and self.case.reason == "CUSTOMER_REFUSED":
+        asked_about_paying = (
+            m.asked == "opening"
+            and self.case.reason == "COD_NOT_READY"
+            and "prepaid" in self.brand.actions
+        )
+        if r.yes and asked_about_paying:
+            m.plan["prepaid"] = True
+        elif r.yes or (asked_about_paying and r.only_no):
+            self._offer_default()
+        elif m.asked == "keep" or (m.asked, self.case.reason) == ("opening", "CUSTOMER_REFUSED"):
             m.plan = {"return": "refused"}
-            return True
-        return False
+        else:
+            return False
+        return True
 
     def _offer_default(self) -> None:
         m = self.m
@@ -416,9 +459,10 @@ class Chat:
             slots_open = [
                 s for s in ("evening", "afternoon", "morning") if not problem(day, s, self.now)
             ]
-            if not slots_open:  # a Sunday, or too far ahead: offer a real day instead
-                _, slot = self._suggest(None)
+            if len(slots_open) < 2:  # nothing to choose from: a Sunday, too far ahead, or tonight
+                slot = slots_open[0] if slots_open else self._suggest(None)[1]
                 m.plan["visit"] = {"date": m.day, "slot": slot}
+                m.plan["offered"] = True
                 m.day = None
                 self._make_bookable(m.plan["visit"])
             elif not m.plan:
@@ -455,7 +499,9 @@ class Chat:
             m.asked = "address"
             self.say("ask_house")
             return False
-        if "pincode" not in given and "line1" in given:
+        # "Flat number is 203" from someone who just was not home needs no new pincode.
+        small_change = is_piece(given.get("line1", "")) and self.case.reason != "ADDRESS_ISSUE"
+        if "pincode" not in given and "line1" in given and not small_change:
             m.asked = "pincode"
             self.say("ask_pincode")
             return False
@@ -465,8 +511,14 @@ class Chat:
             return False
         pincode = given.get("pincode") or file.get("pincode", "")
         line = given.get("line1") or file["line1"]
-        if HOUSE_ONLY.match(line):  # just a flat number: keep the street we have
-            line = merge_line(file.get("line1", ""), line)
+        if is_piece(line):
+            moved = pincode[:3] != file.get("pincode", "")[:3]
+            if not moved:  # just a flat number: keep the street we have
+                line = merge_line(file.get("line1", ""), line)
+            elif len(line.split(",")) < 2:  # a flat number in another city needs its own street
+                m.asked = "address"
+                self.say("ask_house")
+                return False
         m.plan["address"] = {
             "line1": line,
             "landmark": given.get("landmark") or file.get("landmark") or "",
@@ -483,9 +535,11 @@ class Chat:
             self.say("about_order", awb=self.case.awb, payment=self._text(payment))
         elif "charges" in r.wants:
             self.say("charges")
+        elif "later" in r.wants:
+            return self.say("take_your_time")
         elif "where" in r.wants and not m.booked:
             self.say("where")
-        elif m.asked == "confirm" and m.plan and (r.yes or r.question or "return" in m.plan):
+        elif m.asked.startswith("confirm") and m.plan and (r.yes or r.question or r.usable):
             self.say("just_check")
         elif r.note:
             self.say("note_added")
@@ -497,6 +551,8 @@ class Chat:
             self.say("unclear")
         if m.asked == "opening" and (r.no or r.wants & {"off_topic", "about_order", "where"}):
             return self._ask_opening_again()
+        if m.asked == "visit" and r.no and not m.booked:
+            return self._ask_keep()
         self._ask_again()
 
     def _declined(self) -> None:
@@ -512,6 +568,8 @@ class Chat:
             m.asked = "address"
             self.say("ask_change")
             return self.say("ask_address")
+        if not m.plan.get("offered"):
+            m.declined = m.plan.get("visit") or {}
         for part in ("visit", "prepaid", "offered"):
             m.plan.pop(part, None)
         if not m.booked:
@@ -557,12 +615,14 @@ class Chat:
 
         if "visit" in plan and not m.booked:
             visit = plan["visit"]
-            note = m.note or "Slot confirmed by customer on chat"
-            if not await self._write("reattempt", {**visit, "note": note}):
+            asked_for = f"Customer asked for {m.clock}" if m.clock else ""
+            note = "; ".join(filter(None, [asked_for, m.note]))
+            note = note or "Slot confirmed by customer on chat"
+            if not await self._write("reattempt", {**visit, "note": note[:200]}):
                 return
             self._done("reattempt")
             self._booked(self.last.shipment.get("next_attempt") or visit)
-            if m.note:
+            if m.note or m.clock:
                 self.say("note_added")
             return
 
@@ -679,21 +739,25 @@ class Chat:
             self.say("open_not_reachable")
 
     def _ask_opening_again(self) -> None:
-        if self.case.reason in ("CUSTOMER_REFUSED", "CUSTOMER_NOT_REACHABLE"):
-            self.say("ask_keep_or_return")
-        else:
+        if self.case.reason in ("ADDRESS_ISSUE", "COD_NOT_READY"):
             self._ask_opening()
+        else:
+            self._ask_keep()
+
+    def _ask_keep(self) -> None:
+        self.m.asked = "keep"
+        self.say("ask_keep_or_return")
 
     def _ask_again(self) -> None:
         """Repeat whatever we are waiting for."""
         m = self.m
-        if m.asked == "confirm" and m.plan:
+        if m.asked in ("confirm", "confirm_return") and m.plan:
             self._ask_confirm()
         elif m.asked in ("address", "landmark", "pincode"):
             self.say(f"ask_{m.asked}")
         elif m.asked == "slot" and m.day:
             self.say("ask_slot", day=self._day(m.day))
-        elif m.asked == "opening" and not m.booked:
+        elif m.asked in ("opening", "keep") and not m.booked:
             self._ask_opening_again()
         else:
             self._ask_visit()
@@ -707,7 +771,7 @@ class Chat:
 
     def _ask_confirm(self) -> None:
         m, plan = self.m, self.m.plan
-        m.asked = "confirm"
+        m.asked = "confirm_return" if "return" in plan else "confirm"
         offered = plan.get("offered")
         parts = [p for p in ("address", "visit", "prepaid") if p in plan]
         if "return" in plan:

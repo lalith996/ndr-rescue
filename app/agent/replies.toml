@@ -402,3 +402,15 @@ en = "Just one reminder about your {brand} order: it is still waiting for your r
 hinglish = "{brand} order ke liye bas ek reminder: aapke reply ka intezaar hai."
 hi = "{brand} ऑर्डर के लिए बस एक रिमाइंडर: आपके जवाब का इंतज़ार है।"
 ta = "உங்கள் {brand} ஆர்டர் பற்றி ஒரே ஒரு நினைவூட்டல்: உங்கள் பதிலுக்காகக் காத்திருக்கிறோம்."
+
+[take_your_time]
+en = "Sure, take your time. Reply here when you know, and I will arrange it."
+hinglish = "Theek hai, aaram se bataiye. Jab pakka ho jaye yahin likh dijiye, main arrange kar dunga."
+hi = "ठीक है, आराम से बताइए। जब तय हो जाए तो यहीं लिख दीजिए, मैं इंतज़ाम कर दूँगा।"
+ta = "சரி, நிதானமாக முடிவு செய்யுங்கள். முடிவானதும் இங்கே பதில் அனுப்புங்கள், நான் ஏற்பாடு செய்கிறேன்."
+
+[rider_number]
+en = "I do not have the courier's number, but I will ask them to call you before they come."
+hinglish = "Mere paas courier ka number nahi hai, par main note kar deta hoon ki aane se pehle aapko call karein."
+hi = "मेरे पास कूरियर का नंबर नहीं है, पर मैं लिख देता हूँ कि आने से पहले आपको कॉल करें।"
+ta = "கூரியர் எண் என்னிடம் இல்லை. வருவதற்கு முன் உங்களை அழைக்குமாறு குறிப்பு எழுதுகிறேன்."

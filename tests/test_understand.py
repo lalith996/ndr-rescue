@@ -1,6 +1,8 @@
 """What Gemini is allowed to see, and what its answer is allowed to change."""
 
+import re
 from datetime import date
+from itertools import product
 
 import pytest
 
@@ -9,6 +11,7 @@ from app.agent.chat import Case, Memory
 from app.agent.reading import Reading
 from app.agent.rules import read
 from app.agent.understand import mask, merge, understand
+from evals.samples import play
 from tests.conftest import TUESDAY
 
 CASE = Case(
@@ -123,8 +126,9 @@ def test_gemini_cannot_overrule_the_phrase_lists():
 
 def test_a_confirmation_needs_our_own_yes_as_well():
     assert not merge(Reading(), Reading(yes=True)).clear
-    assert not merge(Reading(yes=True), Reading(yes=True, no=True)).clear
-    assert merge(Reading(yes=True), Reading(yes=True)).clear
+    assert not merge(Reading(yes=True, clear=True), Reading(yes=True, no=True)).clear
+    assert not merge(Reading(yes=True), Reading(yes=True)).clear
+    assert merge(Reading(yes=True, clear=True), Reading(yes=True)).clear
 
 
 async def test_an_opt_out_on_geminis_word_alone_is_only_a_question(clock):
@@ -136,3 +140,40 @@ def test_unknown_answers_from_gemini_are_dropped():
     form = {"intents": ["refund_now", "deliver"], "day": "", "slot": "midnight", "language": "en"}
     reading = llm.to_reading(form)
     assert reading.wants == {"deliver"} and reading.slot is None and reading.day is None
+
+
+# None of these agrees to anything, whatever Gemini makes of them.
+NOT_A_YES = """
+please sir | sir ji please | please call me before coming | ring the bell twice before coming
+ghar aane se pehle call karna | पहले फोन कर देना | வரதுக்கு முன்னாடி கால் பண்ணுங்க
+ok I am driving right now | ok let me ask my husband first | ok wait | theek hai sochta hu
+theek hai main papa se puchta hu | சரி நான் யோசிக்கிறேன் | ठीक है सोच कर बताता हूँ | abhi busy hu
+who is this person | मैं अभी बाहर हूँ | அப்புறம் பேசுறேன் | hmm hmm | haan ji boliye kaun
+correct time is not known | fine but I need to check with wife | right now I am at work
+"""
+AGREED_PLANS = {
+    "visit": ("CUSTOMER_NOT_REACHABLE", "tomorrow evening"),
+    "return": ("CUSTOMER_REFUSED", "send it back"),
+    "prepaid": ("COD_NOT_READY", "I will pay online"),
+    "address": ("ADDRESS_ISSUE", "Flat 302, Rose Villa, Lake Road, near SBI ATM, 400021"),
+}
+
+
+@pytest.mark.parametrize("plan", AGREED_PLANS)
+async def test_a_wrong_gemini_never_causes_a_write(plan):
+    reason, setup = AGREED_PLANS[plan]
+    answers = [[intent] for intent in llm.INTENTS] + [["yes", "deliver"], ["yes", "refuse"]]
+    texts = [t.strip() for t in NOT_A_YES.strip().replace("\n", " | ").split(" | ")]
+    for text, intents in product(texts, answers):
+        for day, slot in (("", "none"), ("2026-12-23", "evening")):
+            form = {"intents": intents, "day": day, "slot": slot, "language": "en"}
+            sample = {"reason_code": reason, "language": "en", "customer_turns": [setup, text]}
+            gemini = FakeGemini(llm.to_reading(form))
+            ship, _, said = await play(sample, TUESDAY, gemini)
+            assert ship["timeline"] == [], (text, intents, day, said)
+
+
+@pytest.mark.parametrize("text", ["[CLOCK]", "[Ramesh", "[RAMESH]", "give it to Happy", "Pooja"])
+def test_odd_text_is_masked_too(text):
+    shown = mask(text, CASE)
+    assert not {"ramesh", "happy", "pooja", "clock"} & set(re.findall(r"[a-z]+", shown.lower()))

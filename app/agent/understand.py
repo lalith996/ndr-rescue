@@ -11,7 +11,24 @@ from app.agent.rules import read
 from app.agent.text import PHRASES, tokens
 
 # Words in our phrase lists that are also names: Shyam, Mangal, May ...
-NAMES_TOO = {"shyam", "mangal", "eve", "juma", "jumma", "june", "may", "sham", "sun", "सोम"}
+NAMES_TOO = set(
+    "shyam mangal eve juma jumma june may sham sun bina sona tom bill singh kumar pandey pooja puja "
+    "velli sani budhan सोम पूजा மணி வெள்ளி சனி புதன்".split()
+)
+# Everyday words that are only names when written like one: "give it to Happy".
+NAMES_IN_CAPITALS = {
+    "happy",
+    "hope",
+    "will",
+    "baby",
+    "more",
+    "anna",
+    "akka",
+    "abhi",
+    "mann",
+    "badal",
+}
+OUR_TAGS = {"[ADDRESS]", "[NUMBER]", "[WORD]"}
 
 
 def _known_words() -> tuple[set[str], tuple[str, ...]]:
@@ -42,7 +59,8 @@ async def understand(
     text: str, case: Case, memory: Memory, now: datetime, gemini: llm.Gemini | None
 ) -> tuple[Reading, llm.Usage | None]:
     visit = memory.plan.get("visit") or memory.booked or {}
-    reading, masked = read(text, memory.asked, now, visit.get("slot") or memory.slot)
+    agreed_slot = visit.get("slot") or memory.slot
+    reading, masked = read(text, memory.asked, now, agreed_slot, case.name)
     if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
         return reading, None
     shown = mask(masked, case)
@@ -54,6 +72,7 @@ async def understand(
 
 def mask(text: str, case: Case) -> str:
     """Only words on our lists may leave. Everything else becomes [WORD] or [NUMBER]."""
+    text = text.replace("[CLOCK]", " ")  # only ours count, not one the customer typed
     names = {tokens(n).strip() for n in case.name.split()}
     clocks: list[str] = []
 
@@ -66,11 +85,13 @@ def mask(text: str, case: Case) -> str:
         word = tokens(piece).strip(" |")
         if piece == "[CLOCK]":
             out.append(clocks.pop(0))
-        elif not word or piece.startswith("["):
+        elif not word or piece in OUR_TAGS:
             out.append(piece)
         elif re.search(r"\d", word):
             out.append("[NUMBER]")
-        elif word not in names and (word in KNOWN or _has_known_stem(word)):
+        elif word in names or (word in NAMES_IN_CAPITALS and piece[0].isupper()):
+            out.append("[WORD]")
+        elif word in KNOWN or _has_known_stem(word):
             out.append(piece)
         else:
             out.append("[WORD]")
@@ -83,12 +104,17 @@ def _has_known_stem(word: str) -> bool:
 
 def says_enough(masked: str) -> bool:
     """A message that is mostly blanks tells Gemini nothing, so do not ask."""
-    words = [w for w in PIECES.split(masked) if tokens(w).strip(" |") and not w.startswith("[")]
+    words = [w for w in PIECES.split(masked) if tokens(w).strip(" |") and w not in OUR_TAGS]
     return len(words) >= 2 and len(words) >= len(re.findall(r"\[(?:WORD|NUMBER)\]", masked))
 
 
 def merge(rules: Reading, gemini: Reading) -> Reading:
-    """Gemini adds meaning. It never removes or overrules what the phrase lists found."""
+    """Gemini adds meaning. It never removes or overrules what the phrase lists found.
+
+    It can stop a confirmation but never make one: whatever only Gemini heard moves the chat
+    along, and then we read the plan back and ask again.
+    """
+    heard = (rules.yes, set(rules.wants), rules.day, rules.slot)
     rules.source = "rules and gemini"
     rules.lang = rules.lang or gemini.lang
     rules.abuse = rules.abuse or gemini.abuse
@@ -110,15 +136,16 @@ def merge(rules: Reading, gemini: Reading) -> Reading:
             rules.slot = gemini.slot
         rules.any_time = rules.any_time or gemini.any_time
 
-    # A confirmation needs both: our own yes and Gemini's, with no doubt on either side.
-    agree = rules.yes and gemini.yes and not (gemini.no or gemini.opt_out)
-    rules.clear = rules.clear or bool(agree and not rules.doubt and not rules.concession)
     rules.yes = rules.yes or gemini.yes
+    if gemini.no or gemini.opt_out or gemini.concession or gemini.abuse:
+        rules.clear = False
+    if heard != (rules.yes, rules.wants, rules.day, rules.slot):
+        rules.clear = False
     return rules
 
 
 def _question(memory: Memory) -> str:
-    if memory.asked != "confirm":
+    if not memory.asked.startswith("confirm"):
         return llm.QUESTIONS.get(memory.asked, llm.QUESTIONS["opening"])
     plan = memory.plan
     if "return" in plan:

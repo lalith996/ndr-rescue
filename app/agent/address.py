@@ -6,21 +6,23 @@ or [NUMBER], and only that masked copy may be sent to Gemini.
 
 import re
 
+from app.agent.pincode import PIN, PIN_WORD, read_pincode
 from app.agent.text import WORDS, clean, tokens
 
-PIN = re.compile(r"(?<!\d)([1-9]\d{2} ?\d{3})(?!\d)")
-PIN_WORD = r"(?:pin ?code|pin ?no|pincod|zip ?code|postal code|pin|पिन ?कोड|पिनकोड|पिन|பின் ?கோடு|பின்கோட்|பின்)"
-LABELLED_PIN = re.compile(
-    rf"{PIN_WORD}\s*(?:number|no|is|hai|है|:|=|-)*\s*(\d{{3,9}})(?!\d)", re.IGNORECASE
-)
-SHORT_PIN = re.compile(r"(?<!\d)(\d{5}|\d{7})(?!\d)")
-ANY_PIN = re.compile(r"(?<!\d)(\d{3,8})(?!\d)")
 # Ten digits however they are grouped: 98765 43210, 987 654 3210, 98 76 54 32 10.
 PHONE = re.compile(r"(?<!\d)(?:\+?91[ .-]{0,2}|0)?[6-9](?:[ .()-]{0,2}\d){9}(?!\d)")
 AT_SIGN = re.compile(r"\S+ ?@ ?\S+")  # emails and UPI ids
 # "302 nahi 203", "not 302, 203": only the second one counts.
 _NUMBER = r"((?:[A-Za-z][-/]?)?\d[\w/-]*)"
+_STREET_NAME = (
+    r"(?:[A-Za-z]+ ){1,3}(?:road|rd|street|nagar|colony|marg|villa|apartments?|society|lane)"
+)
+NOT_STREET = re.compile(
+    rf"\bnot (?:the )?({_STREET_NAME})[ ,]+(?:but |its |it is |it's )+({_STREET_NAME})",
+    re.IGNORECASE,
+)
 X_NOT_Y = [
+    NOT_STREET,
     re.compile(
         rf"{_NUMBER}\s*(?:nahi+n?|nhi|नहीं|இல்ல|இல்லை|illa|illai)[ ,]+(?:hai |है |its |it is )?{_NUMBER}",
         re.I,
@@ -55,13 +57,58 @@ ADDRESS_WORDS = re.compile(
     r"|society|lane|cross|main|floor|flr|tower|villa|layout|phase|stage|gali|galli|mohalla|chowk|marg"
     r"|wing|room|door|h ?no|d ?no|building|bldg|enclave|park|vihar|puram|salai|theru|garden|gardens|residency"
     r"|heights|extension|extn|bazar|bazaar|market|quarters?|chawl|niwas|bhavan|bhawan|manzil|complex|avenue"
-    r"|ward|village|post|hostel|pg|ngr|makan|ghar no|ghar number|terrace|plaza|estate|township)\b"
+    r"|ward|village|post|hostel|pg|ngr|peth|ganj|wadi|qr no|qtr no|qtr|makan|ghar no|ghar number|terrace|plaza|estate|township)\b"
     r"|मकान|फ्लैट|फ़्लैट|गली|नगर|कॉलोनी|कालोनी|रोड|सड़क|मोहल्ला|सेक्टर|अपार्टमेंट|टावर|ब्लॉक|मार्ग|भवन|प्लॉट|विहार|मंज़िल|मंजिल|एन्क्लेव"
     r"|தெரு|சாலை|நகர்|வீடு|பிளாட்|ஃப்ளாட்|பிளாட்|மாடி|அபார்ட்மெண்ட்|காலனி|கதவு எண்|ரோடு|கிராஸ்|வீட்டு எண்|பிளாக்",
     re.IGNORECASE,
 )
 HOUSE_NUMBER = re.compile(
-    r"(?<![\w:])(?:[A-Za-z]{1,2}[-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]{1,3})*(?![\w:])"
+    r"(?<![\w:])(?:[A-Za-z]{1,2}[-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]){0,12}(?![\w:])"
+)
+
+# In "Budhwar Peth", "Link Road" and "Friday market" the first word is a name, not a day or a
+# payment. So the one or two words in front of these never count as talk about something else.
+NAMED = (
+    r"nagar|ngr|colony|road|rd|street|marg|gali|galli|vihar|enclave|apartments?|apts?|society|villa|layout"
+    r"|gardens?|residency|heights|baza+r|market|chowk|circle|peth|pet|ganj|pur|puram|wadi|salai|theru|bhavan|bhawan"
+    r"|niwas|manzil|complex|plaza|towers?|estate|park|extension|mohalla|chawl|building|village|nivas"
+)
+PLACES = (
+    r"mandir|masjid|mosque|temple|church|gurudwara|dargah|kovil|koil|palli|station|stand|stop|depot|gate|factory|studio"
+    r"|atm|bank|school|college|hospital|clinic|hotel|restaurant|dhaba|bakery|dairy|sweets?|stores?|shop|dukaan|dukan"
+    r"|kirana|medicals?|pharmacy|mall|cinema|theatre|theater|ground|maidan|stadium|office|signal|bridge|flyover|tank"
+    r"|pump|library|court|thana|godown|workshop|garage|gym|salon|parlou?r|cafe|post|club|hall|kadai|lake|talab"
+    r"|मंदिर|मस्जिद|स्टेशन|बैंक|स्कूल|अस्पताल|दुकान|बाज़ार|बाजार|चौक|கோவில்|கோயில்|கடை|பள்ளி|வங்கி|ஸ்டேஷன்"
+)
+_NAME = (
+    r"(?!(?:to|at|in|on|near|the|a|and|or|is|my|our|this|that|not|no|please|deliver|send|come|bring|ko|ke|ki|ka|mein|me"
+    r"|main|par|pe|se|aur|ya|hai|nahi|mera|mere|kal|aaj|parso|abhi|today|tomorrow|tonight|naalaikku|innaikku)\b)[^\W\d]+"
+)
+NAMED_PLACE = re.compile(
+    rf"\b(?:{_NAME} ){{1,2}}(?:{NAMED}|{PLACES})(?!\w)|\b(?:hotel|cafe|cinema|dr) (?:{_NAME} ?){{1,2}}",
+    re.IGNORECASE,
+)
+ENDS_IN_PLACE = re.compile(
+    rf"^(?:\S+ ){{0,5}}(?:{NAMED}|{PLACES})$|^(?:hotel|cafe|cinema) (?:\S+ ?){{1,4}}$",
+    re.IGNORECASE,
+)
+# Parts that can be corrected on their own: "3rd floor", "tower B", "sector 5", "street no 4".
+_NO = r"(?:(?: ?no| ?number| ?num)?[ .:]*)"
+_ID = r"(?:\d{1,3}[A-Za-z]?|[A-Za-z])"
+PIECES = {
+    "floor": re.compile(
+        r"\b(?:(?:\d{1,2} ?(?:st|nd|rd|th)?|ground|first|second|third|fourth|fifth|top|last) (?:floor|flr|mala|manzil)"
+        r"|floor (?:no )?\d{1,2})\b", re.IGNORECASE,
+    ),
+    "tower": re.compile(rf"\b(?:(?:tower|wing|block|building|bldg){_NO} ?{_ID}|{_ID} (?:tower|wing|block))\b", re.IGNORECASE),
+    "sector": re.compile(rf"\b(?:sector|sec|phase|stage|ward){_NO} ?{_ID}\b", re.IGNORECASE),
+    "lane": re.compile(
+        rf"\b(?:(?:street|gali|galli|lane|cross|main|road){_NO} ?\d{{1,3}}|\d{{1,3}}(?:st|nd|rd|th) (?:street|cross|main|lane|road))\b",
+        re.IGNORECASE,
+    ),
+}  # fmt: skip
+STREET = re.compile(
+    r"\b(?:road|rd|street|marg|salai|theru)$|(?:रोड|सड़क|मार्ग|தெரு|சாலை|ரோடு)$", re.IGNORECASE
 )
 
 # Lead-ins such as "The address is wrong. It is ..." carry no address themselves.
@@ -70,7 +117,8 @@ INTRO = re.compile(
     r"\s*(?:is|hai|ye hai|yeh hai|note karo|likho|likh lo)?\s*[:\-]\s*"
     r"|(?:my |the |full |correct |right |new |complete |actual )+(?:address|adress) (?:is|should be)\s+(?!wrong|not|incorrect|galat|missing|incomplete)"
     r"|(?:sahi|pura|poora|naya|mera) (?:address|pata)\s*(?:hai|ye hai|yeh hai)?\s+(?!galat|wrong)"
-    r"|\bit is\s+|\bit should be\s+|(?:सही |पूरा |नया |मेरा )+(?:पता|एड्रेस)\s*(?:है|यह है|ये है)?\s*[:\-,]?\s*(?!गलत)"
+    r"|\b(?:road|street|building|society|colony|area|apartment|flat|house) name (?:is|hai)?\s+"
+    r"|\bit is\s+|\bits\s+|\bit's\s+|\bit should be\s+|(?:सही |पूरा |नया |मेरा )+(?:पता|एड्रेस)\s*(?:है|यह है|ये है)?\s*[:\-,]?\s*(?!गलत)"
     r"|(?:சரியான |முழு |புதிய |புது |என் )+(?:முகவரி|அட்ரஸ்)(?: இது| இதுதான்)?\s*[:\-,]?\s*(?!தவறு))",
     re.IGNORECASE,
 )
@@ -81,25 +129,39 @@ CHATTER = re.compile(
     r"|.*(?:पता|एड्रेस|मकान नंबर|घर का नंबर).*(?:गलत|ग़लत|अधूरा|छूट|नहीं).*"
     r"|.*(?:முகவரி|அட்ரஸ்|வீட்டு எண்).*(?:தவறு|தப்பு|இல்லை|விடுபட்).*"
     r"|(?:full |correct |new |my |the )*(?:address|adress|pata|पता|முகவரி)(?: is| hai| है)?"
+    r"|(?:wrong|galat|correct|right|sahi|use|instead of|earlier i gave|correct one is|new|old|likho|karo|change|to)(?: hai| है)?"
     r"|(?:sorry|ok|okay|yes|no|haan|nahi|ji|please|pls|hi|hello|thanks|हाँ|हां|जी|नहीं|माफ़ कीजिए|माफ कीजिए|ஆம்|சரி|இல்லை|மன்னிக்கவும்))$",
     re.IGNORECASE,
 )
 # Trimmed from both ends of an address line.
 EDGE_NOISE = re.compile(
-    r"^(?:(?:deliver|send|bring|come|bhej(?:o|na|do)?|to|at|it|is|its|the address|address|my|new|on|and|aur|please|pls|sorry|no|yes"
+    r"^(?:(?:but|lekin|add|also|bhi|then|wala|correct one|use|deliver|send|bring|come|bhej(?:o|na|do)?|to|at|it|is|its|the address|address|my|new|on|and|aur|please|pls|sorry|no|yes"
     r"|haan|kindly|in|par|pe|ko|mein|main|i live|i stay|i am|we are|full|correct|sahi|ye|yeh|hai|है|और|कृपया)[\s:,\-]+)+"
-    r"|(?:[\s,\-]+(?:hai|है|par|pe|ko|mein|please|pls|and|aur|bhej|do|bhejo|deliver|kar|karo|में|पर|को|भेजो|भेज|दीजिए|and|with|la|le|ku|dhaan|thaan|ஆகும்))+$",
+    r"|(?:[\s,\-]+(?:also|too|bhi|likho|likh do|hai|है|par|pe|ko|mein|please|pls|and|aur|bhej|do|bhejo|deliver|kar|karo|में|पर|को|भेजो|भेज|दीजिए|and|with|la|le|ku|dhaan|thaan|ஆகும்))+$",
     re.IGNORECASE,
 )
 # "Flat number is 203" on its own changes the number and keeps the street.
 HOUSE_ONLY = re.compile(
-    r"^(?:(?:my|the|its?|new|correct|sahi|mera|naya) )*(flat|house|door|plot|room|unit|shop|makan|ghar|फ्लैट|मकान|வீடு|பிளாட்)?"
+    r"^(?:(?:my|the|its?|new|correct|sahi|mera|naya) )*(flat|house|door|plot|room|unit|shop|makan|ghar|qr|qtr|quarter|फ्लैट|मकान|வீடு|பிளாட்)?"
     r"[ .]*(?:(?:number|no|num|nambar|नंबर|எண்)[ .]*)?(?:is|hai|है|:|-)?\s*"
     r"((?:[A-Za-z][-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]{1,3})?)(?: (?:hai|है))?$",
     re.IGNORECASE,
 )
 NO_LANDMARK = re.compile(
-    r"^(?:no|none|nil|na|n/a|nothing|no landmark.*|nahi(?:n)?(?: hai)?|koi nahi.*|kuch nahi.*|नहीं.*|कोई नहीं.*|இல்லை.*|எதுவும் இல்லை.*|illa.*)$",
+    rf"^(?:no|none|nil|na|n/a|nothing|not needed|not required|no need|skip|leave it|dont know|don't know|do not know|not sure"
+    rf"|no idea|(?:there is |there's |theres )?(?:no|not any) (?:{LANDMARK_WORD}|such).*|nahi+n?(?: hai)?(?: koi)?(?: {LANDMARK_WORD})?"
+    rf"|(?:pata|malum|maloom) nahi.*|(?:koi |kuch )?(?:{LANDMARK_WORD} )?(?:koi |kuch )?nahi+n?(?: hai| h)?|नहीं.*|(?:कोई |कुछ )?(?:{LANDMARK_WORD} )?नहीं.*|पता नहीं.*"
+    rf"|(?:{LANDMARK_WORD} )?(?:எதுவும் )?(?:இல்லை|இல்ல|தெரியாது|வேண்டாம்).*|(?:{LANDMARK_WORD} )?(?:ethuvum )?(?:illa|illai|theriyathu|theriyala|venam)(?: .*)?)$",
+    re.IGNORECASE,
+)
+# "Yes, there is a temple", "haan mandir hai paas mein"
+LANDMARK_LEAD = re.compile(
+    r"^(?:(?:yes|yeah|ya|ok|okay|haan|han|ha|ji|हाँ|हां|जी|ஆமா|ஆம்|aama)[\s,.]+)*"
+    r"(?:(?:there is|there's|theres|we have|you will see|it is|its|it's)\s+)?(?:(?:a|an|the|one|ek|एक|ஒரு|oru)\s+)?",
+    re.IGNORECASE,
+)
+LANDMARK_TAIL = re.compile(
+    r"(?:\s+(?:hai|h|है|there|nearby|near by|irukku|இருக்கு|(?:k[e]? |के )?(?:paas|pas|पास)(?: mein| me| में| hi)?|is there|only))+$",
     re.IGNORECASE,
 )
 
@@ -114,6 +176,14 @@ CITY_NAMES = re.compile(
 )
 
 
+def is_piece(line: str) -> bool:
+    """Only a house number, a floor, a tower: it changes an address but is not one."""
+    for pattern in PIECES.values():
+        line = pattern.sub(" ", line)
+    line = _trim(re.sub(r"\s+", " ", line).strip(" ,"))
+    return not line or bool(HOUSE_ONLY.match(line))
+
+
 def city_for(pincode: str, on_file: str) -> str:
     return CITIES.get(pincode[:3], on_file)
 
@@ -124,33 +194,34 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     `is_other_talk(chunk)` says whether a chunk is about something else, such as a day or a
     payment, so "kal shaam ko bhej do" next to an address does not end up inside it.
     """
+    talks_of_other = is_other_talk
+
+    def is_other_talk(chunk: str) -> bool:
+        return not HOUSE_ONLY.match(chunk) and talks_of_other(NAMED_PLACE.sub(" ", chunk))
+
     text = AT_SIGN.sub("[NUMBER]", clean(text))
     text = PHONE.sub("[NUMBER]", text)
     for pattern in X_NOT_Y:
-        text = pattern.sub(r"\2", text)
+        text = pattern.sub(r"it is \2" if pattern is NOT_STREET else r"\2", text)
     parts: dict[str, str] = {}
 
     if asked == "landmark" and not PIN.search(text) and "[" not in text:
         if NO_LANDMARK.match(text.strip(" .!")):
             return {"landmark": ""}, "[ADDRESS]"
-        is_place = not (is_other_talk(text) or _asks_us(text) or _is_house(text))
-        if is_place and not any(p.search(text) for p in LANDMARKS):
-            return {"landmark": text.strip(" .,!")}, "[ADDRESS]"
+        place = LANDMARK_TAIL.sub("", LANDMARK_LEAD.sub("", text.strip(" .,!"))).strip(" .,!")
+        is_place = place and not (is_other_talk(place) or _asks_us(text) or _is_house(place))
+        if place and not _asks_us(text) and ENDS_IN_PLACE.match(place):
+            is_place = not talks_of_other(re.sub(r"\S+(?: \S+){0,3}$", "", place))
+        if is_place and not any(p.search(text) for p in LANDMARKS[:1] + LANDMARKS[2:]):
+            place = re.sub(rf"\s+{AFTER_PLACE}.*$", "", place, flags=re.IGNORECASE)
+            if len(place) > 1:
+                return {"landmark": place}, "[ADDRESS]"
 
-    # Pincode, including ones with a digit missing: those are for the agent to reject.
-    pin = PIN.search(text) or LABELLED_PIN.search(text)
-    if not pin and asked == "pincode":
-        pin = ANY_PIN.search(text)
-    if not pin and (ADDRESS_WORDS.search(text) or asked == "address"):
-        pin = SHORT_PIN.search(text)
-    if pin:
-        parts["pincode"] = pin[1].replace(" ", "")
-        start = re.search(
-            rf"(?:{PIN_WORD}[\s:=\-]*(?:is|hai|है|number|no)?\s*)?$",
-            text[: pin.start(1)],
-            re.IGNORECASE,
-        )
-        text = f"{text[: start.start()]} | [NUMBER] | {text[pin.end(1) :]}"
+    pincode, text = read_pincode(
+        text, asked, bool(ADDRESS_WORDS.search(text)) or asked == "address"
+    )
+    if pincode is not None:
+        parts["pincode"] = pincode
 
     if found := _find_landmark(text, is_other_talk):
         parts["landmark"], (start, end) = found
@@ -172,22 +243,51 @@ def _is_house(chunk: str) -> bool:
 
 def merge_line(old: str, new: str) -> str:
     """Customers correct an address in pieces. Work out what this piece replaces."""
-    house = HOUSE_ONLY.match(new)
-    if house:
-        number = " ".join(p for p in ((house[1] or "").capitalize(), house[2]) if p)
-        if not old:
-            return number
-        current = re.search(rf"(?:(\w+)\s+(?:(?:no|number)\.?\s*)?)?{HOUSE_NUMBER.pattern}", old)
-        if not current:
-            return f"{number}, {old}"
-        label = current[1] if current[1] and HOUSE_ONLY.match(f"{current[1]} 1") else None
-        start = current.start() if label or not current[1] else current.end(1) + 1
-        if label and not house[1]:
-            number = f"{label} {house[2]}"
-        return f"{old[:start]}{number}{old[current.end() :]}"
-    if not old or HOUSE_NUMBER.search(new) or new.lower() in old.lower():
-        return new if not old or HOUSE_NUMBER.search(new) else old
+    if not old or new.lower() in old.lower():
+        return old or new
+    if HOUSE_ONLY.match(new):
+        return _change_house(old, new)
+    if is_piece(new):
+        for kind, pattern in PIECES.items():
+            if piece := pattern.search(new):
+                old = _change_piece(old, piece.group(), kind)
+                new = pattern.sub(" ", new)
+        left = _trim(re.sub(r"\s+", " ", new).strip(" ,"))
+        return _change_house(old, left) if left else old
+    if HOUSE_NUMBER.search(new):
+        return new  # a whole new address
+    parts = old.split(", ")
+    streets = [i for i, part in enumerate(parts) if STREET.search(part)]
+    if STREET.search(new) and "," not in new and streets:
+        number = re.match(rf"{HOUSE_NUMBER.pattern} ", parts[streets[-1]])  # "12 Lake Road"
+        parts[streets[-1]] = f"{number.group() if number else ''}{new}"
+        return ", ".join(parts)
     return f"{old}, {new}"
+
+
+def _change_house(old: str, new: str) -> str:
+    house = HOUSE_ONLY.match(new)
+    number = " ".join(p for p in ((house[1] or "").capitalize(), house[2]) if p)
+    hidden = old
+    for pattern in PIECES.values():  # the 3 in "3rd floor" is not the house number
+        hidden = pattern.sub(lambda m: "_" * len(m.group()), hidden)
+    current = re.search(rf"(?:(\w+)\s+(?:(?:no|number)\.?\s*)?)?{HOUSE_NUMBER.pattern}", hidden)
+    if not current:
+        return f"{number}, {old}"
+    label = current[1] if current[1] and HOUSE_ONLY.match(f"{current[1]} 1") else None
+    start = current.start() if label or not current[1] else current.end(1) + 1
+    if label and not house[1]:
+        number = f"{label} {house[2]}"
+    return f"{old[:start]}{number}{old[current.end() :]}"
+
+
+def _change_piece(old: str, piece: str, kind: str) -> str:
+    if PIECES[kind].search(old):
+        return PIECES[kind].sub(lambda _: piece, old, count=1)
+    house, *rest = old.split(", ")
+    if kind in ("floor", "tower") and HOUSE_NUMBER.search(house):
+        return ", ".join([house, piece, *rest])
+    return f"{old}, {piece}"
 
 
 def _find_landmark(text: str, is_other_talk) -> tuple[str, tuple[int, int]] | None:
@@ -228,8 +328,10 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
         number = HOUSE_NUMBER.search(chunk)
         word = ADDRESS_WORDS.search(chunk)
         other = is_other_talk(chunk)
-        strong = (number and word) or (
-            (number or word) and not other and (has_parts or expecting or intro or line)
+        strong = (
+            (number and word)
+            or any(p.search(chunk) for p in PIECES.values())
+            or ((number or word) and not other and (has_parts or expecting or intro or line))
         )
         continues = line and not other
         volunteered = intro and not other and len(chunk.split()) >= 2
@@ -250,7 +352,8 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
         return "", text
     # One loose number or word is not an address unless we asked for one.
     house = HOUSE_ONLY.match(found)
-    enough = len(line) > 1 or _is_full_line(found) or (house and house[1])
+    piece = is_piece(found) and any(p.search(found) for p in PIECES.values())
+    enough = len(line) > 1 or _is_full_line(found) or piece or (house and house[1])
     if not (has_parts or expecting or intro) and not enough:
         return "", text
     return found, head + "".join(chunks)
@@ -270,7 +373,13 @@ def _trim(chunk: str) -> str:
 def _drop_other_talk(chunk: str, is_other_talk) -> str:
     """Trim talk about days or payment from both ends of a mixed chunk."""
     words = chunk.split()
-    while len(words) > 1 and is_other_talk(words[0]) and not HOUSE_NUMBER.fullmatch(words[0]):
+    named = re.compile(rf"\S+ (?:{NAMED}|{PLACES})(?!\w)", re.IGNORECASE)
+    while (
+        len(words) > 1
+        and is_other_talk(words[0])
+        and not HOUSE_NUMBER.fullmatch(words[0])
+        and not named.match(" ".join(words[:2]))
+    ):
         words = words[1:]
     while len(words) > 1 and is_other_talk(words[-1]) and not HOUSE_NUMBER.fullmatch(words[-1]):
         words = words[:-1]
