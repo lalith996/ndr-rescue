@@ -7,7 +7,8 @@ import pytest
 from app import llm
 from app.agent.chat import Case, Memory
 from app.agent.reading import Reading
-from app.agent.understand import merge, understand
+from app.agent.rules import read
+from app.agent.understand import mask, merge, understand
 from tests.conftest import TUESDAY
 
 CASE = Case(
@@ -51,6 +52,45 @@ async def test_gemini_never_sees_private_details(text):
             assert secret not in shown
 
 
+PRIVATE = [
+    ("pay from 9876543210@ybl or rahul99@paytm please check it once", "9876543210 rahul99"),
+    ("upi id sunitha@oksbi pe bhej dena mujhe jaldi samjhe kya", "sunitha"),
+    ("call on 98 76 54 32 10 my husband will pick the parcel", "98 76 54 32"),
+    ("(987) 654-3210 is my brother number talk with him", "987 654 3210"),
+    ("number is nine eight seven six five four three two one zero", "nine eight seven"),
+    ("alternate no 080-26543210 landline of my office", "26543210"),
+    ("shifted to Andheri West last month so the rider went wrong side", "Andheri"),
+    ("main ab Hazratganj mein rehta hoon purana ghar chhod diya", "Hazratganj"),
+    ("अब मैं हजरतगंज में रहती हूँ पुराना छोड़ दिया", "हजरतगंज"),
+    ("இப்போ வேளச்சேரில இருக்கேன் பழைய இடம் காலியா", "வேளச்சேரி"),
+    ("my name is Priya Raghavan not Kavya, who gave you this", "Priya Raghavan Kavya"),
+    ("Ramesh ko de dena, padosi hai mera", "Ramesh"),
+    ("Shyam ko de dena, woh rakh lega", "Shyam"),
+    ("मैं काव्या शर्मा बोल रही हूँ, परेशानी चल रही थी", "काव्या शर्मा"),
+    ("நான் காவ்யா ஷர்மா பேசுறேன், ரொம்ப கஷ்டமா இருந்துச்சு", "காவ்யா ஷர்மா"),
+    ("B-204 is my place, dog is friendly dont worry", "204"),
+    ("4/12 is my place, dog is friendly dont worry", "4/12"),
+    ("my office is Infosys Electronic City, hand it to Ramesh there", "Infosys Ramesh"),
+    ("Balaji Temple ke saamne wali green dukaan mere pati ki hai", "Balaji"),
+    ("aadhaar 1234 5678 9012 chahiye kya verification ke liye", "1234 5678 9012"),
+    ("९८७६५४३२१० मेरे पति का है उनसे बात कर लीजिए", "९८७६५४३२१० 9876543210"),
+    ("Kavyaa here, been waiting since morning for someone to show up", "Kavyaa"),
+]
+
+
+@pytest.mark.parametrize("asked", ["opening", "slot", "confirm"])
+@pytest.mark.parametrize("text, secrets", PRIVATE)
+def test_only_everyday_words_can_leave(text, secrets, asked):
+    shown = mask(read(text, asked, TUESDAY)[1], CASE)
+    for secret in secrets.split():
+        assert secret not in shown
+
+
+def test_the_masked_message_still_says_something():
+    text = "my kids exam is going on so send it after that, maybe friday 6 pm"
+    assert mask(text, CASE) == text
+
+
 async def test_gemini_is_not_asked_during_an_address_question():
     gemini = FakeGemini()
     for asked in ("address", "landmark", "pincode"):
@@ -67,14 +107,29 @@ async def test_gemini_is_not_asked_when_the_phrase_lists_are_sure():
 
 async def test_phrase_lists_stand_when_gemini_is_down():
     gemini = FakeGemini(None)
-    reading, usage = await understand("blorp zindle", CASE, Memory(), TUESDAY, gemini)
+    reading, usage = await understand("my kids exam is going on", CASE, Memory(), TUESDAY, gemini)
     assert gemini.seen and reading.source != "gemini" and not usage.ok
 
 
-def test_gemini_cannot_undo_a_stop_or_hide_a_discount_request():
-    rules = Reading(opt_out=True, concession=True)
-    merged = merge(rules, Reading(yes=True, source="gemini"))
-    assert merged.opt_out and merged.concession
+def test_gemini_cannot_overrule_the_phrase_lists():
+    thursday = date(2026, 12, 24)
+    merged = merge(Reading(day=thursday, no=True), Reading(yes=True, day=TUESDAY.date()))
+    assert merged.day == thursday and merged.no and not merged.clear
+    merged = merge(Reading(avoid_days={thursday}, doubt=True), Reading(day=thursday, yes=True))
+    assert merged.day is None and not merged.clear
+    merged = merge(Reading(concession=True, doubt=True, yes=True), Reading(yes=True))
+    assert merged.concession and not merged.clear
+
+
+def test_a_confirmation_needs_our_own_yes_as_well():
+    assert not merge(Reading(), Reading(yes=True)).clear
+    assert not merge(Reading(yes=True), Reading(yes=True, no=True)).clear
+    assert merge(Reading(yes=True), Reading(yes=True)).clear
+
+
+async def test_an_opt_out_on_geminis_word_alone_is_only_a_question(clock):
+    said = merge(Reading(), Reading(opt_out=True))
+    assert said.maybe_stop and not said.opt_out
 
 
 def test_unknown_answers_from_gemini_are_dropped():

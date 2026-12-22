@@ -2,60 +2,119 @@
 
 import re
 from datetime import datetime
+from pathlib import Path
 
 from app import llm
-from app.agent.address import ADDRESS_WORDS
 from app.agent.chat import Case, Memory
 from app.agent.reading import Reading
 from app.agent.rules import read
+from app.agent.text import PHRASES, tokens
 
-# These also mean something in plain Hinglish or English ("main" is "I").
-AMBIGUOUS = {"main", "house", "post", "market", "room", "door", "sec", "st", "no", "pg", "phase"}
+# Words in our phrase lists that are also names: Shyam, Mangal, May ...
+NAMES_TOO = {"shyam", "mangal", "eve", "juma", "jumma", "june", "may", "sham", "sun", "सोम"}
+
+
+def _known_words() -> tuple[set[str], tuple[str, ...]]:
+    """Every word we would recognise, and the longer stems that may take an ending."""
+    text = Path(__file__).with_name("common_words.txt").read_text()
+    lines = [line for line in text.splitlines() if not line.startswith("#")]
+    words = {tokens(w).strip() for w in " ".join(lines).split()}
+    listed = {w for phrases in PHRASES.values() for phrase in phrases for w in phrase.split()}
+    stems = {w[:-1] for w in listed if w.endswith("*")}
+    words |= {w for w in listed if not w.endswith("*")} | stems
+    return words - NAMES_TOO, tuple(s for s in stems if len(s) >= 5 and s not in NAMES_TOO)
+
+
+KNOWN, STEMS = _known_words()
+CLOCK = re.compile(
+    r"\d{1,2}(?::\d\d)?\s?(?:am|pm|baje|bje|बजे|மணி\S*|o'?clock)(?!\w)", re.IGNORECASE
+)
+# Phone numbers get spelled out too: "nine eight seven six ..."
+_DIGIT = (
+    "zero|one|two|three|four|five|six|seven|eight|nine|shunya|ek|do|teen|char|chaar|paanch|panch"
+    "|che|chhe|chhah|saat|aath|nau|शून्य|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ"
+)
+SPELLED = re.compile(rf"(?<!\S)(?:(?:{_DIGIT})[\s,-]+){{3,}}(?:{_DIGIT})(?!\S)", re.IGNORECASE)
+PIECES = re.compile(r"(\[[A-Z]+\]|[\s,.!?।;:()\-–—…/\"]+)")
 
 
 async def understand(
     text: str, case: Case, memory: Memory, now: datetime, gemini: llm.Gemini | None
 ) -> tuple[Reading, llm.Usage | None]:
-    reading, masked = read(text, memory.asked, now)
-    if reading.sure or not gemini:
+    visit = memory.plan.get("visit") or memory.booked or {}
+    reading, masked = read(text, memory.asked, now, visit.get("slot") or memory.slot)
+    if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
         return reading, None
-    masked = mask_known(masked, case)
-    if may_contain_address(masked, memory.asked):
+    shown = mask(masked, case)
+    if not says_enough(shown):
         return reading, None
-    second, usage = await gemini.read(masked, _question(memory), now)
+    second, usage = await gemini.read(shown, _question(memory), now)
     return (merge(reading, second) if second else reading), usage
 
 
-def mask_known(masked: str, case: Case) -> str:
-    """Hide the customer's name and anything from the address on file."""
-    for word in case.name.split():
-        if len(word) > 2:
-            masked = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", "[NAME]", masked, flags=re.I)
-    for part in (case.address.get("line1"), case.address.get("landmark")):
-        for piece in (part or "").split(","):
-            if len(piece.strip()) > 2:
-                masked = re.sub(re.escape(piece.strip()), "[ADDRESS]", masked, flags=re.I)
-    return re.sub(r"\d{4,}", "[NUMBER]", masked)
+def mask(text: str, case: Case) -> str:
+    """Only words on our lists may leave. Everything else becomes [WORD] or [NUMBER]."""
+    names = {tokens(n).strip() for n in case.name.split()}
+    clocks: list[str] = []
+
+    def keep_clock(m: re.Match) -> str:
+        clocks.append(m.group())
+        return " [CLOCK] "
+
+    out = []
+    for piece in PIECES.split(CLOCK.sub(keep_clock, SPELLED.sub("[NUMBER]", text))):
+        word = tokens(piece).strip(" |")
+        if piece == "[CLOCK]":
+            out.append(clocks.pop(0))
+        elif not word or piece.startswith("["):
+            out.append(piece)
+        elif re.search(r"\d", word):
+            out.append("[NUMBER]")
+        elif word not in names and (word in KNOWN or _has_known_stem(word)):
+            out.append(piece)
+        else:
+            out.append("[WORD]")
+    return re.sub(r"\s+", " ", "".join(out)).strip()
 
 
-def may_contain_address(masked: str, asked: str) -> bool:
-    """When in doubt the message stays on our side."""
-    if asked in ("address", "landmark", "pincode"):
-        return True
-    return any(m.group().lower() not in AMBIGUOUS for m in ADDRESS_WORDS.finditer(masked))
+def _has_known_stem(word: str) -> bool:
+    return any(word.startswith(stem) and len(word) <= len(stem) + 4 for stem in STEMS)
+
+
+def says_enough(masked: str) -> bool:
+    """A message that is mostly blanks tells Gemini nothing, so do not ask."""
+    words = [w for w in PIECES.split(masked) if tokens(w).strip(" |") and not w.startswith("[")]
+    return len(words) >= 2 and len(words) >= len(re.findall(r"\[(?:WORD|NUMBER)\]", masked))
 
 
 def merge(rules: Reading, gemini: Reading) -> Reading:
-    """Gemini decides what was meant. What the rules know for certain stays."""
-    gemini.address = rules.address
-    gemini.note = rules.note
-    gemini.question = rules.question
-    gemini.avoid_days = rules.avoid_days - {gemini.day}
-    gemini.avoid_slots = rules.avoid_slots - {gemini.slot}
-    gemini.opt_out = gemini.opt_out or rules.opt_out
-    gemini.concession = gemini.concession or rules.concession
-    gemini.lang = rules.lang or gemini.lang
-    return gemini
+    """Gemini adds meaning. It never removes or overrules what the phrase lists found."""
+    rules.source = "rules and gemini"
+    rules.lang = rules.lang or gemini.lang
+    rules.abuse = rules.abuse or gemini.abuse
+    rules.concession = rules.concession or gemini.concession
+    rules.no = rules.no or gemini.no
+    # An opt-out cannot be undone, so on Gemini's word alone we only ask.
+    rules.maybe_stop = rules.maybe_stop or gemini.opt_out
+
+    rejects = {"refuse", "not_ordered"}
+    wants_it = rules.day or rules.slot or "deliver" in rules.wants
+    added = gemini.wants - (rejects if wants_it else set())
+    if rules.wants & rejects:
+        added -= {"deliver", "prepaid", "cash"}
+    rules.wants |= added
+    if not rules.wants & rejects:
+        if not rules.day and gemini.day not in rules.avoid_days:
+            rules.day = gemini.day
+        if not rules.slot and gemini.slot not in rules.avoid_slots:
+            rules.slot = gemini.slot
+        rules.any_time = rules.any_time or gemini.any_time
+
+    # A confirmation needs both: our own yes and Gemini's, with no doubt on either side.
+    agree = rules.yes and gemini.yes and not (gemini.no or gemini.opt_out)
+    rules.clear = rules.clear or bool(agree and not rules.doubt and not rules.concession)
+    rules.yes = rules.yes or gemini.yes
+    return rules
 
 
 def _question(memory: Memory) -> str:
