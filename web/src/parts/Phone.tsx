@@ -31,7 +31,8 @@ export function Phone({ id, suggestions, onChange }: {
     setData((c) =>
       c && !c.messages.some((m) => m.id === e.message!.id) ? { ...c, messages: [...c.messages, e.message!] } : c,
     );
-    if (e.message!.sender === "customer") setSending("");
+    // Ours has arrived. One from another tab must not make this tab wait for an answer.
+    if (e.message!.sender === "customer") setSending((ours) => ours && "");
   });
 
   async function send(words: string) {
