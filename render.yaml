@@ -1,0 +1,25 @@
+# Render Blueprint. Secrets marked `sync: false` are typed in once in the Render dashboard.
+services:
+  - type: web
+    name: ndr-rescue
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
+      - key: OPS_USER
+        value: ops
+      - key: OPS_PASSWORD # public test login for the judges, also in the README
+        value: dellivery-demo
+      - key: EVAL_ENABLED
+        value: "1"
+      - key: REPLAY_SAMPLES
+        value: "40"

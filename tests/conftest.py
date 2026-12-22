@@ -9,11 +9,13 @@ from httpx import ASGITransport, AsyncClient
 
 from app import db
 from app.agent.slots import IST
-from app.config import ROOT
+from app.config import ROOT, settings
 from app.feed import Feed
 from app.main import app
 from app.service import Service
 from tests.fake_tms import FakeTms
+
+settings().eval_enabled = True
 
 # A Tuesday, 11:00 in India. The window is Tue 22 to Fri 25 Dec.
 TUESDAY = datetime(2026, 12, 22, 11, 0, tzinfo=IST)

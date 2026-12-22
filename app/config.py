@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     tms_base_url: str = "https://d2fx6o52qv8n2b.cloudfront.net"
     tms_api_key: str = ""
 
-    eval_enabled: bool = True
+    eval_enabled: bool = False
 
     replay_samples: int = 0  # play this many pilot conversations into an empty console
 
