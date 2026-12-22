@@ -113,6 +113,12 @@ hinglish = "Delivery {day}, {slot} ko. Sahi hai? YES likhiye, main book kar deta
 hi = "डिलीवरी {day}, {slot} को। क्या यह सही है? हाँ लिखिए, मैं बुक कर देता हूँ।"
 ta = "டெலிவரி {day}, {slot}. சரியா? ஆம் என்று பதிலளித்தால் பதிவு செய்கிறேன்."
 
+[just_check]
+en = "Just to be sure:"
+hinglish = "Bas pakka karne ke liye:"
+hi = "बस पक्का करने के लिए:"
+ta = "உறுதி செய்துகொள்ள:"
+
 [confirm_address]
 en = "Please check the new address:\n{address}\nIs that right? Reply YES, or send the correction."
 hinglish = "Naya address check kar lijiye:\n{address}\nSahi hai? YES likhiye, ya sahi address bhej dijiye."

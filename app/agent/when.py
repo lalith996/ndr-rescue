@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from app.agent.slots import IST, SLOTS, slot_for_hour
-from app.agent.text import WORDS
+from app.agent.text import WORDS, phrases
 
 DAY_NAMES = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 WEEKDAYS = [getattr(WORDS, name) for name in DAY_NAMES]
@@ -47,8 +47,9 @@ DAY_MONTH = re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)? (?:of )?({_MONTH})(
 MONTH_DAY = re.compile(rf"(?<= )({_MONTH}) (\d{{1,2}})(?:st|nd|rd|th)?(?= )")
 DAY_ONLY = re.compile(
     r"(?<= )(\d{1,2})(?:st|nd|rd|th|ஆம்|ம்)? (?:tarikh|tareekh|tareek|taarikh|date|तारीख|தேதி|thethi)(?= )"
-    r"|(?<= )(?:on|by|for) (?:the )?(\d{1,2})(?:st|nd|rd|th)(?= )"
-    r"|^ (\d{1,2})(?:st|nd|rd|th) $"
+    r"|(?<= )(\d{1,2})(?:st|nd|rd|th)(?= )(?! (?:floor|flr|cross|main|block|street|road|phase|sector|time)\b)"
+    r"|(?<= )(\d{1,2}) (?:ko|को|அன்று)(?= )"
+    rf"|(?<= )(1[3-9]|2\d|3[01]) (?=(?:{phrases('morning')}|{phrases('afternoon')}|{phrases('evening')}) )"
 )
 NUMERIC_DATE = re.compile(
     r"(?<![\d/-])(\d{1,2})[/-](1[0-2]|0?[1-9])(?:[/-](?:20)?\d{2})?(?![\d/-])"
@@ -60,6 +61,11 @@ CLOCK_RANGE = re.compile(
     rf"(?<= )(\d{{1,2}})(?:_\d\d)? ?(?:to|till|se|से|and|\|) (\d{{1,2}})(?:_\d\d)? ?{_UNIT}(?= )"
 )
 AROUND = re.compile(r"(?<= )(after|before|by|around|till|post) (\d{1,2})(?:_\d\d)?(?= )")
+JOINS = re.compile(r"(?:ko|ki|ke|in|the|at|in the|को|की|के|ல|la)?")  # "kal ki subah" is one time
+SO = re.compile(
+    r"(?<= )(?:so|to|toh|then|isliye|islie|therefore|but|lekin|तो|इसलिए|लेकिन|அதனால|அதனால்|ஆனா|ஆனால்)(?= )"
+)
+NEXT = re.compile(r"(?<= )(?:next|agle|agli|अगले|अगली|அடுத்த) $")
 BEFORE = re.compile(r"(?:before|by|till) $|^ (?:se pehle|tak|से पहले|तक|க்குள்|munnadi|முன்)")
 
 
@@ -74,21 +80,36 @@ class When:
     spans: list[tuple[int, int]] = field(default_factory=list)
 
 
-def read_when(t: str, raw: str, now: datetime) -> When:
+@dataclass
+class Mention:
+    """One time in the message. "Kal subah" is one mention, "kal, ya subah" is two."""
+
+    start: int
+    end: int
+    day: date | None = None
+    slot: str | None = None
+    asked_for: bool = False  # in the same clause as "come" or "bhej do"
+    ruled_out: bool = False  # "kal nahi"
+    busy: bool = False  # "kal bahar hu"
+
+    @property
+    def out(self) -> bool:
+        return self.ruled_out or self.busy
+
+
+def read_when(t: str, raw: str, now: datetime, agreed_slot: str | None = None) -> When:
     """`t` is the output of text.tokens(), `raw` the cleaned text it came from."""
     today = now.astimezone(IST).date()
     out = When()
-    t = WORDS.time_greeting.sub(lambda m: " " * len(m.group()), t)
+    for harmless in (WORDS.time_greeting, WORDS.no_problem):
+        t = harmless.sub(lambda m: " " * len(m.group()), t)
 
     days = _find_days(t, raw, today)
-    slots = sorted(
-        (m.start(), m.end(), slot) for slot, words in SLOT_WORDS.items() for m in words.finditer(t)
-    )
+    slots = [(*m.span(), slot) for slot, words in SLOT_WORDS.items() for m in words.finditer(t)]
     out.spans = [(a, b) for a, b, _ in days + slots]
-    out.day, out.avoid_days = _pick(t, days)
-    out.slot, out.avoid_slots = _pick(t, slots)
+    _choose(out, _mentions(t, days, slots), bool(WORDS.correction.search(t)))
 
-    hour, span = _find_hour(t, out.slot)
+    hour, span = _find_hour(t, out.slot or agreed_slot)
     if hour is not None:
         out.spans.append(span)
         out.slot = out.slot or slot_for_hour(hour)
@@ -100,25 +121,92 @@ def read_when(t: str, raw: str, now: datetime) -> When:
     return out
 
 
-def _pick(t: str, found: list[tuple]) -> tuple:
-    """Choose the day (or slot) the customer wants, and list the ones they ruled out."""
-    wanted, avoided = [], set()
-    for start, end, value in found:
-        clause = _clause(t, start)
-        asks = bool(WORDS.deliver.search(clause))
-        if _negated(t, start, end, [f[0] for f in found]) or (
-            not asks and WORDS.unavailable.search(clause)
+def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
+    found = [Mention(a, b, day=v) for a, b, v in days] + [
+        Mention(a, b, slot=v) for a, b, v in slots
+    ]
+    found.sort(key=lambda m: m.start)
+    merged: list[Mention] = []
+    for m in found:
+        last = merged[-1] if merged else None
+        if last and bool(last.day) != bool(m.day) and not (last.day and last.slot):
+            if JOINS.fullmatch(t[last.end : m.start].strip()):
+                last.end, last.day, last.slot = m.end, last.day or m.day, last.slot or m.slot
+                continue
+        merged.append(m)
+
+    for i, m in enumerate(merged):
+        clause_start = t.rfind("|", 0, m.start) + 1
+        clause_end = t.find("|", m.end)
+        start = max(clause_start, merged[i - 1].end if i else 0)
+        end = clause_end if clause_end >= 0 else len(t)
+        end = min(end, merged[i + 1].start) if i + 1 < len(merged) else end
+        before, after = t[start : m.start].split(), t[m.end : end].split()
+        if start == clause_start and before[:1] == ["no"]:
+            before = before[1:]  # "No tomorrow evening" corrects us, it rules nothing out
+        m.asked_for = bool(WORDS.deliver.search(_clause(t, m.start)))
+        m.ruled_out = bool(
+            WORDS.not_before.search(f" {' '.join(before[-2:])} ")
+            or WORDS.not_after.search(f" {' '.join(after[:4])} ")
+        )
+    for phrase in WORDS.unavailable.finditer(t):
+        _mark_busy(t, phrase, merged)
+    return merged
+
+
+def _mark_busy(t: str, phrase: re.Match, mentions: list[Mention]) -> None:
+    """ "Kal bahar hu, parso bhejo": being out belongs to the time next to it."""
+    near = []
+    for m in mentions:
+        between = (
+            t[m.end : phrase.start()] if m.end <= phrase.start() else t[phrase.end() : m.start]
+        )
+        between = f" {between.strip()} "
+        if "|" not in between and not SO.search(between) and not WORDS.deliver.search(between):
+            near.append((len(between), m))
+    if near:
+        nearest = min(near, key=lambda n: n[0])[1]
+        nearest.busy = True
+        i = mentions.index(nearest)
+        if i and t[mentions[i - 1].end : nearest.start].strip() in (
+            "and",
+            "aur",
+            "or",
+            "ya",
+            "और",
+            "या",
         ):
-            avoided.add(value)
-        else:
-            wanted.append((asks, value))
-    wanted = [w for w in wanted if w[1] not in avoided]
-    if not wanted:
-        return None, avoided
+            mentions[i - 1].busy = True
+
+
+def _choose(out: When, mentions: list[Mention], corrected: bool) -> None:
+    """Pick the day and slot the customer wants, and list the ones they ruled out."""
+    never = {m.day or m.slot for m in mentions if m.ruled_out and not (m.day and m.slot)}
+    wanted = [m for m in mentions if not m.out and (m.asked_for or not never & {m.day, m.slot})]
+    if corrected:  # "tomorrow evening, no wait, Friday"
+        wanted.reverse()
     # "Who is home in the afternoon? Come in the evening": the clause that asks us to come wins.
-    best = [v for asks, v in wanted if asks] or [v for _, v in wanted]
-    choice = best[-1] if WORDS.correction.search(t) else best[0]
-    return choice, avoided
+    wanted.sort(key=lambda m: not m.asked_for)
+    with_day = next((m for m in wanted if m.day), None)
+    out.day = with_day and with_day.day
+    slots = [m.slot for m in wanted if m.slot]
+    out.slot = (with_day and not corrected and with_day.slot) or (slots[0] if slots else None)
+
+    for m in mentions:
+        if not m.out:
+            continue
+        if m.day and m.slot and not (out.day and out.day != m.day):
+            out.day = m.day  # "kal subah nahi, shaam ko": the day still stands
+            out.avoid_slots.add(m.slot)
+        elif m.day and m.busy and not out.day and out.slot:
+            out.day = m.day  # "kal busy hu, shaam ko aana"
+        elif m.day:
+            out.avoid_days.add(m.day)
+        else:
+            out.avoid_slots.add(m.slot)
+    out.avoid_days.discard(out.day)
+    if out.slot in out.avoid_slots and slots:
+        out.avoid_slots.discard(out.slot)
 
 
 def _find_days(t: str, raw: str, today: date) -> list[tuple[int, int, date]]:
@@ -142,7 +230,7 @@ def _find_days(t: str, raw: str, today: date) -> list[tuple[int, int, date]]:
         for m in words.finditer(t):
             add(m, today + timedelta(days=offset))
     for m in WORDS.tomorrow.finditer(t):
-        if m.group() in ("kal", "kl", "कल") and WORDS.past.search(_clause(t, m.start())):
+        if m.group() in ("kal", "kl", "कल") and _is_yesterday(t, m):
             continue
         add(m, today + timedelta(days=1))
     for m in DAY_MONTH.finditer(t):
@@ -150,11 +238,13 @@ def _find_days(t: str, raw: str, today: date) -> list[tuple[int, int, date]]:
     for m in MONTH_DAY.finditer(t):
         add(m, _upcoming(today, int(m[2]), MONTHS[m[1]]))
     for m in DAY_ONLY.finditer(t):
-        add(m, _upcoming(today, int(m[1] or m[2] or m[3])))
+        add(m, _upcoming(today, int(m[1] or m[2] or m[3] or m[4])))
     for weekday, words in enumerate(WEEKDAYS):
         for m in words.finditer(t):
             # "Sunday, 27 December" is one day, not two.
             ahead = today + timedelta(days=(weekday - today.weekday()) % 7)
+            if ahead == today and NEXT.search(t[: m.start()]):
+                ahead += timedelta(days=7)
             if not any(d.weekday() == weekday for _, _, d in found):
                 add(m, ahead)
     numeric = None if found else NUMERIC_DATE.search(raw)
@@ -178,14 +268,14 @@ def _clause(t: str, at: int) -> str:
     return " " + t[start : end if end >= 0 else None].strip() + " "
 
 
-def _negated(t: str, start: int, end: int, others: list[int]) -> bool:
-    """Is this day or slot ruled out? "not tomorrow", "kal nahi", "நாளை வேண்டாம்"."""
-    before = t[:start].rsplit("|", 1)[-1].split()[-2:]
-    if WORDS.not_before.search(f" {' '.join(before)} "):
+def _is_yesterday(t: str, kal: re.Match) -> bool:
+    """ "Kal phone band tha, kal shaam bhejo": the first kal is yesterday, the second tomorrow."""
+    end = t.find("|", kal.end())
+    after = f" {t[kal.end() : end if end >= 0 else None].split(' kal ')[0].strip()} "
+    if WORDS.past.search(after):
         return True
-    stop = min([o for o in others if o > start] + [len(t)])
-    after = t[end:stop].split("|", 1)[0].split()[:4]
-    return bool(WORDS.not_after.search(f" {' '.join(after)} "))
+    before = f" {t[: kal.start()].rsplit('|', 1)[-1].split(' kal ')[-1].strip()} "
+    return bool(WORDS.past.search(before)) and not after.strip()
 
 
 def _find_hour(t: str, slot: str | None) -> tuple[int | None, tuple[int, int]]:
@@ -202,16 +292,15 @@ def _find_hour(t: str, slot: str | None) -> tuple[int | None, tuple[int, int]]:
         return None, (0, 0)
     if not 1 <= hour <= 23:
         return None, (0, 0)
-    if (
-        unit.startswith("p")
-        and hour < 12
-        or not unit.startswith(("a", "p"))
-        and (hour <= 7 or (slot == "evening" and hour < 12))
-    ):
+    is_limit = BEFORE.search(t[: m.start()]) or BEFORE.search(t[m.end() :])
+    early = 1 if is_limit or m[1] in ("before", "by", "till") else 0
+    if hour < 12 and unit.startswith("p"):
         hour += 12
-    is_limit = BEFORE.search(t[: m.start()] + "") or BEFORE.search(t[m.end() :])
-    if is_limit or m[1] in ("before", "by", "till"):
-        hour -= 1
+    elif hour < 12 and not unit.startswith("a"):
+        # Nobody said am or pm: "before 8" next to an evening slot is 8 at night.
+        fits = [h for h in (hour, hour + 12) if slot and slot_for_hour(h - early) == slot]
+        hour = fits[0] if fits else hour + 12 if hour <= 7 else hour
+    hour -= early
     start, end = m.span()
     lead = re.search(r"(?:after|before|by|around|till|post) $", t[:start])
     return hour, (lead.start() if lead else start, end)

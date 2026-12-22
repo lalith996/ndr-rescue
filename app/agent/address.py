@@ -15,8 +15,18 @@ LABELLED_PIN = re.compile(
 )
 SHORT_PIN = re.compile(r"(?<!\d)(\d{5}|\d{7})(?!\d)")
 ANY_PIN = re.compile(r"(?<!\d)(\d{3,8})(?!\d)")
-PHONE = re.compile(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)")
-EMAIL = re.compile(r"\S+@\S+\.\w+")
+# Ten digits however they are grouped: 98765 43210, 987 654 3210, 98 76 54 32 10.
+PHONE = re.compile(r"(?<!\d)(?:\+?91[ .-]{0,2}|0)?[6-9](?:[ .()-]{0,2}\d){9}(?!\d)")
+AT_SIGN = re.compile(r"\S+ ?@ ?\S+")  # emails and UPI ids
+# "302 nahi 203", "not 302, 203": only the second one counts.
+_NUMBER = r"((?:[A-Za-z][-/]?)?\d[\w/-]*)"
+X_NOT_Y = [
+    re.compile(
+        rf"{_NUMBER}\s*(?:nahi+n?|nhi|नहीं|இல்ல|இல்லை|illa|illai)[ ,]+(?:hai |है |its |it is )?{_NUMBER}",
+        re.I,
+    ),
+    re.compile(rf"\bnot {_NUMBER}[ ,]+(?:but |its |it is |it's )?{_NUMBER}", re.I),
+]
 
 BEFORE_PLACE = r"(?:near by|nearby|near to|near|nr\.?|opposite to|opposite|opp\.?|behind|beside|next to|in front of|close to|adjacent to|backside of)"
 JUST = r"(?:thik |theek |bilkul |just |ekdum |ठीक |बिल्कुल |एकदम )?"
@@ -61,7 +71,7 @@ INTRO = re.compile(
     r"|(?:my |the |full |correct |right |new |complete |actual )+(?:address|adress) (?:is|should be)\s+(?!wrong|not|incorrect|galat|missing|incomplete)"
     r"|(?:sahi|pura|poora|naya|mera) (?:address|pata)\s*(?:hai|ye hai|yeh hai)?\s+(?!galat|wrong)"
     r"|\bit is\s+|\bit should be\s+|(?:सही |पूरा |नया |मेरा )+(?:पता|एड्रेस)\s*(?:है|यह है|ये है)?\s*[:\-,]?\s*(?!गलत)"
-    r"|(?:சரியான |முழு |புதிய |என் )+(?:முகவரி|அட்ரஸ்)\s*[:\-,]?\s*(?!தவறு))",
+    r"|(?:சரியான |முழு |புதிய |புது |என் )+(?:முகவரி|அட்ரஸ்)(?: இது| இதுதான்)?\s*[:\-,]?\s*(?!தவறு))",
     re.IGNORECASE,
 )
 CHATTER = re.compile(
@@ -79,6 +89,13 @@ EDGE_NOISE = re.compile(
     r"^(?:(?:deliver|send|bring|come|bhej(?:o|na|do)?|to|at|it|is|its|the address|address|my|new|on|and|aur|please|pls|sorry|no|yes"
     r"|haan|kindly|in|par|pe|ko|mein|main|i live|i stay|i am|we are|full|correct|sahi|ye|yeh|hai|है|और|कृपया)[\s:,\-]+)+"
     r"|(?:[\s,\-]+(?:hai|है|par|pe|ko|mein|please|pls|and|aur|bhej|do|bhejo|deliver|kar|karo|में|पर|को|भेजो|भेज|दीजिए|and|with|la|le|ku|dhaan|thaan|ஆகும்))+$",
+    re.IGNORECASE,
+)
+# "Flat number is 203" on its own changes the number and keeps the street.
+HOUSE_ONLY = re.compile(
+    r"^(?:(?:my|the|its?|new|correct|sahi|mera|naya) )*(flat|house|door|plot|room|unit|shop|makan|ghar|फ्लैट|मकान|வீடு|பிளாட்)?"
+    r"[ .]*(?:(?:number|no|num|nambar|नंबर|எண்)[ .]*)?(?:is|hai|है|:|-)?\s*"
+    r"((?:[A-Za-z][-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]{1,3})?)(?: (?:hai|है))?$",
     re.IGNORECASE,
 )
 NO_LANDMARK = re.compile(
@@ -107,14 +124,17 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     `is_other_talk(chunk)` says whether a chunk is about something else, such as a day or a
     payment, so "kal shaam ko bhej do" next to an address does not end up inside it.
     """
-    text = EMAIL.sub("[NUMBER]", clean(text))
+    text = AT_SIGN.sub("[NUMBER]", clean(text))
     text = PHONE.sub("[NUMBER]", text)
+    for pattern in X_NOT_Y:
+        text = pattern.sub(r"\2", text)
     parts: dict[str, str] = {}
 
-    if asked == "landmark" and not PIN.search(text):
+    if asked == "landmark" and not PIN.search(text) and "[" not in text:
         if NO_LANDMARK.match(text.strip(" .!")):
             return {"landmark": ""}, "[ADDRESS]"
-        if not is_other_talk(text) and not any(p.search(text) for p in LANDMARKS):
+        is_place = not (is_other_talk(text) or _asks_us(text) or _is_house(text))
+        if is_place and not any(p.search(text) for p in LANDMARKS):
             return {"landmark": text.strip(" .,!")}, "[ADDRESS]"
 
     # Pincode, including ones with a digit missing: those are for the agent to reject.
@@ -142,6 +162,34 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     return parts, re.sub(r"\s*\|[\s|]*", ", ", text).strip(" ,")
 
 
+def _asks_us(text: str) -> bool:
+    return "?" in text or bool(WORDS.question_word.search(tokens(text)))
+
+
+def _is_house(chunk: str) -> bool:
+    return bool(HOUSE_ONLY.match(_trim(chunk.split(",")[-1])))
+
+
+def merge_line(old: str, new: str) -> str:
+    """Customers correct an address in pieces. Work out what this piece replaces."""
+    house = HOUSE_ONLY.match(new)
+    if house:
+        number = " ".join(p for p in ((house[1] or "").capitalize(), house[2]) if p)
+        if not old:
+            return number
+        current = re.search(rf"(?:(\w+)\s+(?:(?:no|number)\.?\s*)?)?{HOUSE_NUMBER.pattern}", old)
+        if not current:
+            return f"{number}, {old}"
+        label = current[1] if current[1] and HOUSE_ONLY.match(f"{current[1]} 1") else None
+        start = current.start() if label or not current[1] else current.end(1) + 1
+        if label and not house[1]:
+            number = f"{label} {house[2]}"
+        return f"{old[:start]}{number}{old[current.end() :]}"
+    if not old or HOUSE_NUMBER.search(new) or new.lower() in old.lower():
+        return new if not old or HOUSE_NUMBER.search(new) else old
+    return f"{old}, {new}"
+
+
 def _find_landmark(text: str, is_other_talk) -> tuple[str, tuple[int, int]] | None:
     for i, pattern in enumerate(LANDMARKS):
         for m in reversed(list(pattern.finditer(text))):
@@ -160,10 +208,10 @@ def _find_landmark(text: str, is_other_talk) -> tuple[str, tuple[int, int]] | No
 
 
 def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[str, str]:
-    # "H.No. 12" must not be split at the dots.
+    # "H.No. 12, 3rd St. East" must not be split at the dots.
     text = re.sub(
-        r"\b(h|d|no|apt|bldg|st|rd|flr|opp|nr|dr|mr|mrs)\.\s*(?=\S)",
-        r"\1 ",
+        r"\b(?:(h|d)\.\s*(?=no\b)|(no)\.\s*(?=\w*\d)|(apt|bldg|st|rd|flr|opp|nr|dr|mr|mrs)\.\s*(?=\w))",
+        lambda m: next(g for g in m.groups() if g) + " ",
         text,
         flags=re.IGNORECASE,
     )
@@ -171,7 +219,7 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     chunks = re.split(r"([,;।|\n]|\.(?=\s|$)|[!?])", text[intro.end() :] if intro else text)
     head = text[: intro.end()] if intro else ""
 
-    expecting = asked == "address"
+    expecting = asked in ("address", "pincode")
     line: list[str] = []
     for i in range(0, len(chunks), 2):
         chunk = _trim(chunks[i])
@@ -201,7 +249,9 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     if found and not re.search(r"\d", found) and WORDS.small_talk.search(tokens(found)):
         return "", text
     # One loose number or word is not an address unless we asked for one.
-    if not (has_parts or expecting or intro) and not (len(line) > 1 or _is_full_line(found)):
+    house = HOUSE_ONLY.match(found)
+    enough = len(line) > 1 or _is_full_line(found) or (house and house[1])
+    if not (has_parts or expecting or intro) and not enough:
         return "", text
     return found, head + "".join(chunks)
 

@@ -12,7 +12,7 @@ class Reading:
     question: bool = False
     # Wants, in the customer's words: any of
     # deliver, refuse, not_ordered, prepaid, cash, human, wrong_number, received, never_came,
-    # wrong_address, about_order, where, charges, off_topic, greeting, thanks
+    # wrong_address, right_address, about_order, where, charges, off_topic, greeting, thanks
     wants: set[str] = field(default_factory=set)
     day: date | None = None
     slot: str | None = None
@@ -23,8 +23,13 @@ class Reading:
     address: dict[str, str] = field(default_factory=dict)
     note: str | None = None  # for the courier: "call before coming"
     opt_out: bool = False
+    maybe_stop: bool = False  # mentions stopping, but also wants something from us
     abuse: bool = False
     concession: bool = False  # asked for a refund, discount or freebie
+    # Only a clear message may confirm a write. Doubt is a question, a condition, a "not" or a
+    # price next to the answer. Without either there are just words we do not know.
+    clear: bool = False
+    doubt: bool = False
     sure: bool = True  # False: ask Gemini for a second opinion
     source: str = "rules"
 
@@ -41,7 +46,11 @@ class Reading:
     def summary(self) -> dict:
         """Safe to log and show on the timeline: no address text."""
         out = {"read_by": self.source}
-        flags = [k for k in ("yes", "no", "opt_out", "abuse", "concession") if getattr(self, k)]
+        flags = [
+            k
+            for k in ("yes", "no", "opt_out", "maybe_stop", "abuse", "concession")
+            if getattr(self, k)
+        ]
         if intents := sorted(self.wants) + flags:
             out["intent"] = ", ".join(intents)
         if self.day:

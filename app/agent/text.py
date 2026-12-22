@@ -11,8 +11,8 @@ ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff"))
 
 
 def clean(text: str) -> str:
-    """NFC, ASCII digits, straight quotes, single spaces. Keeps case and punctuation."""
-    text = unicodedata.normalize("NFC", text).translate(INDIC_DIGITS).translate(ZERO_WIDTH)
+    """One form per character, ASCII digits, single spaces. Keeps case and punctuation."""
+    text = unicodedata.normalize("NFKC", text).translate(INDIC_DIGITS).translate(ZERO_WIDTH)
     return re.sub(r"\s+", " ", text.replace("’", "'").replace("`", "'")).strip()
 
 
@@ -28,20 +28,25 @@ def tokens(text: str) -> str:
     return " " + re.sub(r"\s+", " ", t).strip() + " "
 
 
-def _compile(words: str) -> re.Pattern:
-    """Whole-word phrases, longest first. A trailing * matches any ending.
-
-    Python's \\b breaks inside Indic words (vowel signs are not \\w), so match on spaces.
-    """
-    items = {" ".join(w.split()) for w in unicodedata.normalize("NFC", words).split(",")} - {""}
-    ordered = sorted(items, key=len, reverse=True)
-    body = "|".join(re.escape(w).replace(r"\*", r"[^ |]*") for w in ordered)
-    return re.compile(rf"(?<= )(?:{body})(?= )")
+PHRASES = {
+    name: sorted(
+        {" ".join(w.split()) for w in unicodedata.normalize("NFKC", words).split(",")} - {""}
+    )
+    for name, words in tomllib.loads(Path(__file__).with_name("phrases.toml").read_text()).items()
+}
 
 
-# WORDS.yes, WORDS.deliver, WORDS.monday ... one compiled pattern per entry in phrases.toml.
-_PHRASES = tomllib.loads(Path(__file__).with_name("phrases.toml").read_text())
-WORDS = SimpleNamespace(**{name: _compile(words) for name, words in _PHRASES.items()})
+def phrases(name: str) -> str:
+    """One entry of phrases.toml as a regex, longest first. A trailing * matches any ending."""
+    ordered = sorted(PHRASES[name], key=len, reverse=True)
+    return "|".join(re.escape(w).replace(r"\*", r"[^ |]*") for w in ordered)
+
+
+# WORDS.yes, WORDS.deliver, WORDS.monday ... one compiled pattern per entry. They match on
+# spaces, because \b breaks inside Indic words (vowel signs are not \w).
+WORDS = SimpleNamespace(
+    **{name: re.compile(rf"(?<= )(?:{phrases(name)})(?= )") for name in PHRASES}
+)
 
 
 def clauses(t: str) -> list[str]:
