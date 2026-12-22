@@ -1,3 +1,4 @@
+import asyncio
 import os
 from datetime import datetime
 
@@ -13,6 +14,7 @@ from app.config import ROOT, settings
 from app.feed import Feed
 from app.main import app
 from app.service import Service
+from app.tms import RateLimiter, Tms
 from tests.fake_tms import FakeTms
 
 settings().eval_enabled = True
@@ -45,13 +47,24 @@ async def database():
     await db.close()
 
 
+class TestService(Service):
+    """Without the wait of a real 30-a-minute limit. test_tms.py covers the limiter itself."""
+
+    __test__ = False
+
+    def _client(self, api_key: str) -> Tms:
+        client = super()._client(api_key)
+        client.limiter = RateLimiter(per_minute=100_000)
+        return client
+
+
 class World:
     """The whole app on a fake TMS and a clock the test controls."""
 
     def __init__(self):
         self.now = TUESDAY
         self.tms = FakeTms(lambda: self.now)
-        self.service = Service(transport=self.tms, clock=lambda: self.now)
+        self.service = TestService(transport=self.tms, clock=lambda: self.now)
         self.feed = Feed(self.service)
 
     async def chat(self, awb: str, *turns: str) -> tuple[str, list[str]]:
@@ -62,6 +75,22 @@ class World:
         for turn in turns:
             heard += await self.say(cid, turn)
         return cid, heard
+
+    async def retries(self) -> None:
+        """Let the background retries run until nothing is left to finish."""
+        await asyncio.sleep(0.02)
+        async with asyncio.timeout(3):
+            while self.service.finishing:
+                await asyncio.sleep(0.01)
+
+    async def crash(self) -> None:
+        """Kill the process in the middle of whatever it is doing and start a new one."""
+        await self.service.stop()
+        self.service = TestService(transport=self.tms, clock=lambda: self.now)
+        self.feed = Feed(self.service)
+        app.state.service, app.state.feed = self.service, self.feed
+        await self.service.start()
+        await asyncio.sleep(0)
 
     async def say(self, cid: str, text: str) -> list[str]:
         r = await self.http.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})

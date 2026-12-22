@@ -36,6 +36,9 @@ class TmsUnavailable(TmsError):
     """We gave up waiting. After a write, this means the outcome is unknown."""
 
 
+LONGEST_QUEUE = 75  # seconds. A full window clears in 60; a customer should not wait longer.
+
+
 class RateLimiter:
     """Sliding 60-second window. Background reads leave room for live conversations."""
 
@@ -45,10 +48,14 @@ class RateLimiter:
         self.sent: deque[float] = deque()
         self.paused_until = 0.0
 
-    async def wait(self, background: bool = False) -> None:
+    async def wait(self, background: bool = False) -> float:
+        """Wait for our turn. Returns how long that took, in seconds."""
         limit = self.background_limit if background else self.per_minute
+        joined = time.monotonic()
         while True:
             now = time.monotonic()
+            if not background and now - joined > LONGEST_QUEUE:
+                raise TmsUnavailable("queue full", ["queue full"])
             while self.sent and self.sent[0] <= now - 60:
                 self.sent.popleft()
             if now < self.paused_until:
@@ -57,7 +64,7 @@ class RateLimiter:
                 await asyncio.sleep(self.sent[len(self.sent) - limit] + 60 - now)
             else:
                 self.sent.append(now)
-                return
+                return now - joined
 
     def pause(self, seconds: float) -> None:
         self.paused_until = max(self.paused_until, time.monotonic() + seconds)
@@ -149,7 +156,7 @@ class Tms:
         tries: list[str] = []
 
         while True:
-            await self.limiter.wait(background)
+            give_up_at += await self.limiter.wait(background)  # queueing is not the TMS failing
             delay = self.backoff * 2 ** len(tries) * random.uniform(0.7, 1.3)
             try:
                 r = await self.http.request(method, path, params=params, json=json, headers=headers)

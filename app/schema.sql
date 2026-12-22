@@ -83,7 +83,7 @@ create table if not exists writes (
     action          text not null,              -- reattempt | address | prepaid | rto | opt_out
     body            jsonb not null,
     idem_key        text not null unique,
-    status          text not null default 'pending', -- pending | done | rejected | mismatch
+    status          text not null default 'pending', -- pending | done | rejected | mismatch | cancelled
     attempts        int not null default 0,
     result          jsonb,
     error           text,
@@ -95,7 +95,7 @@ create index if not exists writes_by_conversation on writes (conversation_id, id
 -- Last line of defence against double-booking: the database refuses a second live
 -- re-attempt for the same failed delivery, whoever asks for it.
 create unique index if not exists one_reattempt_per_ndr
-    on writes (ndr) where action = 'reattempt' and status <> 'rejected';
+    on writes (ndr) where action = 'reattempt' and status in ('pending', 'done', 'mismatch');
 
 create table if not exists opt_outs (
     tenant_id text not null references tenants(id),

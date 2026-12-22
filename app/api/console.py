@@ -202,7 +202,11 @@ async def act(cid: str, body: DeskAction, request: Request, user: User) -> dict:
     if written.status == "rejected":
         why = {
             "ALREADY_BOOKED": "A re-attempt is already booked. A second one would double-book the courier.",
-            "OPTED_OUT": "This customer opted out, so the TMS refuses changes.",
+            "OPTED_OUT": "This customer said STOP, so nothing can be changed or sent from here.",
+            "RETURNED": "This parcel is already on its way back to the seller.",
+            "STILL_SAVING": "The TMS has not confirmed the last change yet. Try again in a minute.",
+            "NOT_WAITING": "The TMS says this parcel is no longer waiting for a re-attempt.",
+            "BAD_DATE": "That slot is already over. Pick a later one.",
         }
         raise HTTPException(409, why.get(written.code, f"TMS said {written.code}"))
     return {"status": written.status}

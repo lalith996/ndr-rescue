@@ -1,6 +1,9 @@
 """STOP, reminders, people taking over, and the console's view of it all."""
 
+import asyncio
 from datetime import timedelta
+
+import psycopg
 
 from app import db
 from app.config import settings
@@ -184,3 +187,76 @@ async def test_timeline_and_logs_hold_no_private_data(world, caplog):
     timeline = str(await db.rows("select kind, detail from events")) + caplog.text
     for private in ("Rose Villa", "SBI", "400021", "9167021521", "Kavya", "judge-key"):
         assert private not in timeline
+
+
+async def test_a_reminder_that_is_late_waits_for_the_morning(world):
+    world.now = world.now.replace(hour=20)
+    cid = await live_chat(world)
+    world.now = world.now.replace(hour=23)  # we were down at 20:30
+    await world.crash()
+    await world.service.nudge(cid)
+    assert len(await texts(cid)) == 1
+    world.now += timedelta(hours=10, minutes=1)
+    await world.service.nudge(cid)
+    assert len(await texts(cid)) == 2
+
+
+async def test_a_new_message_during_someone_elses_reminder_keeps_its_timer(world):
+    a, b = await live_chat(world), await live_chat(world)
+    world.now += timedelta(minutes=settings().reminder_minutes + 1)
+    await world.service.locks[a].acquire()
+    timers = asyncio.create_task(world.service._timers())
+    await asyncio.sleep(0.02)
+    await world.service.hear(b, "tomorrow")
+    world.service.locks[a].release()
+    await asyncio.sleep(0.1)
+    timers.cancel()
+    assert b in world.service.due
+
+
+async def test_one_client_per_key_however_many_ask_at_once(world):
+    tenants = await asyncio.gather(*(world.service.tenant("same-key", "eval") for _ in range(20)))
+    clients = {id(await world.service.tms(t)) for t in tenants}
+    assert len(clients) == len(world.service.clients) == 1
+
+
+async def test_webhook_leaves_old_and_backlog_failures_to_the_desk(world):
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    backlog = world.tms.add()
+    await world.feed.sync()  # the first import
+    old = world.tms.add(attempted_at="2026-12-15T05:30:00.000Z")
+    for awb in (backlog, old, "NO-SUCH-AWB"):
+        await world.feed.webhook({"awb": awb})
+    assert await db.rows("select 1 from conversations") == []
+
+
+async def test_one_bad_moment_does_not_lose_a_failed_delivery(world, monkeypatch):
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    awb, save, broken = world.tms.add(), world.service.save_ndr, [True]
+
+    async def flaky(*args):
+        if broken:
+            broken.pop()
+            raise psycopg.OperationalError("connection lost")
+        return await save(*args)
+
+    monkeypatch.setattr(world.service, "save_ndr", flaky)
+    await world.feed.webhook({"awb": awb})
+    assert world.feed.waiting == {awb}
+    await world.feed.contact_waiting()
+    assert (await db.row("select count(*) as n from conversations"))["n"] == 1
+
+
+async def test_the_feed_keeps_polling_after_an_error(world, monkeypatch):
+    calls = []
+
+    async def sync():
+        calls.append(1)
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(world.feed, "sync", sync)
+    monkeypatch.setattr(settings(), "poll_minutes", 0)
+    poll = asyncio.create_task(world.feed._poll())
+    await asyncio.sleep(0.05)
+    assert len(calls) > 1 and not poll.done()
+    poll.cancel()

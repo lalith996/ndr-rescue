@@ -85,3 +85,19 @@ async def test_limiter_keeps_room_for_live_chats(monkeypatch):
     assert not waits
     await limiter.wait(background=True)  # the poller has used its share
     assert 59 < waits[0] <= 60
+
+
+async def test_time_in_the_queue_does_not_use_up_the_retries(fake, monkeypatch):
+    clock = [1000.0]
+
+    async def fake_sleep(seconds):
+        clock[0] += seconds
+
+    monkeypatch.setattr(tms_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(tms_module.time, "monotonic", lambda: clock[0])
+    tms = Tms("https://tms.test", "key", transport=fake)
+    tms.limiter.sent.extend([clock[0]] * 30)  # this minute is used up
+    awb = fake.add()
+    fake.faults = ["500"]
+    _, tries = await tms.write(awb, "reattempt", TOMORROW, "k1")
+    assert tries == ["error 500", "ok"]

@@ -5,6 +5,7 @@ probed on 21 and 22 Dec. The one thing the sandbox never did for us is lose a re
 `faults` can.
 """
 
+import asyncio
 import json
 from datetime import date, datetime, timedelta
 
@@ -28,6 +29,7 @@ class FakeTms(httpx.AsyncBaseTransport):
         # "500" fails before committing, "500_after" commits and then fails.
         self.faults: list[str] = []
         self.read_faults: list[str] = []
+        self.gate: asyncio.Event | None = None  # when set, writes wait here
 
     def add(self, reason="CUSTOMER_NOT_REACHABLE", language="en", **extra) -> str:
         n = len(self.ndrs) + 1
@@ -77,6 +79,8 @@ class FakeTms(httpx.AsyncBaseTransport):
                 return self._fault(self.read_faults.pop(0))
             return self._read(path, request.url.params)
 
+        if self.gate:
+            await self.gate.wait()
         fault = self.faults.pop(0) if self.faults else None
         if fault in ("500", "429"):
             return self._fault(fault)

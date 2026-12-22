@@ -65,6 +65,11 @@ class Memory:
     stuck: int = 0
     saving: bool = False  # the customer said yes and the TMS has not confirmed everything yet
 
+    @property
+    def is_settled(self) -> bool:
+        """Booked or going back: there is nothing left to ask."""
+        return bool(self.booked) or self.outcome == "rto"
+
     def dump(self) -> dict:
         return asdict(self)
 
@@ -131,6 +136,8 @@ class Chat:
     async def carry_on(self) -> str | None:
         """Called once a slow write has finally landed, or after a restart."""
         await self._carry_out()
+        if self.m.saving:
+            self.said.pop()  # they already know that we are still saving it
         return self._message()
 
     def give_up(self) -> str | None:
@@ -146,16 +153,26 @@ class Chat:
         if action == "address":
             self.say("address_saved")
             return self._message()
-        m.outcome = action
         if action == "prepaid":
+            m.outcome = m.outcome if m.booked else "prepaid"
             self.say("prepaid_done", link=shipment.get("payment_link", ""))
             return self._message()
-        m.status, m.handoff_reason, m.plan, m.saving = "resolved", None, {}, False
+        m.outcome, m.status, m.handoff_reason = action, "resolved", None
+        m.plan, m.saving = {}, False
         if action == "rto":
+            m.booked = None
             self.say("return_done")
         else:
             self._booked(shipment["next_attempt"])
         return self._message()
+
+    def landed_late(self, action: str, shipment: dict) -> str | None:
+        """A write that got through after we had handed the chat to a person."""
+        status, reason = self.m.status, self.m.handoff_reason
+        told = self.desk_did(action, shipment)
+        if status == "human" and reason != "tms_down":  # they still need that person
+            self.m.status, self.m.handoff_reason = status, reason
+        return told
 
     # Deciding
 
@@ -168,9 +185,9 @@ class Chat:
             return
         if self._progress() != before:
             m.stuck = 0
-        elif not self._is_settled() or not self._understood(r):
+        elif not self.m.is_settled or not self._understood(r):
             m.stuck += 1 if self._understood(r) else 2
-        if m.stuck >= STUCK or (m.turns > MAX_TURNS and not self._is_settled()):
+        if m.stuck >= STUCK or (m.turns > MAX_TURNS and not self.m.is_settled):
             self.said = []
             self.hand_off("not_understood")
         elif r.maybe_stop:
@@ -185,9 +202,6 @@ class Chat:
         m = self.m
         plan = {k: v for k, v in m.plan.items() if k != "offered"}
         return plan, dict(m.address), m.day, m.slot
-
-    def _is_settled(self) -> bool:
-        return bool(self.m.booked) or self.m.outcome == "rto"
 
     @staticmethod
     def _understood(r: Reading) -> bool:
@@ -207,10 +221,10 @@ class Chat:
         if switched_off := self._not_allowed(r):
             return self.hand_off(f"{switched_off}_not_allowed")
         if r.abuse and not r.usable and not r.yes:
-            m.status, m.plan = "resolved" if self._is_settled() else "closed", {}
+            m.status, m.plan = "resolved" if self.m.is_settled else "closed", {}
             return self.say("close_politely")
         # A closed chat reopens when the customer comes back, but a booking stays a booking.
-        m.status = "resolved" if self._is_settled() else "open"
+        m.status = "resolved" if self.m.is_settled else "open"
         if m.outcome == "rto":
             return self._after_return(r)
         if m.booked and self._wants_other_slot(r):
@@ -229,7 +243,7 @@ class Chat:
         if r.concession:
             self.say("no_promise_short")
             if not (r.day or r.slot or r.address or r.wants & {"prepaid", "refuse", "not_ordered"}):
-                if self._is_settled() or m.asked != "opening":
+                if self.m.is_settled or m.asked != "opening":
                     return self._ask_again()
                 self.said = []
                 return self.say("no_promise")
@@ -477,7 +491,7 @@ class Chat:
             self.say("note_added")
         elif "off_topic" in r.wants:
             self.say("off_topic")
-        elif self._is_settled() and "thanks" in r.wants:
+        elif self.m.is_settled and "thanks" in r.wants:
             return self.say("welcome")
         elif not self._understood(r):
             self.say("unclear")
@@ -581,6 +595,8 @@ class Chat:
             self.say("saving")
             return False
         m.saving = False
+        if m.status == "human":
+            return False  # a person has this chat, and the timeline shows them what happened
         if result.code == "OPTED_OUT":
             m.status, m.plan, self.said = "opted_out", {}, []
         elif result.code in ("BAD_PINCODE", "NOT_SERVICEABLE"):

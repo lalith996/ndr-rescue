@@ -13,7 +13,7 @@ from app import db
 from app.agent.slots import IST
 from app.config import settings
 from app.service import CHAT_HOURS, Service
-from app.tms import Tms, TmsError
+from app.tms import Tms, TmsError, TmsRejected, TmsUnavailable
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +74,8 @@ class Feed:
                 await self.sync()
             except TmsError as e:
                 log.warning("feed read stopped early: %s", e.code)
+            except Exception:  # e.g. the database was asleep. The next round catches up.
+                log.exception("feed read failed")
             await asyncio.sleep(settings().poll_minutes * 60)
 
     async def sync(self) -> int:
@@ -94,10 +96,7 @@ class Feed:
             added += len(new)
             if backlog:
                 continue
-            cutoff = self.service.clock() - FRESH
-            self.waiting.update(
-                n["awb"] for n in new if datetime.fromisoformat(n["attempted_at"]) > cutoff
-            )
+            self.waiting.update(n["awb"] for n in new if self._is_fresh(n))
         if backlog:
             await db.run(
                 "update tenants set imported_at = %s where id = %s", self.service.clock(), self.desk
@@ -109,22 +108,36 @@ class Feed:
     async def webhook(self, payload: dict) -> None:
         """We only take the AWB from the event and read the rest from the TMS ourselves."""
         awb = _find_awb(payload)
-        if awb:
-            self.waiting.add(awb)
-            await self.contact_waiting()
+        if not awb:
+            return
+        ndr = await (await self.service.tms(self.desk)).ndr(awb, background=True)
+        # Seen before: contacted, waiting, or backlog that only the desk may start.
+        if not ndr or ndr["ndr_id"] in self.known or not self._is_fresh(ndr):
+            return
+        self.waiting.add(awb)
+        await self.contact_waiting()
+
+    def _is_fresh(self, ndr: dict) -> bool:
+        return datetime.fromisoformat(ndr["attempted_at"]) > self.service.clock() - FRESH
 
     async def contact_waiting(self) -> None:
         if self.service.clock().astimezone(IST).hour not in CHAT_HOURS:
             return
-        while self.waiting:
-            awb = self.waiting.pop()
-            try:
-                await self.service.open(self.desk, awb, "live", background=True)
-            except TmsError as e:
-                log.warning("could not start a chat, will retry on the next read: %s", e.code)
-                if e.code != "NOT_FOUND":
-                    self.waiting.add(awb)
-                return
+        failed = set()
+        try:
+            while self.waiting:
+                awb = self.waiting.pop()
+                try:
+                    await self.service.open(self.desk, awb, "live", background=True)
+                except TmsRejected as e:
+                    log.warning("the TMS refused to show a failed delivery: %s", e.code)
+                except Exception as e:
+                    failed.add(awb)
+                    log.warning("could not start a chat, will retry: %s", type(e).__name__)
+                    if isinstance(e, TmsUnavailable):
+                        break  # the others would fail as well
+        finally:
+            self.waiting |= failed
 
     async def contact_backlog(self, count: int) -> int:
         """Start chats for the most recent failures nobody has contacted yet."""
