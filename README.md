@@ -108,7 +108,7 @@ Also there, because the desk will ask for it: customers who say "nobody came" ar
 ## Known limits
 
 - New wording is misread now and then. See the table above.
-- Gemini runs in the live version, but it has seen few real messages so far. An answer takes two to six seconds. After six seconds the phrase lists decide alone, and the app works without it. What a wrong answer from it can do is tested with a stand-in that is wrong on purpose.
+- Gemini runs in the live version, but it has seen few real messages so far. An answer usually takes one to four seconds. After six the phrase lists decide alone, and the app works without it. What a wrong answer from it can do is tested with a stand-in that is wrong on purpose.
 - The chat is a web page that looks like WhatsApp. It is not connected to WhatsApp.
 - "Rescued" means the change is in the TMS. The sandbox does not say whether the parcel was then delivered.
 - Slot hours (12:00, 16:00, 20:00) are an assumption. They decide which slot "5 baje" falls in, and how late a slot can still be booked for today.
@@ -140,6 +140,7 @@ Mistakes the AI made, and how they were caught:
 - "Ok, but I will pay only 300" was taken as a yes and booked, and "my phone was off, I got no message" as STOP. A yes must now be a plain yes, and STOP is read from the whole sentence.
 - A slow write that finished after STOP still sent the customer "your delivery is booked". Every message now passes one check.
 - An address changed from A to B and back to A was reported as saved but never sent, because its key was already used.
+- The Gemini library loads itself on first use. On the free server that took six seconds after every restart, and every chat waited. Found by timing messages on the live link. It now loads at startup.
 - Masking looked for private words and missed names, areas and split phone numbers. It now lets only everyday words through.
 - "Time to settle" counted scripted customers and parcels the desk settled alone. It now counts only customers who answered.
 - "Day after day after day after" kept the server busy for minutes, and so did a long "yes, cash, cash, cash". Both came from rules that tried every way to split a sentence. I then ran every phrase we know, repeated to 1,000 characters, and kept the worst ones as tests.
