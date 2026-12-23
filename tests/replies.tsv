@@ -1576,3 +1576,11 @@ open	V:23e;!land:varadhan anna	varadhan anna kitta kudunga naalaikku saayangaala
 # A pincode we cannot use
 address	W0;!pin:400013;!a:confirm	Flat 5, Green Park, near sbi atm, 11001 || yes sorry typo
 address	W0;st:human	Flat 5, Green Park, near sbi atm, 110017 || yes its correct
+# "I don't like it" is a refusal, "I don't like waiting" is not
+open_ref	W0;R	மனசு மாறிடுச்சு, அந்த பொருள் பிடிக்கல எனக்கு
+open_ref	W0;R	pidikkala enakku
+open_ref	W0;R	i dont like it
+open	W0;R	pasand nahi aaya
+open	W0;R	पसंद नहीं है मुझे
+open	W0;!R	changed my mind, send it
+open	W0;V:23e;!R	tomorrow evening || i dont like waiting

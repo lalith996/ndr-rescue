@@ -4,6 +4,7 @@ It only fills in a form (intent, day, slot). It never sees addresses, phone numb
 names, never writes to the customer, and cannot confirm a TMS write on its own.
 """
 
+import asyncio
 import json
 import logging
 import time
@@ -41,6 +42,7 @@ INTENTS = {
     "thanks": "says thanks",
     "greeting": "only says hello",
 }
+LONGEST_WAIT = 6  # seconds, with the second try. After that the phrase lists have to do
 FLAGS = ("yes", "no", "opt_out", "concession", "abuse")
 
 SCHEMA = {
@@ -93,25 +95,15 @@ class Usage:
 class Gemini:
     def __init__(self, api_key: str, model: str):
         self.model = model
-        self.client = genai.Client(api_key=api_key, http_options={"retry_options": {"attempts": 1}})
+        # Now and then Google answers "503, overloaded", and is fine half a second later.
+        self.client = genai.Client(api_key=api_key, http_options={"retry_options": {"attempts": 2}})
 
     async def read(self, masked: str, question: str, now: datetime) -> tuple[Reading | None, Usage]:
         usage = Usage(self.model)
         started = time.monotonic()
         try:
-            answer = await self.client.aio.interactions.create(
-                model=self.model,
-                system_instruction=PROMPT.format(
-                    today=now.astimezone(IST).strftime("%A, %d %B %Y, %H:%M"),
-                    question=question,
-                    intents="\n".join(f"- {name}: {what}" for name, what in INTENTS.items()),
-                ),
-                input=f"Customer message:\n{masked}",
-                generation_config={"thinking_level": "minimal"},
-                response_format={"type": "text", "mime_type": "application/json", "schema": SCHEMA},
-                store=False,
-                timeout=6,
-            )
+            async with asyncio.timeout(LONGEST_WAIT):
+                answer = await self._ask(masked, question, now)
             if answer.usage:
                 usage.tokens_in = answer.usage.total_input_tokens or 0
                 usage.tokens_out = (answer.usage.total_output_tokens or 0) + (
@@ -124,6 +116,20 @@ class Gemini:
             reading = None
         usage.ms = round((time.monotonic() - started) * 1000)
         return reading, usage
+
+    async def _ask(self, masked: str, question: str, now: datetime):
+        return await self.client.aio.interactions.create(
+            model=self.model,
+            system_instruction=PROMPT.format(
+                today=now.astimezone(IST).strftime("%A, %d %B %Y, %H:%M"),
+                question=question,
+                intents="\n".join(f"- {name}: {what}" for name, what in INTENTS.items()),
+            ),
+            input=f"Customer message:\n{masked}",
+            generation_config={"thinking_level": "minimal"},
+            response_format={"type": "text", "mime_type": "application/json", "schema": SCHEMA},
+            store=False,
+        )
 
 
 def to_reading(form: dict) -> Reading:

@@ -321,10 +321,12 @@ dont_want = """
 dont want, do not want, didnt want, no need, dont need, not needed, not required, not want,
 nahi chahiye, chahiye hi nahi, chahiye nahi, nahi mangta, vendam, thevai illa, thevaiyillai,
 dont wish, no use, zarurat nahi, zaroorat nahi, jarurat nahi, nahi lena, nahi lunga, nahi lungi,
-nahi lenge, thevai illai, thevaillai,
+nahi lenge, thevai illai, thevaillai, dont like it, dont like this, dont like the*, didnt like it,
+didnt like the*, do not like it, not liking it, pasand nahi, pasand nahi aaya, pasand nahi aayi,
+pidikkala, pidikala, pudikala, pudikkala, pidikkavillai,
 नहीं चाहिए, नही चाहिए, नहीं चाहिये, चाहिए ही नहीं, ज़रूरत नहीं, जरूरत नहीं, नहीं लेना, नहीं लूँगा,
-नहीं लूंगा, नहीं लूँगी, नहीं लूंगी, नहीं लेंगे,
-வேண்டாம், வேணாம், வேண்டா, தேவையில்லை, தேவை இல்லை, வேணா,
+नहीं लूंगा, नहीं लूँगी, नहीं लूंगी, नहीं लेंगे, पसंद नहीं, पसंद नहीं आया, पसन्द नहीं,
+வேண்டாம், வேணாம், வேண்டா, தேவையில்லை, தேவை இல்லை, வேணா, பிடிக்கல*, பிடிக்கவில்லை, புடிக்கல*,
 """
 
 # "I don't need a call" does not refuse the parcel.
