@@ -102,7 +102,7 @@ LANDMARKS = [
     re.compile(rf"(?<!\w){BEFORE_PLACE}\s+(?:the |to )?{_PLACE}{_END}", re.IGNORECASE),
     # "Paas mein Hanuman mandir hai", "அருகில் பிள்ளையார் கோவில் உள்ளது"
     re.compile(
-        r"(?:^|(?<=[,;।|\n.]))\s*(?:(?:mere |hamare |ghar ke |मेरे |हमारे |घर के |வீட்டுக்கு |வீட்டு )?"
+        r"(?:^|(?<=[,;।|\n.]))\s*(?:(?:(?:mere |hamare |मेरे |हमारे )?(?:ghar ke |घर के )?|வீட்டுக்கு |வீட்டு )"
         r"(?:paas|bagal|samne|saamne|peeche|piche|पास|बगल|सामने|पीछे)(?: mein| me| hi| में| ही)*"
         r"|அருகில்|அருகே|பக்கத்தில்|பக்கத்துல|எதிரில்|எதிர்ல|எதிரே|pakkathula|arugil|edhirla)"
         rf"\s+(?:ek |एक |ஒரு |oru )?{_PLACE}\s+(?:hai|है|உள்ளது|இருக்கு\S*|இருக்கிறது|irukku|iruku){_END}",
@@ -114,15 +114,31 @@ LANDMARKS = [
 ADDRESS_WORDS = re.compile(
     r"\b(?:flat|house|home no|plot|block|sector|sec|road|rd|street|st|nagar|colony|apartments?|apts?|appartment"
     r"|society|lane|cross|main|floor|flr|tower|villa|layout|phase|stage|gali|galli|mohalla|chowk|marg"
-    r"|wing|room|door|h ?no|d ?no|building|bldg|enclave|park|vihar|puram|salai|theru|garden|gardens|residency"
+    r"|nilayam|illam|sadan|kutir|nivas|wada|wing|room|door|h ?no|d ?no|building|bldg|enclave|park|vihar|puram|salai|theru|garden|gardens|residency"
     r"|heights|extension|extn|bazar|bazaar|market|quarters?|chawl|niwas|bhavan|bhawan|manzil|complex|avenue"
     r"|ward|village|post|hostel|pg|ngr|peth|ganj|wadi|qr no|qtr no|qtr|makan|ghar no|ghar number|terrace|plaza|estate|township)\b"
-    r"|मकान|फ्लैट|फ़्लैट|गली|नगर|कॉलोनी|कालोनी|रोड|सड़क|मोहल्ला|सेक्टर|अपार्टमेंट|टावर|ब्लॉक|मार्ग|भवन|प्लॉट|विहार|बिल्डिंग|इमारत|सोसाइटी|सोसायटी|मंज़िल|मंजिल|एन्क्लेव"
-    r"|தெரு|சாலை|நகர்|வீடு|பிளாட்|ஃப்ளாட்|பிளாட்|மாடி|அபார்ட்மெண்ட்|காலனி|கதவு எண்|ரோடு|கிராஸ்|வீட்டு எண்|பிளாக்",
+    r"|मकान|फ्लैट|फ़्लैट|गली|नगर|कॉलोनी|कालोनी|रोड|सड़क|मोहल्ला|सेक्टर|अपार्टमेंट|टावर|ब्लॉक|मार्ग|भवन|पेठ|वाडा|प्लॉट|विहार|बिल्डिंग|इमारत|सोसाइटी|सोसायटी|मंज़िल|मंजिल|एन्क्लेव"
+    r"|தெரு|சாலை|நகர்|வீடு|பிளாட்|ஃப்ளாட்|பிளாட்|மாடி|வீதி|நிலையம்|அபார்ட்மெண்ட்|காலனி|கதவு எண்|ரோடு|கிராஸ்|வீட்டு எண்|பிளாக்",
     re.IGNORECASE,
 )
 HOUSE_NUMBER = re.compile(
     r"(?<![\w:])(?:[A-Za-z]{1,2}[-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]){0,12}(?![\w:])"
+)
+
+_FLOOR_WORD = r"(?:floor|flr|manzil|mala|मंज़िल|मंजिल|மாடி)"
+_FLOOR = rf"\d{{1,2}}(?:st|nd|rd|th|वीं|வது)? ?{_FLOOR_WORD}"
+FLOOR_NOT = re.compile(rf"({_FLOOR}),? not (?:the )?(?:{_FLOOR})", re.IGNORECASE)
+FLOOR_NAHI = re.compile(rf"(?:{_FLOOR}) {_NOT},? ({_FLOOR})", re.IGNORECASE)
+_BLOCK = r"\b(block|wing|tower|sector)"
+BLOCK_NOT = re.compile(
+    rf"{_BLOCK} ([A-Za-z]),? not (?:(?:block|wing|tower|sector) )?[A-Za-z]\b", re.IGNORECASE
+)
+BLOCK_NAHI = re.compile(
+    rf"{_BLOCK} [A-Za-z] {_NOT},? (?:(?:block|wing|tower|sector) )?([A-Za-z])\b", re.IGNORECASE
+)
+ABOUT_TIME = re.compile(
+    r"\b(?:baje|bje|am|pm|o'?clock|ko|date|tarikh|come|aana|aao|deliver|send|bhej\w*|mani\w*|vaanga|at)\b|बजे|(?<!\S)को(?!\S)|तारीख|மணி|தேதி|வாங்க",
+    re.IGNORECASE,
 )
 
 # In "Budhwar Peth", "Link Road" and "Friday market" the first word is a name, not a day or a
@@ -130,7 +146,8 @@ HOUSE_NUMBER = re.compile(
 NAMED = (
     r"nagar|ngr|colony|road|rd|street|marg|gali|galli|vihar|enclave|apartments?|apts?|society|villa|layout"
     r"|gardens?|residency|heights|baza+r|market|chowk|circle|peth|pet|ganj|pur|puram|wadi|salai|theru|bhavan|bhawan"
-    r"|niwas|illam|nilayam|kudil|sadan|kunj|dham|kutir|mansion|court|arcade|manzil|complex|plaza|towers?|estate|park|extension|mohalla|chawl|building|village|nivas"
+    r"|niwas|illam|nilayam|kudil|sadan|kunj|dham|kutir|mansion|court|arcade|manzil|complex|plaza|towers?|estate|park|extension|mohalla|chawl|building|village|nivas|wada|kutumb"
+    r"|पेठ|नगर|रोड|मार्ग|गली|कॉलोनी|बाज़ार|बाजार|वाडा|विहार|भवन|निवास|தெரு|சாலை|நகர்|ரோடு|வீதி|நிலையம்|இல்லம்|காலனி"
 )
 PLACES = (
     r"mandir|masjid|mosque|temple|church|gurudwara|dargah|kovil|koil|palli|station|stand|stop|depot|gate|factory|studio"
@@ -142,10 +159,10 @@ PLACES = (
 SLASHED_HOUSE = re.compile(r"^\d{1,4}/\d{1,4}[A-Za-z]?(?= [^\W\d])")  # "14/2 Lakshmi Nivas"
 _NAME = (
     r"(?!(?:to|at|in|on|near|the|a|and|or|is|my|our|this|that|not|no|please|deliver|send|come|bring|ko|ke|ki|ka|mein|me"
-    r"|main|par|pe|se|aur|ya|hai|nahi|mera|mere|kal|aaj|parso|abhi|today|tomorrow|tonight|naalaikku|innaikku)\b)[^\W\d]+"
+    r"|main|par|pe|se|aur|ya|hai|nahi|mera|mere|kal|aaj|parso|abhi|today|tomorrow|tonight|naalaikku|innaikku)\b)(?:[^\W\d]|[\u0900-\u0963\u0b80-\u0be5])+"
 )
 NAMED_PLACE = re.compile(
-    rf"\b(?:{_NAME} ){{1,2}}(?:{NAMED}|{PLACES})(?!\w)|\b(?:hotel|cafe|cinema|dr) (?:{_NAME} ?){{1,2}}",
+    rf"(?<!\S)(?:{_NAME} ){{1,2}}(?:{NAMED}|{PLACES})(?!\w)|\b(?:hotel|cafe|cinema|dr) (?:{_NAME} ?){{1,2}}",
     re.IGNORECASE,
 )
 ENDS_IN_PLACE = re.compile(
@@ -170,6 +187,13 @@ PIECES = {
         re.IGNORECASE,
     ),
 }  # fmt: skip
+AROUND_A_FLOOR = re.compile(
+    r"\b(?:lift nahi|no lift|i|im|i'm|am|we|we're|are|its|it's|is|my|our|the|on|in|at|to|live|lives|stay|deliver|come|there|please|flat|house|ghar|mera"
+    r"|mere|hamara|main|mai|mein|me|pe|par|ko|ka|ke|hu|hun|hoon|hai|hain|rehta|rehte|rehti|rahta|rahte|rahti|dena|de|do|dijiye|aana|lana"
+    r"|wala|wale|la|irukken|irukkom|irukku|vaanga|kudunga)\b|(?<!\S)(?:मैं|हम|में|पर|को|पे|हूँ|हूं|है|हैं|रहता|रहते|रहती|घर|मेरा|हमारा|देना|दो|आना|लिफ्ट नहीं"
+    r"|ல|நான்|இருக்கேன்|இருக்கோம்|இருக்கு|வாங்க|குடுங்க)(?!\S)",
+    re.IGNORECASE,
+)
 STREET = re.compile(
     r"\b(?:road|rd|street|marg|salai|theru)$|(?:रोड|सड़क|मार्ग|தெரு|சாலை|ரோடு)$", re.IGNORECASE
 )
@@ -186,7 +210,9 @@ INTRO = re.compile(
     re.IGNORECASE,
 )
 CHATTER = re.compile(
-    r"^(?:.*\b(?:address|adress|pata)\b.*\b(?:wrong|galat|incorrect|not correct|missing|incomplete|change|update|badal\w*|adhoora)\b.*"
+    # "Hanuman mandir nahi", "not 3rd floor", "flat 5 is right but"
+    r"^(?:not .*|.*[^\d\s] (?:nahi+n?|nhi|not|illa|नहीं|இல்ல|இல்லை)(?: hai| है)?|(?:pin|pin ?code|पिन)(?: bhi| also| भी)*"
+    r"|.*\b(?:is|are|hai|to) (?:right|correct|fine|ok|sahi|theek)(?: hai)?(?: but| lekin| par)?|.*\b(?:address|adress|pata)\b.*\b(?:wrong|galat|incorrect|not correct|missing|incomplete|change|update|badal\w*|adhoora)\b.*"
     r"|.*\b(?:wrong|galat|incorrect|incomplete|change|update)\b.*\b(?:address|adress|pata)\b.*"
     r"|.*\b(?:house|flat|ghar|door)\b.*\b(?:no|number|num)\b.*\b(?:missing|galat|wrong|nahi|not)\b.*"
     r"|.*(?:पता|एड्रेस|मकान नंबर|घर का नंबर).*(?:गलत|ग़लत|अधूरा|छूट|नहीं).*"
@@ -211,6 +237,23 @@ HOUSE_ONLY = re.compile(
     r"^(?:(?:my|the|its?|new|correct|sahi|mera|naya) )*(flat|house|door|plot|room|unit|shop|makan|ghar|qr|qtr|quarter|फ्लैट|मकान|घर|प्लॉट|வீடு|வீட்டு|கதவு|பிளாட்)?"
     r"[ .]*(?:(?:ka|का) )?(?:(?:number|no|num|nambar|नंबर|எண்)[ .]*)?(?:is|hai|है|:|-)?\s*"
     r"((?:[A-Za-z][-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]{1,3})?)(?: (?:hai|है))?$",
+    re.IGNORECASE,
+)
+# "Flat 302, 400021, landmark nahi hai"
+HAS_NO_LANDMARK = re.compile(
+    rf"(?:(?<=^)|(?<=[,;।|\n.]))\s*(?:(?:there is |there's )?(?:no|not any|without) {LANDMARK_WORD}(?: here| nearby| there)?"
+    rf"|(?:koi |कोई )?{LANDMARK_WORD} (?:is )?(?:koi |कोई )?(?:nahi+n?|nhi|none|nil|not there|illa\w*|नहीं|இல்ல\S*|எதுவும் இல்ல\S*))(?: hai| h| है)?\s*(?=[,;।|\n.]|$)",
+    re.IGNORECASE,
+)
+# "Landmark hata do" names no place, and "near my gate" helps nobody.
+NO_PLACE = re.compile(
+    r"^(?:hata\w*|remove\w*|delete\w*|change\w*|badal\w*|हटा\S*|बदल\S*|(?:(?:main |front |my |mere |hamare )?(?:gate|door|house|home|ghar|place|building|society))$)",
+    re.IGNORECASE,
+)
+# "Ramesh ke paas de dena": he takes the parcel, he is not a landmark.
+HAND_IT_TO = re.compile(
+    r"^\s*(?:hi |ही )?(?:de|chhod|chod|rakh|rakhwa|drop|kudu|kodu|kuduthu|दे|छोड़|रख|குடு|கொடு)"
+    r"(?:nga|ngo|dunga| ?dena| ?do| ?dijiye| ?jana|\s*(?:देना|दो|दीजिए|जाना)|த்து\S*|ங்க)?(?!\w)",
     re.IGNORECASE,
 )
 NO_LANDMARK = re.compile(
@@ -299,9 +342,14 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     text = PHONE.sub("[NUMBER]", text)
     parts: dict[str, str] = {}
     text, same = REST_IS_SAME.subn("", NOT_STREET.sub(r"it is \2", text))
-    if fixed := _corrected_number(text):
-        text, parts["wrong"], parts["right"] = fixed
+    if fixed := _corrected_number(text := _corrected_piece(text)):
+        text, *swap = fixed
+        if swap[0]:
+            parts["wrong"], parts["right"] = swap
 
+    text, none = HAS_NO_LANDMARK.subn(" ", text)
+    if none:
+        parts["landmark"] = ""
     if asked == "landmark" and not PIN.search(text) and "[" not in text:
         if NO_LANDMARK.match(text.strip(" .!")):
             return {**parts, "landmark": ""}, "[ADDRESS]"
@@ -327,7 +375,7 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     told = (
         text if asked in ("address", "landmark", "pincode") else re.sub(r"[^,.!।]*\?", _blank, text)
     )
-    if found := _find_landmark(told, is_other_talk):
+    if found := _find_landmark(told, asked, is_other_talk):
         place, (start, end) = found
         if place:
             parts["landmark"] = LANDMARK_TAIL.sub("", place) or place
@@ -341,14 +389,27 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     return parts, re.sub(r"\s*\|[\s|]*", ", ", text).strip(" ,")
 
 
+def _corrected_piece(text: str) -> str:
+    """ "Block C not B", "3rd floor nahi 2nd floor": only the right one stays."""
+    text = BLOCK_NOT.sub(r"\1 \2", BLOCK_NAHI.sub(r"\1 \2", text))
+    return FLOOR_NOT.sub(r"\1", FLOOR_NAHI.sub(r"\1", text))
+
+
 def _corrected_number(text: str) -> tuple[str, str, str] | None:
     """ "Gali 3 nahi 13": the text with only "gali 13" left, the wrong number and the right one."""
     m = next((m for p in CORRECTIONS if (m := p.search(text))), None)
-    if not m:
-        return None
+    if not m or re.match(rf"\s*{_FLOOR_WORD}", text[m.end() :], re.IGNORECASE):
+        return None  # "Flat 302, not 3rd floor"
     first = m.group()[: min(m.start("wrong"), m.start("right")) - m.start()]
     label = re.search(rf"{_KIND}$", first).group()
-    return f"{text[: m.start()]}{label}{m['right']}{text[m.end() :]}", m["wrong"], m["right"]
+    fixed = f"{text[: m.start()]}{label}{m['right']}{text[m.end() :]}"
+    clause = (
+        re.split(r"[,.;!?\n|]", text[: m.start()])[-1]
+        + re.split(r"[,.;!?\n|]", text[m.start() :])[0]
+    )
+    if not label and ABOUT_TIME.search(clause):  # "come at 6 not 5", "24 nahi 25 ko"
+        return fixed, "", ""
+    return fixed, m["wrong"], m["right"]
 
 
 def _blank(m: re.Match) -> str:
@@ -412,18 +473,23 @@ def _change_piece(old: str, piece: str, kind: str) -> str:
     return f"{old}, {piece}"
 
 
-def _find_landmark(text: str, is_other_talk) -> tuple[str, tuple[int, int]] | None:
+def _find_landmark(text: str, asked: str, is_other_talk) -> tuple[str, tuple[int, int]] | None:
     """The landmark and where it stands. An empty name means: only hide this part."""
     hide = None
     for i, pattern in enumerate(LANDMARKS):
         for m in reversed(list(pattern.finditer(text))):
-            place = _trim(AROUND_LANDMARK.sub("", AROUND_LANDMARK.sub("", m[1].strip())))
+            place = re.split(r"\s+(?:not|and not)\s", m[1].strip(), flags=re.IGNORECASE)[0]
+            place = _trim(AROUND_LANDMARK.sub("", AROUND_LANDMARK.sub("", place)))
             place = re.sub(rf"\s+{AFTER_PLACE}$", "", LANDMARK_TAIL.sub("", place), flags=re.I)
             if len(place) < 3 or "[" in place or NOT_A_PLACE.search(place) or PERSON.match(place):
                 continue
-            if i and (
-                is_other_talk(place) or (HOUSE_NUMBER.search(place) and ADDRESS_WORDS.search(place))
-            ):
+            if NO_PLACE.match(place):
+                continue
+            if HAND_IT_TO.match(text[m.end() :]) and not ENDS_IN_PLACE.match(place):
+                continue
+            # "Near tower 4" is a fine answer to "Is there a landmark?"
+            house = HOUSE_NUMBER.search(place) and ADDRESS_WORDS.search(place)
+            if i and (is_other_talk(place) or (house and asked != "landmark")):
                 continue
             if SENTENCE.search(place):  # "the atm near my place is down since 2 days"
                 hide = hide or ("", m.span())
@@ -450,7 +516,7 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     expecting = asked in ("address", "pincode")
     line: list[str] = []
     for i in range(0, len(chunks), 2):
-        chunk = _trim(chunks[i])
+        chunk = _just_the_floor(_trim(chunks[i]))
         if not chunk or "[" in chunk or CHATTER.match(chunk) or PRICE.search(chunk):
             continue
         number = HOUSE_NUMBER.search(chunk)
@@ -475,8 +541,10 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
         if CITY_NAMES.match(chunk):
             chunks[i] = " [ADDRESS] "
         elif strong or continues or volunteered:
-            line.append(_drop_other_talk(chunk, is_other_talk) if other else chunk)
-            chunks[i] = " [ADDRESS] "
+            kept = _drop_other_talk(chunk, is_other_talk) if other else chunk
+            line.append(_just_the_floor(kept))
+            # "Kal shaam 2nd floor pe dena": the day has to stay readable.
+            chunks[i] = chunks[i].replace(kept, " [ADDRESS] ") if other and kept else " [ADDRESS] "
     if not line and expecting and has_parts:  # "Shanti Niketan, near SBI ATM, 400021"
         for i in range(0, len(chunks), 2):
             chunk = _trim(chunks[i])
@@ -499,6 +567,15 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     if not (has_parts or expecting or intro) and not enough:
         return "", text
     return found, head + "".join(chunks)
+
+
+def _just_the_floor(chunk: str) -> str:
+    """ "Im on the 3rd floor", "3rd floor pe hu lift nahi hai": the sentence is not the address."""
+    piece = next((m for p in PIECES.values() if (m := p.search(chunk))), None)
+    if not piece:
+        return chunk
+    rest = AROUND_A_FLOOR.sub(" ", f"{chunk[: piece.start()]} {chunk[piece.end() :]}")
+    return chunk if rest.strip(" ,.-") else piece.group()
 
 
 def _names_something(chunk: str) -> bool:

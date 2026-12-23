@@ -70,6 +70,8 @@ class Memory:
     turns: int = 0
     stuck: int = 0
     seen: list[int] = field(default_factory=list)  # points of the chat we have been at
+    refused_pincode: str = ""  # invalid | not_served: what was wrong with the last one
+    asked_to_stop: bool = False  # we have told them how, because it sounded like it
     saving: bool = False  # the customer said yes and the TMS has not confirmed everything yet
 
     @property
@@ -194,7 +196,11 @@ class Chat:
         if m.stuck >= STUCK or (m.turns > MAX_TURNS and not self.m.is_settled):
             self.said = []
             self.hand_off("not_understood")
+        elif r.maybe_stop and m.asked_to_stop:
+            self.said = []
+            self.hand_off("may_want_to_stop")  # twice is no accident
         elif r.maybe_stop:
+            m.asked_to_stop = True
             self.say("stop_line")
 
     def _progress(self) -> tuple:
@@ -262,8 +268,12 @@ class Chat:
                 self.said = []
                 return self.say("no_promise")
 
-        # We offered "tomorrow evening" and they say "send it tomorrow": the evening is still open.
-        half_answer = m.plan.get("offered") and r.day and not (r.slot or r.any_time or r.yes)
+        # The day or the slot alone does not agree to a visit that was our idea, and an hour
+        # alone ("after 7") does not agree to any.
+        both = r.day and r.slot or r.any_time
+        half_answer = not r.yes and (
+            (m.plan.get("offered") and not both and (r.day or r.slot)) or (r.clock and not r.day)
+        )
         changed = self._update_plan(r)
         if "wrong_address" in r.wants:
             m.plan.pop("address", None)
@@ -272,7 +282,11 @@ class Chat:
         if m.asked in ("confirm", "confirm_return") and m.plan and not changed:
             if (self._agrees(r) and not half_answer) or (agreed and not r.no):
                 return await self._carry_out()
-            if r.no and not r.yes:
+            if "reschedule" in r.wants and "visit" in m.plan:
+                for part in ("visit", "offered"):
+                    m.plan.pop(part, None)
+                return self._ask_visit()
+            if r.no and not r.yes and "later" not in r.wants:
                 return self._declined()
         elif changed or self._answers_our_question(r):
             return await self._next_step()
@@ -281,6 +295,10 @@ class Chat:
     def _settle_meaning(self, r: Reading) -> None:
         """Some words mean opposite things, depending on what we asked."""
         refused = self.case.reason == "CUSTOMER_REFUSED" and self.m.asked == "opening"
+        # "Company ko bhej do" from someone who does not want it means the sender, not an office.
+        if "to_sender" in r.wants and (refused or "return" in self.m.plan):
+            r.wants -= {"deliver"}
+            r.wants |= {"refuse"}
         if "changed_mind" in r.wants and not (r.usable or r.yes):
             r.wants.add("deliver" if refused or "return" in self.m.plan else "refuse")
         if refused and r.wants & {"not_refused", "never_came"}:
@@ -430,6 +448,11 @@ class Chat:
             m.address["landmark"] = ""
             return True
         same = r.yes or "right_address" in r.wants
+        if m.asked == "pincode" and same and m.refused_pincode == "not_served":
+            self.hand_off("pincode_not_served")  # it is right, and we do not go there
+            return False
+        if m.asked == "pincode" and same and m.refused_pincode:
+            return False
         if m.asked == "pincode" and same and self.case.address.get("pincode"):
             m.address["pincode"] = self.case.address["pincode"]  # "same as before". We read it back
             return True
@@ -516,7 +539,7 @@ class Chat:
             state = "invalid" if len(pincode) != 6 else await self.desk.check_pincode(pincode)
             if state in ("invalid", "not_served"):
                 del given["pincode"]
-                m.asked = "pincode"
+                m.asked, m.refused_pincode = "pincode", state
                 key = "bad_pincode" if state == "invalid" else "pincode_not_served"
                 self.say(key, pincode=pincode)
                 return False
@@ -532,7 +555,8 @@ class Chat:
             self.say("ask_pincode")
             return False
         line = given.get("line1") or file["line1"]
-        if "landmark" not in given and not file.get("landmark") and not names_a_place(line):
+        known = given.get("landmark") is not None or file.get("landmark") or names_a_place(line)
+        if not known and not small_change:
             m.asked = "landmark"
             self.say("ask_landmark")
             return False
@@ -561,6 +585,8 @@ class Chat:
             self.say("about_order", awb=self.case.awb, payment=self._text(payment))
         elif "is_bot" in r.wants:
             self.say("is_bot")
+        elif "open_box" in r.wants:
+            self.say("open_box")
         elif "charges" in r.wants:
             self.say("charges")
         elif "later" in r.wants:
@@ -729,6 +755,7 @@ class Chat:
         elif w.code in ("BAD_PINCODE", "NOT_SERVICEABLE"):
             m.address = {k: v for k, v in body.items() if k in ("line1", "landmark")}
             m.asked = "pincode"
+            m.refused_pincode = "invalid" if w.code == "BAD_PINCODE" else "not_served"
             key = "bad_pincode" if w.code == "BAD_PINCODE" else "pincode_not_served"
             self.say(key, pincode=body["pincode"])
         elif w.code == "BAD_DATE":  # the slot went by between the offer and the yes

@@ -14,7 +14,7 @@ import re
 
 from app.agent.reading import Reading
 from app.agent.refusal import did_not_order
-from app.agent.text import TAMIL_DONT, WORDS, clauses
+from app.agent.text import TAMIL_DONT, WORDS, clauses, phrases
 
 # Tamil puts the "if" into the ending: கொடுத்தா, வந்தால்.
 TAMIL_IF = re.compile(r"(?<= )[^ |]+(?:ந்தா|த்தா|ட்டா|ச்சா|னால்)(?= )")
@@ -32,6 +32,11 @@ NO_CASH = re.compile(
     r"(?<= )(?:(?:no|not|dont want|dont have) (?:any )?(?:cash|cod)|(?:cash|cod|कैश|नकद|கேஷ்|காசு|பணம்)"
     r" (?:nahi|vendam|illa|नहीं|வேணாம்|வேண்டாம்|இல்ல[^ |]*)(?: (?:hai|chahiye|है|चाहिए))?)(?= )"
 )
+# "Haan par ek dikkat hai", "aama aana oru doubt": a yes with a "but" is no yes.
+YES_BUT = re.compile(
+    rf"(?<= )(?:{phrases('firm_yes')}|sahi hai|सही है)(?: \|)? (?:but|par|lekin|magar|पर|लेकिन|मगर|किंतु|ஆனா|ஆனால்) (?=[^ |])"
+    r"|(?<= )(?:aama|aamaa|aamam|seri|sari)(?: \|)? (?:aana|aanaal|aanal) (?=[^ |])"
+)
 FINE_NUMBERS = re.compile(  # "I will keep 399 ready", "100% sure"
     r"(?<= )(?:(?:keep|have|with|rakh[a-z]*) (?:rs |rupees )?\d{2,5}(?: (?:rs|rupees|rupaye))?"
     r"|100 ?(?:%|percent))(?= )"
@@ -47,6 +52,9 @@ GO_AHEAD = re.compile(
     rf"|(?: {_SMALL})* (?:bhejo|bhejdo|bhejiye|le aao|le aana|aa jao|aa jana|send|deliver|bring|anuppunga|anuppidunga|kudunga|kondu vaanga|vaanga"
     rf"|भेजो|भेजिए|ले आओ|ले आइए|आ जाओ|आ जाइए|அனுப்புங்க|அனுப்பிடுங்க|அனுப்புங்கள்|கொடுங்க|கொண்டு வாங்க|வாங்க)(?: {_SMALL})*[ |]*"
 )
+
+# "Do it", "for sure": a full answer to "Shall I book it?", if it is all they say.
+TAMIL_GO_AHEAD = re.compile(r" (?:பண்ணிடுங்க|பண்ணிருங்க|கண்டிப்பா(?:க)?|நிச்சயமா(?:க)?|kandippa)(?: \|)? ")
 
 MOST_UNKNOWN = 5  # words. Longer than that is a story, not an answer.
 
@@ -69,7 +77,7 @@ def read_answer(r: Reading, t: str, body: str, when, asked: str, questions: list
         without_yes = WORDS.yes.sub(" ", clause)
         if WORDS.yes.search(WORDS.no.sub(" ", clause)) and not _negates(without_yes):
             r.yes = True
-    if asked == "confirm" and GO_AHEAD.fullmatch(t):
+    if asked == "confirm" and (GO_AHEAD.fullmatch(t) or TAMIL_GO_AHEAD.fullmatch(t)):
         r.yes = True
     # "The address is wrong. It is ..." corrects us, it does not answer our question with a no.
     if r.address or r.avoid_days or r.avoid_slots:
@@ -85,6 +93,7 @@ def read_answer(r: Reading, t: str, body: str, when, asked: str, questions: list
         or _negates(left)
         or WORDS.condition.search(left)
         or TAMIL_IF.search(left)
+        or (YES_BUT.search(t) and not WORDS.courier_note.search(t))
         or re.search(r"\d\d", left)
     )
     unknown = left.replace("|", " ").split()

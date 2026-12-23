@@ -341,6 +341,12 @@ hinglish = "Aapka parcel hamare courier hub par hai. Pichli delivery nahi ho pay
 hi = "आपका पार्सल हमारे कूरियर हब पर है। पिछली डिलीवरी नहीं हो पाई थी।"
 ta = "உங்கள் பார்சல் எங்கள் கூரியர் மையத்தில் உள்ளது. கடந்த டெலிவரி முயற்சி நடக்கவில்லை."
 
+[open_box]
+en = "I cannot promise that the box can be opened before you pay. If you want to know for sure, ask for a person here."
+hinglish = "Payment se pehle box khol sakte hain ya nahi, yeh main pakka nahi keh sakta. Pakka jaanna ho to yahin kisi insaan se baat karne ko likh dijiye."
+hi = "पेमेंट से पहले बॉक्स खोल सकते हैं या नहीं, यह मैं पक्का नहीं कह सकता। पक्का जानना हो तो यहीं किसी इंसान से बात करने को लिख दीजिए।"
+ta = "பணம் கொடுக்கும் முன் பெட்டியைத் திறக்கலாமா என்று என்னால் உறுதியாகச் சொல்ல முடியாது. உறுதியாகத் தெரிய வேண்டுமென்றால், ஒருவரிடம் பேச வேண்டும் என்று இங்கே எழுதுங்கள்."
+
 [charges]
 en = "The amount to pay is ₹{amount}."
 hinglish = "Aapko ₹{amount} hi dena hai."

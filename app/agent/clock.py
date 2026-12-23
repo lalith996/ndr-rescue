@@ -3,7 +3,8 @@
 import re
 from dataclasses import dataclass
 
-from app.agent.slots import slot_for_hour
+from app.agent.slots import SLOT_ENDS, SLOTS, slot_for_hour
+from app.agent.text import WORDS, phrases
 
 _HOUR = r"(?P<{0}>\d{{1,2}})(?:_\d\d)?"
 _UNIT = r"(?P<{0}>am|pm|a m|p m|baje|bje|bjee|bajey|बजे|oclock|o clock|மணி[^ |]*|mani|manikku)"
@@ -90,6 +91,55 @@ def spoken_times(t: str) -> str:
 
     t = SPOKEN_QUARTER.sub(quarter, SPOKEN_HALF.sub(lambda m: f"{_HALVES[m[1]]}_30", t))
     return SPOKEN_HOUR.sub(lambda m: str(_HOURS[m[1]]), t)
+
+
+_HOUR_UNIT = r"(?:am|pm|a m|p m|baje|बजे|oclock|o clock|மணி[^ |]*|mani|manikku)"
+_H = rf"\d{{1,2}}(?:_\d\d)?(?: ?{_HOUR_UNIT})?"
+_H_UNIT = rf"\d{{1,2}}(?:_\d\d)? ?{_HOUR_UNIT}"
+# "Don't come before 5", "5 baje se pehle mat aana": both want us after five.
+NOT_BEFORE = re.compile(
+    rf"(?<= )(?:but )?(?:dont|do not|never|not)(?: (?:come|deliver|send|bring)(?: it)?)? (?:before|till|until) ({_H})(?= )"
+    rf"|(?<= )({_H}) (?:(?:se|ke|से|के) (?:pehle|पहले)|(?:(?:ku|kku|க்கு) )?(?:munnadi|munnaadi|முன்னாடி|முன்|முன்பு))"
+    r" (?:(?:mat|na|nahi|मत|न|ना|नहीं) (?:aana|aao|aaiye|bhejna|bhejo|lana|आना|आओ|आइए|भेजना|भेजो|लाना)|vara[a-z]*[dt]h?[ie][a-z]*|வராதீ[^ |]*|வராதே|வர வேண்டாம்|vara vendam)(?= )"
+)
+# "5 baje nahi 6 baje", "change 5 pm to 7 pm", "6 pm not 5 pm": only the right hour stays.
+OTHER_HOUR = re.compile(
+    rf"(?<= )(?:{_H_UNIT} (?:\| )?(?:nahi|नहीं|illa|illai|இல்ல|இல்லை)|(?:change|shift|move)(?: it| the time)?(?: from)? {_H} to) (?:\| )?({_H})(?= )"
+    rf"|(?<= )({_H_UNIT}) (?:\| )?not (?:at )?{_H}(?= )"
+)
+# "9 to 6 im in office": the time to come is after six.
+BUSY_HOURS = re.compile(
+    rf"(?<= )(?:from )?{_H} ?{_TO} (\d{{1,2}})((?:_\d\d)?(?: ?{_HOUR_UNIT})?)(?= )"
+)
+AT_WORK = re.compile(
+    rf"(?<= )(?:{phrases('unavailable')}|i work|i am working|work|working|office hai|office hota hai|office|duty|duty hai|shift|shift hai|job|job hai"
+    r"|ऑफिस है|ऑफिस|ड्यूटी है|ड्यूटी|வேலை|velai)(?= )"
+)
+AFTER_THAT = re.compile(
+    r"(?<= )(?:(?:so |to )?(?:come |deliver |send )?after that|us ?ke baad|iske baad|उसके बाद|इसके बाद|அதுக்கு அப்புறம்|adhukku appuram)(?= )"
+)
+
+
+def plain_hours(t: str) -> str:
+    """Rewrite hours said in a roundabout way, so that only the one they want is left."""
+    t = OTHER_HOUR.sub(lambda m: m[1] or m[2], t)
+    t = NOT_BEFORE.sub(lambda m: f"after {m[1] or m[2]} aana", t)
+    if not (m := BUSY_HOURS.search(t)):
+        return t
+    start, end = t.rfind("|", 0, m.start()) + 1, t.find("|", m.end())
+    end = end if end >= 0 else len(t)
+    clause = f"{t[start : m.start()]} {t[m.end() : end]}"
+    follows = AFTER_THAT.search(clause)
+    if not AT_WORK.search(clause) or (WORDS.deliver.search(clause) and not follows):
+        return t  # "office 9 to 6 open hai, wahan de do"
+    rest = AFTER_THAT.sub(" ", AT_WORK.sub(" ", clause))
+    others = f"{t[:start]} {rest} {t[end:]}"
+    says_when = any(getattr(WORDS, slot).search(others) for slot in SLOTS) or re.search(
+        rf" {_H_UNIT} | after \d", others
+    )
+    hour = _on_the_clock(int(m[1]), m[2].strip(), None, ends=False)
+    wish = "" if says_when or hour >= SLOT_ENDS["evening"] else f"after {m[1]}{m[2]} aana"
+    return re.sub(r"  +", " ", f"{t[:start]} {rest} {wish} {t[end:]} ")
 
 
 @dataclass

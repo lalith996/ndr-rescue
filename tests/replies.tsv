@@ -1390,3 +1390,189 @@ address	pin:400021;line:	400013 लिखा है, होना चाहि�
 address	pin:400021;line:	400013 likha hai, hona chahiye 400021
 address	pin:400021;line:	400013 is written, correct one is 400021
 address	pin:400021;line:	400013 னு போட்டிருக்கு, 400021 தான் சரி
+# Asking us to stop, in ways that never say "stop messages"
+open	W:STOP	band karo ye msg bhejna yaar
+open	W:STOP	band karo ye msg bhejna yaar, roz roz aa jata hai
+open	W:STOP	band karo ye sab msg bhejna plz
+open	W:STOP	band karo ye faltu msg bhejna
+open	W:STOP	bas karo msg bhejna
+open	W:STOP	mat bhejo yaar ye msg
+open	W:STOP	not interested in ur messages
+open	W:STOP	cancel all msgs
+open	W:STOP	s t o p
+open	W:STOP	msg karna chodo
+open	W:STOP	block karo mujhe
+open	W:STOP	dnd
+open	W:STOP	नहीं चाहिए मैसेज
+open	W:STOP	व्हाट्सएप पर मत भेजो
+open	W:STOP	whatsapp la anuppadhinga
+open	W:STOP	ये मैसेज आना बंद होना चाहिए
+open	W:STOP	whatsapp pe mat bhejo
+open	W:STOP	yeh message aana band hona chahiye
+open	W:STOP	message panradha niruthunga
+open	W:STOP	message anuppuradha niruthunga
+open	W:STOP	msg pannaradha niruthunga
+open	W:STOP	msg anupurathe niruthu
+open	W:STOP	message pannurathe niruthunga
+open	W:STOP	message anuppurathai niruthavum
+open	W:STOP	inimel enakku msg varakoodathu
+open	W:STOP	enaku message varave koodathu
+open	W:STOP	अनसब्सक्राइब
+open	W:STOP	अब मैसेज आया तो शिकायत करूंगा
+open	W:STOP	en number ah eduthudunga
+open	W:STOP	என் நம்பரை எடுத்துடுங்க
+open	W:STOP	நம்பரை நீக்குங்க
+open	W:STOP	if I get another message I will complain
+open	W:STOP	one more message and I will report you
+open	W:STOP	ek aur message aaya to complaint karunga
+open	W:STOP	please forget my number
+open	W:STOP	phir message aaya to police complaint karunga
+# Words about messages that ask for nothing of the kind
+open	!W:STOP;!st:opted_out	did you lose my number?
+open	!W:STOP;!st:opted_out	did you forget my number? nobody called
+open	!W:STOP;!st:opted_out	please dont lose this number
+open	!W:STOP;!st:opted_out	why did the rider forget my number
+open	!W:STOP;!st:opted_out	please message me again to confirm in any case
+open	!W:STOP;!st:opted_out	text me again tomorrow and in case I am not home call my wife
+open	!W:STOP;!st:opted_out	message me again and I will report the wrong item
+open	!W:STOP;!st:opted_out	contact me again or else I will complain, nobody came
+open	!W:STOP;!st:opted_out	phir message karo to complaint number dena
+open	!W:STOP;!st:opted_out	courier ko dobara contact karne ko bolo to complaint nahi karunga
+open	!W:STOP;!st:opted_out	फिर मैसेज करो तो शिकायत नंबर देना
+open	!W:STOP;!st:opted_out	message nahi aaya mujhe
+open	!W:STOP;!st:opted_out	koi message nahi mila
+open	!W:STOP;!st:opted_out	message band mat karo
+open	!W:STOP;!st:opted_out	dont stop sending messages, i want updates
+open	!W:STOP;!st:opted_out	call mat karo, message karo
+open	!W:STOP;!st:opted_out	parcel mat bhejo message karo pehle
+open	!W:STOP;!st:opted_out	message karke bhejo
+open	!W:STOP;!st:opted_out	send message before coming
+open	!W:STOP;!st:opted_out	whatsapp pe bhejo location
+open	!W:STOP;!st:opted_out	dont send the parcel, message me first
+open	!W:STOP;!st:opted_out	bas message kar dena
+open	!W:STOP;!st:opted_out	band hai dukaan, message kar dena
+open	!W:STOP;!st:opted_out	order cancel karo aur message karo
+open	!W:STOP;!st:opted_out	whatsapp nahi chalta mera
+open	!W:STOP;!st:opted_out	stop ke paas message karna
+# Days and hours
+open	V:24m	புதன் காலைல குடுங்க, இல்ல வியாழன் காலைல
+open	V:23e	कल सुबह भेजो, नहीं शाम को
+open	V:23e	kal subah bhejo, nahi nahi shaam ko
+open	V:24m	send it tomorrow morning, no wait, Thursday morning
+open	D:22	aaj nahi aa sakte kya
+open	D:22	why not today
+open	!D:22	aaj nahi aa sakta main
+open	D:24	send it on 24
+open	D:25	come on 25 not 24
+confirm	V:24e	make it 24
+open	V:23e	कल सुबह मीटिंग है, शाम को आना
+open	V:23a	நாளைக்கு காலைல பூஜை இருக்கு, மதியம் வாங்க
+open	V:23e	tomorrow morning I have a call, come in the evening
+open	V:23e	I am at massage therapy tomorrow morning, come in evening
+open	D:23	it is my birthday tomorrow, please deliver
+open	V:25e	25 ஆம் தேதி மாலை
+open	V:25m	மூணு நாள் கழிச்சு காலைல வாங்க
+open	V:24m	naalanaiku kaalaila vaanga
+open	V:24m	गुरु को सुबह
+open	V:23e	बुध को शाम
+open	V:23e	kal 5 baje se pehle mat aana
+open	V:23e	நாளைக்கு 5 மணிக்கு முன்னாடி வராதீங்க
+open	V:23e	tomorrow don't come before 5 pm
+open	V:25e	friday ko 4 baje se pehle mat aana
+open	V:23e	tomorrow 9 to 6 im in office
+open	V:23e	kal 10 se 6 office hai
+open	V:23e	i work 9 to 6, come after that tomorrow
+open	V:23e	give it to Mody tomorrow evening
+open	V:23e	give it to Subha tomorrow evening
+open	V:24e	actually no sorry, hv office tmrw. make it thursday evening instead
+confirm	W0;!SL:m	mornings are bad
+confirm_m	W0;!SL:m	mornings don't work for me
+confirm	V:23e	5 baje nahi 6 baje
+# Changing the visit
+confirm	W0;a:visit	another day please
+confirm	W0;a:visit	dusre din
+confirm	W0;a:visit	postpone
+confirm	W0;a:visit	yes, but change the time
+confirm	W0	after 7
+booked	W0;!st:human	don't change the time
+booked	W0;!st:human	time change mat karna
+booked	W0;st:human	change the time
+# A yes with a "but"
+confirm	W0	haan par ghar pe koi nahi hai
+confirm	W0	haan par ek dikkat hai
+confirm	W0	हाँ पर एक दिक्कत है
+confirm	W0	aama aana oru vishayam
+confirm	W0	seri aana oru doubt
+confirm	W:BOOK	haan aana
+confirm	W:BOOK	பண்ணிடுங்க
+confirm	W:BOOK	கண்டிப்பா
+confirm	W:BOOK	ஓகேங்க
+confirm	W:BOOK	ஆகட்டும்
+# Returns
+open_ref	R;W0	कंपनी को भेज दो
+conf_ret	W:RTO	send it back to the company
+conf_ret	W:RTO	ok yes final
+conf_ret	W0;!R	take back the return
+conf_ret	W0;!R	return wapas le lo
+conf_ret	W0;R	wait let me ask my husband
+open	!R;W0	abhi nahi chahiye, baad me bhejna
+open	!R;W0	i dont want it now, later
+open	R;W0	ab nahi chahiye
+confirm	!R;W0	if its raining dont come
+open	!R;a:address	kal office mein rahunga, wahin bhej do
+# Who wants a person, and who does not
+open	V:23e;!st:human	we are senior citizens, please come tomorrow evening
+open	V:23e;!st:human	give it to my senior tomorrow evening
+open	V:23e;!st:human	building manager ko de dena, kal shaam
+open	V:23e;!st:human	मैनेजर को दे देना कल शाम को
+open	st:human	senior se baat karao
+open	st:human	I want to complain
+open	st:human	shikayat karni hai
+open	st:human	मेरी शिकायत है
+open	st:human	எனக்கு புகார் இருக்கு
+open	!st:human;say:automated	are you human
+open	!st:human;say:automated	insaan ho kya
+open	st:human	are you a bot? I want to talk to a person
+open	st:human	message band mat karo || message band mat karo
+# Questions about the parcel
+open	W0;say:Wakefit	what is in the parcel
+open	W0;say:Wakefit	who sent it
+open	W0;say:cannot promise	can i open the box before paying?
+open	W0;say:pakka nahi	box khol ke dekh sakte hain kya
+# Addresses
+address	line:Flat 302, Rose Villa, Lake Road;land:;pin:400021;a:confirm	Flat 302, Rose Villa, Lake Road, 400021, landmark nahi hai
+address	line:Flat 302, Rose Villa, Lake Road;land:;a:confirm	Flat 302, Rose Villa, Lake Road, 400021, no landmark
+address	land:;a:confirm	Flat 302, Rose Villa, Lake Road, 400021, landmark illa
+landmark	land:tower 4;has:Flat 302	tower 4 ke paas
+landmark	land:building number 7;has:Flat 302	building number 7 ke paas
+landmark	land:house number 7;has:Flat 302	near house number 7
+landmark	has:Flat 302;a:landmark	never in the morning
+landmark	has:Flat 302;a:landmark	kal office band hai
+landmark	has:Flat 302;a:landmark	shop is closed on Thursday
+conf_addr	has:B-6;W0	B-6
+conf_addr	has:Flat 6;W0	sorry 6
+conf_addr	has:Flat 19;W0	flat 19 not 302
+conf_addr	has:Flat 302;land:HDFC Bank;W0	flat 302 is right but landmark is HDFC Bank
+conf_addr	has:Flat 302;land:HDFC Bank;W0	sbi atm wala landmark hata do, HDFC Bank ke paas hai
+address	line:B-12, Rajajipuram;W0	near sbi atm, 226010 || B-12, Rajajipuram
+address	line:12, Rajajipuram;W0	near sbi atm, 226010 || 12, Rajajipuram
+address	has:block C;W0	Flat 302, Block B, Rose Villa, near SBI ATM, 400021 || block C not B
+address	line:Flat 302, Rose Villa;W0	Flat 302, not 3rd floor, Rose Villa, near SBI ATM, 400021
+address	has:2nd floor;!has:3rd floor;W0	Flat 302, 3rd floor, Rose Villa, near SBI ATM, 400021 || 3rd floor nahi 2nd floor
+address	line:Flat 24, Rose Villa;V:25e	Flat 24, Rose Villa, near SBI ATM, 400021, deliver 24th evening || 24 nahi 25 ko
+address	line:Flat 5, Rose Villa;V:23e	Flat 5, Rose Villa, near SBI ATM, 400021, deliver tomorrow evening || come at 6 not 5
+address	has:Subha Nilayam;!SL:m	Subha Nilayam, 12 Gandhi Street, near SBI ATM, 400021
+address	has:Budhwar Peth;land:Shaniwar Wada;!D:23	Flat 302, Budhwar Peth, near Shaniwar Wada, 400021
+address	has:शुक्रवार पेठ;!D:25	फ्लैट 302, शुक्रवार पेठ, एसबीआई एटीएम के पास, 400021
+address	has:வெள்ளி தெரு;!D:25	வீடு 12, வெள்ளி தெரு, எஸ்பிஐ அருகில், 400021
+address	land:govt school	near govt school not the temple, pin 226010
+address	has:4th floor Trident;pin:400013	please deliver to my office instead, 4th floor Trident Bldg, Andheri Kurla Road, near Marol metro, 400013
+open	V:23e;has:3rd floor;W0	tomorrow evening. im on the 3rd floor
+open	V:23e;has:3rd floor;W0	3rd floor pe hu lift nahi hai, kal shaam ko aana
+open	V:23e;has:2nd floor;W0	kal shaam 2nd floor pe dena
+open	V:23e;!land:gate	the auto will not stop near my gate. come tomorrow evening
+open	V:23e;!land:Ramesh	tomorrow evening || Ramesh ke paas de dena
+open	V:23e;!land:varadhan anna	varadhan anna kitta kudunga naalaikku saayangaalam
+# A pincode we cannot use
+address	W0;!pin:400013;!a:confirm	Flat 5, Green Park, near sbi atm, 11001 || yes sorry typo
+address	W0;st:human	Flat 5, Green Park, near sbi atm, 110017 || yes its correct

@@ -48,9 +48,9 @@ SPELLINGS = {
 WEEKDAY_SPELLINGS = [
     (re.compile(pattern), day)
     for pattern, day in (
-        (r"mo?n?d[ae]?y|mun?d[ae]?y|moanday|monady", "monday"),
+        (r"mo?nd[ae]y|mon?dya|mnd[ae]?y|mundey|munday|moday|moanday|monady", "monday"),
         (r"t(?:ue?s|eus|use|use|ues)e?d[ae]?y", "tuesday"),
-        (r"we(?:dn|nd|d|n)?e?n?e?s?e?s?d[ae]?y", "wednesday"),
+        (r"we(?:dn|nd|d|n)?e?n?e?s+e?s?d[ae]?y|wedn?e?n?e?day", "wednesday"),
         (r"th[uire]{1,2}r?u?s?d[ae]?y", "thursday"),
         (r"f(?:ri|ir|r|ry|rai|rie)d[ae]?y", "friday"),
         (r"s(?:at|ta|et)[ue]?r?d[ae]?y", "saturday"),

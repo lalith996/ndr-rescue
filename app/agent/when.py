@@ -14,6 +14,7 @@ from app.agent.clock import find_clock
 from app.agent.slots import IST, SLOTS, WINDOW_DAYS
 from app.agent.text import WORDS, phrases
 
+MOST_TIMES = 12  # days or slots in one message. "kal kal kal ..." 300 times is no request.
 DAY_NAMES = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 WEEKDAYS = [getattr(WORDS, name) for name in DAY_NAMES]
 SLOT_WORDS = {slot: getattr(WORDS, slot) for slot in SLOTS}
@@ -21,13 +22,14 @@ SLOT_WORDS = {slot: getattr(WORDS, slot) for slot in SLOTS}
 NUMBER_WORDS = {
     "one": 1, "ek": 1, "एक": 1, "ஒரு": 1, "two": 2, "do": 2, "दो": 2, "இரண்டு": 2, "ரெண்டு": 2,
     "three": 3, "teen": 3, "तीन": 3, "மூன்று": 3, "மூணு": 3, "four": 4, "char": 4, "chaar": 4,
+    "rendu": 2, "randu": 2, "moonu": 3, "munu": 3, "naalu": 4, "nalu": 4, "நாலு": 4,
     "चार": 4, "நான்கு": 4, "five": 5, "paanch": 5, "पांच": 5, "पाँच": 5, "ஐந்து": 5, "week": 7,
 }  # fmt: skip
 _N = r"(\d{1,2}|" + "|".join(NUMBER_WORDS) + ")"
-_DAYS = r"(?:days?|din|दिन|நாள்|நாட்கள்|நாளில்|naal)"
+_DAYS = r"(?:days?|din|दिन|நாள்|நாட்கள்|நாட்களுக்கு|நாளுக்கு|நாளில்|naal|naalaikku)"
 IN_N_DAYS = [
     re.compile(
-        rf"(?<= ){_N} {_DAYS} (?:later|baad|bad|ke baad|बाद|के बाद|கழித்து|kazhichu|mein|में)(?= )"
+        rf"(?<= ){_N} {_DAYS} (?:later|baad|bad|ke baad|बाद|के बाद|கழித்து|கழிச்சு|பிறகு|அப்புறம்|kazhichu|kalichu|kazhithu|apparam|appuram|mein|में)(?= )"
     ),
     re.compile(rf"(?<= )(?:in|after) {_N} {_DAYS}(?= )"),
 ]
@@ -35,8 +37,8 @@ IN_N_DAYS = [
 # "Tomorrow is a wedding, come the day after that": counts from the day named before it.
 DAY_AFTER_THAT = re.compile(
     r"(?<= )(?:(?:the )?(?:next day|day after)(?: that| it)?|(?:us ?ke|iske|uske) (?:agle|dusre|doosre|baad wale|next) (?:din|day)"
-    r"|(?:उसके|इसके) (?:अगले|दूसरे|बाद वाले) दिन|(?:அதுக்கு|அதற்கு|அதோட) (?:அடுத்த|மறு) நாள்|மறுநாள்|மறு நாள்"
-    r"|(?:athuku|adhuku|adhukku|athukku) (?:adutha|aduttha|maru) naal|maru ?naal)(?= )"
+    r"|(?:उसके|इसके) (?:अगले|दूसरे|बाद वाले) दिन|(?:அதுக்கு |அதற்கு |அதோட )?(?:அடுத்த|மறு) நாள்|மறுநாள்"
+    r"|(?:(?:athuku|adhuku|adhukku|athukku) )?(?:adutha|aduttha|maru) naal|maru ?naal)(?= )"
 )
 
 
@@ -70,11 +72,15 @@ DAY_MONTH = re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)? (?:of )?({_MONTH})(
 MONTH_DAY = re.compile(rf"(?<= )({_MONTH}) (\d{{1,2}})(?:st|nd|rd|th)?(?= )")
 _LATE_DAY = r"(1[3-9]|2\d|3[01])"  # too high for a clock time, so it must be a date
 DAY_ONLY = re.compile(
-    r"(?<= )(\d{1,2})(?:st|nd|rd|th|ஆம்|ம்)? (?:tarikh|tareekh|tareek|taarikh|date|तारीख|தேதி|thethi)(?= )"
+    r"(?<= )(\d{1,2})(?:st|nd|rd|th| ?ஆம்| ?ம்| aam)? (?:tarikh|tareekh|tareek|taarikh|date|तारीख|தேதி|thethi|thedhi|thedi)(?= )"
     r"|(?<= )(\d{1,2})(?:st|nd|rd|th)(?= )(?! (?:floor|flr|cross|main|block|street|road|phase|sector|time)\b)"
     r"|(?<= )(\d{1,2}) (?:ko|को|அன்று)(?= )"
     rf"|(?<= ){_LATE_DAY}(?= (?:{_ANY_SLOT}|ke baad|tak|से|तक|के बाद|between|only) )"
     rf"|(?:(?<=only )|(?<=free )|(?<=sirf )){_LATE_DAY}(?= )"
+    # "Send it on 24", "make it 24 please", "24 bhej do"
+    rf"|(?:(?<= on )|(?<= by )|(?<= for )|(?<= make it )|(?<= date to )|(?<= send )|(?<= deliver )|(?<= come )){_LATE_DAY}"
+    r"(?= (?:\||$|not |please |only |or |and |ok ))"
+    rf"|(?<= ){_LATE_DAY}(?= (?:kar do|kardo|kar dena|bhej|bhejo|bhejna|bhejdo|aana|chalega|कर दो|भेज|भेजो|आना|चलेगा)(?: do| dena| dijiye| दो| देना)? )"
 )
 DAY_ALONE = re.compile(
     rf"^(?: \|)* {_LATE_DAY}(?: hi| only| is ok| is fine| please| ok)?(?: \|)* $"
@@ -82,6 +88,15 @@ DAY_ALONE = re.compile(
 NUMERIC_DATE = re.compile(
     r"(?<![\d/-])(\d{1,2})([/-])(1[0-2]|0?[1-9])(?:[/-](?:20)?\d{2})?(?![\d/-])"
 )
+DOTTED_DATE = re.compile(r"(?<![\d.])(1[3-9]|2\d|3[01])\.(1[0-2]|0?[1-9])(?![\d.])")
+
+
+def dates_with_slash(raw: str, now: datetime) -> str:
+    """ "24.12" is a date in December. In any other month it may be a time: "18.30"."""
+    months = {now.astimezone(IST).month, (now + timedelta(days=WINDOW_DAYS)).month}
+    return DOTTED_DATE.sub(lambda m: f"{m[1]}/{m[2]}" if int(m[2]) in months else m.group(), raw)
+
+
 HOLIDAYS = [
     (re.compile(rf"(?<= )(?<! happy )(?<! merry )(?:{names})(?: day| ke din| के दिन| அன்னைக்கு| அன்று)?(?= )"), day, month)
     for names, day, month in (
@@ -113,6 +128,21 @@ SO = re.compile(
     r"(?<= )(?:so|to|toh|then|isliye|islie|therefore|but|lekin|तो|इसलिए|लेकिन|அதனால|அதனால்|ஆனா|ஆனால்)(?= )"
 )
 AND_OR = ("and", "aur", "or", "ya", "और", "या")
+# "मंगल को शाम में", "जुमे के दिन". On their own these are names as well: "गुरु को दे देना".
+SHORT_DAYS = {"सोम": 0, "मंगल": 1, "बुध": 2, "गुरु": 3, "शुक्र": 4, "जुमे": 4, "शनि": 5}
+SHORT_DAY = re.compile(
+    rf"(?<= )({'|'.join(SHORT_DAYS)}) (?:को|के दिन)(?= )(?! (?:दे|बोल|बता|पूछ|कॉल))"
+)
+THERE = re.compile(
+    r"(?<= )(?:wahin|wahi|wahan|there|वहीं|वहाँ|वहां|அங்க|அங்கே|anga|ange) (?:bhej|de|la|deliver|aa|भेज|दे|ला|आ|அனுப்பு|வாங்க|குடுங்க|anuppu|vaanga|kudunga)"
+)
+# "Aaj nahi aa sakte kya?", "why not today?": a "not" that asks for the day.
+WISH = re.compile(
+    r"(?<= )(?:nahi|नहीं) (?:[^ |]+ )?(?:sakte|sakta|sakega|payega|paoge|paega|hoga|सकते|सकता|सकेगा|पाएगा|पाओगे|होगा)(?: ho| hai| हो| है)? (?:kya|क्या)(?= )"
+    r"|(?<= )(?:kya|क्या) [^|]*(?:nahi|नहीं) (?:[^ |]+ )?(?:sakte|sakta|payega|सकते|सकता|पाएगा)(?= )"
+    r"|(?<= )(?:kyu|kyun|kyon|why|y|क्यों|क्यूँ|ஏன்) (?:not|cant|nahi|नहीं)(?= )|(?<= )(?:cant|cannot|couldnt) (?:you|it be|it come|we)(?= )"
+    r"|(?<= )(?:mudiyaa?dha|mudiyaa?tha|முடியாதா|வர மாட்டீங்களா)(?= )"
+)
 NEXT = re.compile(r"(?<= )(?:next|agle|agli|अगले|अगली|அடுத்த) $")
 UNTIL = re.compile(
     r"(?: till| until| til| upto| up to) $|^ (?:tak|तक|varaikkum|varaikum|வரைக்கும்|வரை)(?= )"
@@ -185,9 +215,10 @@ def read_when(
 
     days = _find_days(t, raw, today, asked)
     slots = [(*m.span(), slot) for slot, words in SLOT_WORDS.items() for m in words.finditer(t)]
+    days, slots = days[:MOST_TIMES], sorted(slots)[:MOST_TIMES]
     out.spans = [(a, b) for a, b, _ in days + slots]
     mentions = _mentions(t, days, slots)
-    _choose(out, mentions, bool(WORDS.correction.search(t)), today)
+    _choose(out, mentions, [m.start() for m in WORDS.correction.finditer(t)], today)
 
     without_days = list(t)
     for a, b, _ in days:
@@ -236,6 +267,9 @@ def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
             or WORDS.dont_come.search(after)
             or ANY_BUT.search(before)
         )
+        if WISH.search(_segment(t, m.start)):
+            m.asked_for, m.ruled_out = True, False
+            continue
         m.limit = _limit(t, m)
         if m.limit == "back":  # "don't come before Friday": Friday itself is fine
             m.ruled_out = False
@@ -244,6 +278,9 @@ def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
             m.day, m.limit = m.day + timedelta(days=1), "before"  # "not after Friday"
     for phrase in WORDS.unavailable.finditer(t):
         _mark_busy(t, phrase, merged)
+    if THERE.search(t):  # "Kal office mein rahunga, wahin bhej do"
+        for m in merged:
+            m.busy = False
     # A holiday only rules a day out next to another one: "aaj chhutti hai, kal lana".
     if sum(bool(m.day) for m in merged) > 1:
         for phrase in WORDS.day_off.finditer(t):
@@ -271,17 +308,17 @@ def _limit(t: str, m: Mention) -> str | None:
     segment = _segment(t, m.start)
     wants_us = WORDS.deliver.search(WORDS.dont_come.sub(" ", segment))
     away = WORDS.unavailable.search(segment) or WORDS.dont_come.search(segment)
-    if BEFORE.search(before) or BEFORE.search(after):
+    if BEFORE.search(before) or BEFORE.match(after):
         return "back" if away or NOT_THEN.search(segment) else "before"
     if UNTIL.search(before) and WORDS.dont_come.search(segment):
         return "back"
-    if UNTIL.search(before) or UNTIL.search(after):
+    if UNTIL.search(before) or UNTIL.match(after):
         return None if wants_us and not WORDS.unavailable.search(segment) else "until"
-    if m.day and not m.slot and AFTER.search(before) or AFTER.search(after) and m.day:
+    if m.day and not m.slot and AFTER.search(before) or AFTER.match(after) and m.day:
         return "after"
-    if BACK.search(before) or BACK.search(after):
+    if BACK.search(before) or BACK.match(after):
         return "back"
-    if (SINCE.search(before) or SINCE.search(after)) and WORDS.unavailable.search(segment):
+    if (SINCE.search(before) or SINCE.match(after)) and WORDS.unavailable.search(segment):
         return "since"
     return None
 
@@ -298,6 +335,8 @@ def _mark_busy(t: str, phrase: re.Match, mentions: list[Mention]) -> None:
             between = re.sub(r"^ (?:to|toh|तो) ", " ", between)
         if "|" not in between and not SO.search(between) and not WORDS.deliver.search(between):
             near.append((len(between), m))
+    # "Kal subah exam hai shaam ko aana": the evening goes with "aana".
+    near = [n for n in near if not _is_asked_right_after(t, n[1])] or near
     if not near:
         return
     nearest = min(near, key=lambda n: n[0])[1]
@@ -310,18 +349,27 @@ def _mark_busy(t: str, phrase: re.Match, mentions: list[Mention]) -> None:
             following.busy = True
 
 
-def _choose(out: When, mentions: list[Mention], corrected: bool, today: date) -> None:
+def _is_asked_right_after(t: str, m: Mention) -> bool:
+    return bool(WORDS.deliver.search(f" {' '.join(t[m.end :].split('|')[0].split()[:2])} "))
+
+
+def _choose(out: When, mentions: list[Mention], corrections: list[int], today: date) -> None:
     """Pick the day and slot the customer wants, and list the ones they ruled out."""
     never = {m.day or m.slot for m in mentions if m.ruled_out and not (m.day and m.slot)}
     wanted = [m for m in mentions if not m.out and (m.asked_for or not never & {m.day, m.slot})]
-    if corrected:  # "tomorrow evening, no wait, Friday"
+    corrected = bool(corrections)
+    if corrected:  # "send it tomorrow evening, no wait, Friday"
         wanted.reverse()
-    # "Who is home in the afternoon? Come in the evening": the clause that asks us to come wins.
-    wanted.sort(key=lambda m: not m.asked_for)
+    if not any(m.end <= at < wanted[0].start for m in wanted for at in corrections):
+        # "Who is home in the afternoon? Come in the evening": the clause that asks us to come wins.
+        wanted.sort(key=lambda m: not m.asked_for)
     with_day = next((m for m in wanted if m.day), None)
     out.day = with_day and with_day.day
-    slots = [m.slot for m in wanted if m.slot]
-    out.slot = (with_day and not corrected and with_day.slot) or (slots[0] if slots else None)
+    slots = [m for m in wanted if m.slot]
+    out.slot = slots[0].slot if slots else None
+    # "Tomorrow evening or in the morning": the one next to the day comes first.
+    if with_day and with_day.slot and not corrected and with_day.asked_for == slots[0].asked_for:
+        out.slot = with_day.slot
 
     only_day = sum(bool(m.day) for m in mentions) == 1
     for m in mentions:
@@ -418,7 +466,8 @@ def _named_days(t: str, raw: str, today: date, asked: str, found: list) -> list:
         add(m, _upcoming(today, int(next(g for g in m.groups() if g))))
     dates = {d.weekday() for _, _, d in found}  # "Sunday, 27 December" is one day, not two
     for weekday, words in enumerate(WEEKDAYS):
-        for m in words.finditer(t):
+        short = [m for m in SHORT_DAY.finditer(t) if SHORT_DAYS[m[1]] == weekday]
+        for m in [*words.finditer(t), *short]:
             ahead = today + timedelta(days=(weekday - today.weekday()) % 7)
             if ahead == today and NEXT.search(t[: m.start()]):
                 ahead += timedelta(days=7)

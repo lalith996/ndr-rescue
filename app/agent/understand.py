@@ -46,6 +46,11 @@ _POLITE = (
 LEADING_YES = re.compile(rf" {_YES}(?: (?:ji|जी|हाँ|now|ab|अब|இப்போ))*(?= )")
 ONLY_CHANGE_IT = re.compile(rf"(?:{_POLITE} )*{_CHANGE_IT}(?: {_POLITE})*")
 ABOUT_PAYING = re.compile(r"cash|online|upi|gpay|कैश|नकद|ऑनलाइन|கேஷ்|காசு|ஆன்லைன்")
+# "B-6" or "sorry 12, Rajajipuram", right after we read an address back: a house, not an hour.
+OTHER_HOUSE = re.compile(
+    r"(?:(?:sorry|no|nahi|oops|actually|its|it's|not that)[ ,]+)*(?:[A-Za-z]{1,2}[-/ ]?\d{1,4}|\d{1,4}(?:[/-]?[A-Za-z])?)(?:, ?[^\d,]{4,})?[ .!]*",
+    re.IGNORECASE,
+)
 OUR_TAGS = {"[ADDRESS]", "[NUMBER]", "[WORD]"}
 
 
@@ -82,7 +87,10 @@ async def understand(
     if memory.asked == "confirm" and ("address" in memory.plan or only_paying):
         if _agrees_to_the_change(text):
             text = CHANGE_IT.sub(" ok ", text)
-    reading, masked = read(text, memory.asked, now, agreed_slot, case.name)
+    asked = memory.asked
+    if asked == "confirm" and "address" in memory.plan and OTHER_HOUSE.fullmatch(text.strip()):
+        asked = "address"
+    reading, masked = read(text, asked, now, agreed_slot, case.name)
     if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
         return reading, None
     shown = mask(masked, case)

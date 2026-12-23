@@ -12,16 +12,26 @@ from app.agent.when import read_when
 
 _RETURN = r"(?:return|returning|wapas|wapis|वापस|रिटर्न|ரிட்டர்ன்|திருப்பி|thiruppi)"
 _CANCEL = r"(?:cancel|cancle|stop|रद्द|कैंसल|कैंसिल|बंद|கேன்சல்|ரத்து|நிறுத்து[^ |]*|band)"
+# "Abhi nahi chahiye, baad me bhejna" puts it off. "Ab nahi chahiye" means no.
+NOT_NOW = re.compile(r"(?<= )(?:abhi|now|right now|today|अभी|इस समय|இப்போ|இப்ப|ippo|ippa)(?= )")
+SOME_DAY = re.compile(
+    r"(?<= )(?:later|some other time|baad mein|baad me|kuch din baad|बाद में|அப்புறம்|appuram|apram)(?= )"
+)
 # "cancel the return", "no need to return", "return cancel kar do"
 UNDOES_RETURN = re.compile(
-    rf"(?<= )(?:(?:{_CANCEL}|take away|remove|drop|forget)(?: the| my| this| that| ye| yeh)?|(?:no need|dont need|dont want|do not want"
+    rf"(?<= )(?:(?:{_CANCEL}|take away|take back|remove|drop|forget)(?: the| my| this| that| ye| yeh)?|(?:no need|dont need|dont want|do not want"
     rf"|not interested|no longer want)(?: to| in| a| any| the| for| you to){{1,2}}) {_RETURN}(?= )"
+    r"|(?<= )(?:return|रिटर्न) (?:wapas|वापस) (?:le|lo|ले|लो)(?: lo| lijiye| लो| लीजिए)?(?= )"
     rf"|(?<= ){_RETURN}(?: (?!kar|bhej|le|and |aur |do |कर|भेज|ले|எடு|அனு)[^ |]+)?"
     rf" (?:{_CANCEL}|{phrases('dont_want')})(?= )"
 )
+# "Don't send it on WhatsApp" is about messages, not about the parcel.
+ABOUT_MESSAGES = re.compile(
+    rf"^(?!.* (?:parcel|order|delivery|पार्सल|ऑर्डर|பார்சல்[^ ]*|ஆர்டர்[^ ]*) ).* (?:{phrases('message_word')}) "
+)
 # "don't come late", "don't send that guy": about how, not about whether.
 HOW = re.compile(
-    r"(?<= )(?:late|der|before|after|pehle|baad|abhi|now|yet|without|bina|guy|person|boy|banda|"
+    r"(?<= )(?:if|agar|अगर|late|der|before|after|pehle|baad|abhi|now|yet|without|bina|guy|person|boy|banda|"
     r"bande|ladka|rider|man|same|anyone|time|\d+|अभी|पहले|बाद|देर|இப்போ|இப்ப|தாமத[^ |]*|லேட்[^ |]*)(?= )"
 )
 
@@ -31,7 +41,7 @@ def read_refusal(t: str, now: datetime) -> tuple[bool, bool]:
     refuses = False
     keeps = bool(WORDS.keep_it.search(t))
     for clause in clauses(WORDS.keep_it.sub(" ", t)):
-        if WORDS.why.search(clause):
+        if WORDS.why.search(clause) or ABOUT_MESSAGES.search(clause):
             continue
         if UNDOES_RETURN.search(clause):
             keeps = True
@@ -51,7 +61,8 @@ def read_refusal(t: str, now: datetime) -> tuple[bool, bool]:
                 or WORDS.cash.search(clause)
                 or WORDS.concession.search(clause)
             )
-            refuses = refuses or not about_something_else
+            put_off = NOT_NOW.search(clause) and SOME_DAY.search(t)
+            refuses = refuses or not (about_something_else or put_off)
     return refuses, keeps
 
 

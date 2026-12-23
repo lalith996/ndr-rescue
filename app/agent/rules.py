@@ -8,13 +8,13 @@ import re
 from datetime import datetime
 
 from app.agent.address import read_address
-from app.agent.clock import spoken_times
+from app.agent.clock import plain_hours, spoken_times
 from app.agent.consent import read_answer
 from app.agent.reading import Reading
 from app.agent.refusal import did_not_order, has_time, read_refusal, someone_ordered
 from app.agent.stop import wants_silence
-from app.agent.text import WORDS, clauses, clean, language, tokens
-from app.agent.when import read_when, split_at_next_day
+from app.agent.text import TAMIL_DONT, WORDS, clauses, clean, language, tokens
+from app.agent.when import dates_with_slash, read_when, split_at_next_day
 
 LONGEST = 1000  # characters we read. Nobody confirms a delivery in an essay.
 THUMBS = re.compile(r"([👍✅👌🙏👎❌])[\U0001F3FB-\U0001F3FF]?")
@@ -51,6 +51,22 @@ _NO = r"(?:no|not|dont|nahi|नहीं|வேண்டாம்|வேணா�
 NO_ROBOTS = re.compile(
     rf"(?<= )(?:{_NO} (?:[^ |]+ ){{0,3}}{_BOT}|{_BOT} (?:[^ |]+ ){{0,3}}{_NO})(?= )"
 )
+_BOSS = r"(?:senior|manager|supervisor|सीनियर|मैनेजर|மேனேஜர்)"
+NOT_ASKED_FOR = re.compile(
+    rf"(?<= ){_BOSS} (?:citizens?|secondary|sec|school|kg|living|सिटीजन|सिटिज़न)(?= )"
+    rf"|(?<= )(?:(?:building|office|society|hostel|shop) )?{_BOSS} (?:ko|को|kitta|ku|kku|கிட்ட|will|ke paas) (?:de|dena|chhod|chod|rakh|दे|छोड़|kudu[a-z]*|குடு[^ |]*|கொடு[^ |]*|take|receive|collect|accept)(?= )"
+    rf"|(?<= )(?:it |parcel )?(?:to|with|for) (?:my|our|the) (?:[a-z]+ )?{_BOSS}(?= )"
+)
+# "Kal office mein rahunga, wahin bhej do"
+SOMEWHERE_ELSE = re.compile(
+    r"(?<= )(?:office|work|shop|dukaan|dukan|hostel|college|ऑफिस|दुकान|हॉस्टल|ஆபீஸ்[^ |]*|கடை[^ |]*) (?:[^ ]+ ){0,4}(?:wahin|wahi|wahan|there|वहीं|वहाँ|वहां|அங்க|அங்கே|anga|ange)"
+    r" (?:bhej|bhejo|de|la|deliver|aana|aa|भेज|दे|ला|आ|அனுப்பு[^ |]*|வாங்க|குடுங்க|anuppu[a-z]*|vaanga|kudunga)(?= )"
+    r"|(?<= )(?:send|deliver|bring|come)(?: it)? (?:to my (?:office|shop|work|hostel)|there)(?= )"
+)
+# "Don't change the time", "time change mat karna"
+CHANGE_NOTHING = re.compile(
+    r"(?<= )(?:dont|do not|no need to|not|never|mat|na|मत|न|vendam|வேண்டாம்|வேணாம்)(?= )"
+)
 # "Koi baat nahi" is "no problem", whatever comes after it.
 NEVER_MIND = re.compile(r"(?<= )(?:koi baat nahi|कोई बात नहीं)(?= )")
 # "Mummy ne bola theek hai", after "let me ask my mother": now it is settled.
@@ -83,7 +99,7 @@ MEANINGFUL = [
         "wrong_number wrong_address right_address unavailable prepaid cash pay_word pay_later human "
         "call_me courier_note rider_number about_order bad_item where charges concession "
         "not_concession abuse opt_out off_topic later greeting thanks small_talk courtesy is_bot "
-        "reschedule"
+        "reschedule to_sender open_box"
     ).split()
 ]
 ABOUT_DELIVERY = [
@@ -119,12 +135,18 @@ def read(
     def is_other_talk(chunk: str) -> bool:
         t = tokens(chunk)
         when = read_when(t, clean(chunk), now)
-        return bool(when.day or when.slot or when.any_time) or any(p.search(t) for p in OTHER_TALK)
+        about_time = (
+            when.day or when.slot or when.any_time or when.avoid_days or when.avoid_slots
+            or WORDS.reschedule.search(t)
+        )  # fmt: skip
+        return bool(about_time) or any(p.search(t) for p in OTHER_TALK)
 
     address, masked = read_address(text, asked, is_other_talk)
     swap = (address.pop("wrong", None), address.pop("right", None))
-    raw = re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked)
-    t = spoken_times(split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw))))
+    raw = dates_with_slash(re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked), now)
+    # Subha is a name, and in "give it to Subha" it cannot be the morning.
+    raw = re.sub(r"(?<=\bgive it to )subha\b", "her", raw, flags=re.IGNORECASE)
+    t = plain_hours(spoken_times(split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw)))))
     if not WAITING_FOR.search(t):
         t = WORDS.will_wait.sub("ok", t)
     if asked == "confirm":
@@ -192,15 +214,25 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
 
     for name in (
         "wrong_number never_came not_refused right_address human about_order where charges later "
-        "bad_item rider_number changed_mind greeting thanks is_bot reschedule"
+        "bad_item rider_number changed_mind to_sender open_box greeting thanks is_bot reschedule"
     ).split():
         if getattr(WORDS, name).search(t):
             r.wants.add(name)
+    if "reschedule" in r.wants and all(
+        _negates_change(c) for c in clauses(t) if WORDS.reschedule.search(c)
+    ):
+        r.wants.discard("reschedule")
+    # "Are you human?" asks who we are. "Give it to my senior" asks for no person either.
+    if "human" in r.wants and not WORDS.human.search(
+        NOT_ASKED_FOR.sub(" ", WORDS.is_bot.sub(" ", t))
+    ):
+        r.wants.discard("human")
     if A_PERSON.search(NEVER_MIND.sub(" ", t)) or NO_ROBOTS.search(t):
         r.wants.add("human")
     if r.question and "charges" in r.wants and not (r.day or r.slot):
         r.wants.discard("deliver")  # "Is there a charge for the redelivery?"
-    if WORDS.wrong_address.search(t) and not r.address and "right_address" not in r.wants:
+    says_wrong = WORDS.wrong_address.search(t) and "right_address" not in r.wants
+    if (says_wrong or SOMEWHERE_ELSE.search(t)) and not r.address:
         r.wants.add("wrong_address")
     if not (r.day or r.slot) and _has_the_parcel(t):
         r.wants.add("received")
@@ -219,6 +251,10 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
     if WORDS.off_topic.search(t) and not wants_us and not (r.day and not r.question):
         r.wants.add("off_topic")
         r.day, r.avoid_days, r.avoid_slots = None, set(), set()
+
+
+def _negates_change(clause: str) -> bool:
+    return bool(CHANGE_NOTHING.search(clause) or TAMIL_DONT.search(clause))
 
 
 def _is_small_question(t: str) -> bool:
