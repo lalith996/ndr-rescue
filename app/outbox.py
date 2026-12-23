@@ -15,6 +15,7 @@ Part = tuple[str, dict]  # an action and its body
 
 
 UNWANTED = "the customer no longer wants it"
+NOT_SENT = ("found it on read-back", "could not read the shipment", "queue full")
 
 
 class Outbox:
@@ -235,7 +236,7 @@ class Outbox:
         error: str | None = None,
         only: str | None = None,
     ) -> None:
-        sent = sum(t not in ("found it on read-back", "could not read the shipment") for t in tries)
+        sent = sum(t not in NOT_SENT for t in tries)
         body, cid = row["body"], row["conversation_id"]
         async with db.transaction():
             await db.run(

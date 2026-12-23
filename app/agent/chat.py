@@ -773,8 +773,8 @@ class Chat:
                 self._back_to_plan(w)
             elif w.status == "done":
                 self._landed(w)
-        if m.booked or m.outcome == "rto":
-            self.said = []  # the answer to this message says what is booked
+        if m.outcome == "rto":
+            self.said = []  # the answer to this message says so
         if m.plan:
             m.asked = "confirm_return" if "return" in m.plan else "confirm"
         return not m.saving
@@ -809,8 +809,11 @@ class Chat:
         return replies.day_name(day, self.now.date(), self.m.lang)
 
     def _say_visit(self, key: str, visit: dict) -> None:
-        slot = replies.SLOT_NAMES[self.m.lang][visit["slot"]]
-        self.say(key, day=self._day(visit["date"]), slot=slot)
+        slot, day = replies.SLOT_NAMES[self.m.lang][visit["slot"]], self._day(visit["date"])
+        if key in ("still_booked", "handoff_change"):  # these say what is booked, so say it once
+            booked = replies.render("booked", self.m.lang, day=day, slot=slot)
+            self.said = [line for line in self.said if line != booked]
+        self.say(key, day=day, slot=slot)
 
     def _ask_opening(self) -> None:
         case, m = self.case, self.m

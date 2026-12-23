@@ -79,9 +79,9 @@ curl -X POST $APP/api/eval/conversations/CONVERSATION_ID/messages \
 # {"messages": [{"text": "..."}]}
 ```
 
-- The second call returns after the TMS has confirmed the write. If the TMS stays silent for about a minute, it returns "still saving", and the app keeps trying in the background. `messages` is empty when the agent stays silent on purpose: after STOP, or while a person has the chat.
+- The second call returns after the TMS has confirmed the write. If the TMS does not answer, or its 30 calls a minute are used up, it returns "still saving" after at most about 75 seconds, and the app keeps trying in the background. `messages` is empty when the agent stays silent on purpose: after STOP, or while a person has the chat.
 - Starting again on the same AWB returns the same chat until a customer has written in it, then a fresh one.
-- One TMS key allows 30 calls a minute, and starting a chat takes two. From about 15 new chats a minute on the same key, calls wait their turn. A call that would wait more than 75 seconds gets a 503 with `Retry-After`.
+- One TMS key allows 30 calls a minute, and starting a chat takes two. A whole rescue takes four, so from about seven rescues a minute on one key, calls wait their turn. A start that would wait more than 75 seconds gets a 503 with `Retry-After`.
 - STOP in a test chat covers that AWB. For real customers it covers the phone number, but all shipments made with the sandbox's own test call share one phone.
 
 ## What works

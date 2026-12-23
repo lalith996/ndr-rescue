@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 
 from app import tms as tms_module
-from app.tms import RateLimiter, Tms, TmsRejected, TmsUnavailable
+from app.tms import RateLimiter, Tms, TmsRejected, TmsUnavailable, time_limit
 from tests.fake_tms import FakeTms
 
 TOMORROW = {"date": "2026-12-23", "slot": "evening"}
@@ -78,7 +78,7 @@ async def test_limiter_keeps_room_for_live_chats(monkeypatch):
         waits.append(seconds)
         limiter.sent.clear()
 
-    limiter = RateLimiter(per_minute=30, reserved_for_chats=12)
+    limiter = RateLimiter(per_minute=30, for_chats=12)
     monkeypatch.setattr(tms_module.asyncio, "sleep", fake_sleep)
     limiter.sent.extend([time.monotonic()] * 18)
     await limiter.wait()  # a chat still gets through
@@ -131,7 +131,7 @@ async def test_a_queue_that_is_too_long_is_refused_early(monkeypatch):
     limiter.sent.extend([clock[0]] * 30)
     with pytest.raises(TmsUnavailable):
         await limiter.wait()
-    assert clock[0] - 1000 <= tms_module.LONGEST_QUEUE
+    assert clock[0] - 1000 <= tms_module.LONGEST_WAIT
 
 
 async def test_a_quick_look_gives_up_after_two_tries(fake, tms):
@@ -140,3 +140,31 @@ async def test_a_quick_look_gives_up_after_two_tries(fake, tms):
     with pytest.raises(TmsUnavailable) as e:
         await tms.shipment(awb, max_tries=2)
     assert e.value.tries == ["error 500", "error 500"]
+
+
+async def test_a_crowd_of_reads_leaves_room_for_the_writes():
+    limiter = RateLimiter()
+    with time_limit(1):
+        for _ in range(26):
+            await limiter.wait()
+        with pytest.raises(TmsUnavailable):
+            await limiter.wait()
+        for _ in range(4):
+            await limiter.wait(write=True)
+
+
+async def test_all_calls_of_one_message_share_the_time(fake, monkeypatch):
+    clock = [1000.0]
+
+    async def fake_sleep(seconds):
+        clock[0] += seconds
+
+    monkeypatch.setattr(tms_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(tms_module.time, "monotonic", lambda: clock[0])
+    tms, awb = Tms("https://tms.test", "key", transport=fake), fake.add()
+    fake.faults, fake.read_faults, fake.retry_after = ["429"] * 5000, ["429"] * 5000, "20"
+    with time_limit(75):
+        for _ in range(3):
+            with pytest.raises(TmsUnavailable):
+                await tms.write(awb, "reattempt", TOMORROW, "k1")
+    assert clock[0] - 1000 <= 75

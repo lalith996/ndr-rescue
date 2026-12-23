@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from app import db
 from app.api.guard import Code, Text, caller, limit_calls
 from app.config import settings
-from app.tms import TmsRejected, TmsUnavailable
+from app.tms import LONGEST_WAIT, TmsRejected, TmsUnavailable, time_limit
 
 router = APIRouter(prefix="/api/eval")
 
@@ -32,7 +32,8 @@ async def start(body: Start, request: Request) -> dict:
     service = request.app.state.service
     tenant = await service.tenant(body.tms_api_key, "eval")
     try:
-        conversation = await service.open(tenant, body.awb, "eval")
+        with time_limit(LONGEST_WAIT):
+            conversation = await service.open(tenant, body.awb, "eval")
     except TmsRejected as e:
         if e.code == "UNAUTHORIZED":
             await service.forget_tenant(tenant)
@@ -55,8 +56,7 @@ async def start(body: Start, request: Request) -> dict:
 async def message(conversation_id: str, body: Incoming, request: Request) -> dict:
     _check(request, "message", 1200)
     service = request.app.state.service
-    conversation = await service.load(conversation_id)
-    if not conversation or conversation["source"] != "eval":
+    if not await service.load(conversation_id):
         raise HTTPException(404, "Unknown conversation")
     answer = await service.hear(conversation_id, body.text)
     return {"messages": [{"text": answer}] if answer else []}

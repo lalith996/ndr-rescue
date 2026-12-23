@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from app import db, live
 from app.api.guard import Text, caller, limit_calls
-from app.tms import TmsError
+from app.tms import LONGEST_WAIT, TmsError, time_limit
 
 router = APIRouter(prefix="/api")
 
@@ -37,9 +37,10 @@ async def start_demo(body: DemoStart, request: Request) -> dict:
     try:
         tms = await service.tms(feed.demo)
         ndr = await tms.create_test_ndr(body.reason, body.language, "Kavya Sharma")
-        conversation = await service.open(
-            feed.demo, ndr["awb"], "demo", lose_responses=body.lose_responses
-        )
+        with time_limit(LONGEST_WAIT):
+            conversation = await service.open(
+                feed.demo, ndr["awb"], "demo", lose_responses=body.lose_responses
+            )
     except TmsError:
         raise HTTPException(503, "The TMS sandbox is not answering. Please try again.") from None
     return {"id": conversation["id"]}

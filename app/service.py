@@ -31,13 +31,14 @@ from app.agent.slots import IST
 from app.agent.understand import understand
 from app.config import settings
 from app.outbox import Outbox, is_same
-from app.tms import Tms
+from app.tms import LONGEST_WAIT, Tms, time_limit
 
 log = logging.getLogger(__name__)
 
 RETRY_AFTER = [20, 60, 120, 300, 600, 900]  # seconds, for writes the TMS never answered
 THEN_EVERY = 1800  # a person knows by now, but the write is still ours to finish
 TELL_A_PERSON_AFTER = timedelta(minutes=30)
+RETRY_WITHIN = 20  # seconds, because a customer who writes meanwhile has to wait for it
 CHAT_HOURS = range(9, 21)  # IST. We do not start or remind outside these.
 
 
@@ -48,6 +49,7 @@ class Service:
         self.gemini = gemini
         self.fernet = Fernet(_fernet_key(settings().secret_key))
         self.clients: dict[str, Tms] = {}
+        self.stored: set[str] = set()  # tenants we know to be in the database
         self.locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self.due: dict[str, datetime] = {}
         self.wake = asyncio.Event()
@@ -96,15 +98,20 @@ class Service:
         if tenant_id not in self.clients:
             # No await before this line: two clients for one key would double its rate limit.
             self.clients[tenant_id] = self._client(api_key)
-            await db.run(
-                "insert into tenants (id, kind, api_key) values (%s, %s, %s) on conflict do nothing",
-                tenant_id, kind, self.fernet.encrypt(api_key.encode()).decode(),
-            )  # fmt: skip
+        async with self.locks[f"tenant {tenant_id}"]:
+            if tenant_id not in self.stored:
+                await db.run(
+                    """insert into tenants (id, kind, api_key) values (%s, %s, %s)
+                       on conflict do nothing""",
+                    tenant_id, kind, self.fernet.encrypt(api_key.encode()).decode(),
+                )  # fmt: skip
+                self.stored.add(tenant_id)
         return tenant_id
 
     async def forget_tenant(self, tenant_id: str) -> None:
         """The TMS does not know this key, so do not keep it."""
         self.clients.pop(tenant_id, None)
+        self.stored.discard(tenant_id)
         await db.run(
             """delete from tenants t where id = %s
                    and not exists (select 1 from ndrs where tenant_id = t.id)""",
@@ -137,6 +144,8 @@ class Service:
         """Start the conversation for a failed delivery, or return the one already running."""
         tms = await self.tms(tenant_id)
         async with self.locks[f"{tenant_id}:{awb}"]:
+            if source == "eval":
+                await self._let_old_chat_finish(tenant_id, awb)
             ndr, shipment = await asyncio.gather(
                 tms.ndr(awb, background), tms.shipment(awb, background)
             )
@@ -178,6 +187,18 @@ class Service:
                 self._changed(cid)
             return conversation
 
+    async def _let_old_chat_finish(self, tenant_id: str, awb: str) -> None:
+        """A booking on its way right now should be in the parcel when we read it."""
+        old = await db.row(
+            """select c.id from conversations c join ndrs n on n.id = c.ndr
+               where n.tenant_id = %s and n.awb = %s and not c.superseded
+               order by c.created_at desc limit 1""",
+            tenant_id, awb,
+        )  # fmt: skip
+        if old:
+            async with self.locks[old["id"]]:
+                pass
+
     async def _running(self, ndr_row: dict, source: str) -> dict | None:
         found = await db.row(
             "select * from conversations where ndr = %s and not superseded", ndr_row["id"]
@@ -210,13 +231,14 @@ class Service:
         """One customer message in, at most one reply out, after any TMS write is finished."""
         self.hearing[cid] += 1
         try:
-            c = await self.load(cid)
-            reading, _ = read(text, Memory(**c["memory"]).asked, self.clock())
-            if reading.opt_out:  # does not queue: the turn before it may be stuck on a slow TMS
-                return await self._stop(c, reading, text)
-            message = await self._send(cid, "customer", text)
-            async with self._turn(cid):
-                return await self._answer(cid, message)
+            with time_limit(LONGEST_WAIT):
+                c = await self.load(cid)
+                reading, _ = read(text, Memory(**c["memory"]).asked, self.clock())
+                if reading.opt_out:  # does not queue: the turn before it may be stuck on the TMS
+                    return await self._stop(c, reading, text)
+                message = await self._send(cid, "customer", text)
+                async with self._turn(cid):
+                    return await self._answer(cid, message)
         finally:
             self.hearing[cid] -= 1
 
@@ -254,6 +276,8 @@ class Service:
         return answer if await self._save(c, chat, answer, message=message["id"]) else None
 
     async def load(self, cid: str) -> dict | None:
+        if "\0" in cid:  # Postgres cannot even look for it
+            return None
         return await db.row("select * from conversations where id = %s", cid)
 
     async def _chat(self, c: dict) -> Chat:
@@ -267,6 +291,8 @@ class Service:
     ) -> bool:
         """Send the answer and store the state, in one step. False if they said STOP meanwhile."""
         async with db.transaction():
+            # The chat first, then its messages: _stop locks them in this order too.
+            await db.row("select 1 from conversations where id = %s for no key update", c["id"])
             await self._tick_off(c["id"], chat.desk.heard, message)
             if answer and not await self._send(c["id"], "agent", answer):
                 return False
@@ -460,7 +486,8 @@ class Service:
                 return opted_out
             chat = await self._chat(c)
             await self.log(cid, "desk_action", action=action, by=who)
-            results = await chat.desk.send([(action, body)], by_desk=True)
+            with time_limit(LONGEST_WAIT):
+                results = await chat.desk.send([(action, body)], by_desk=True)
             # Unfinished business of the customer can come back in the same go.
             own = next((w for w in reversed(results) if is_same(w, action, body)), opted_out)
             await self._save(c, chat, chat.desk_acted(results, own))
@@ -548,7 +575,11 @@ class Service:
                 except TimeoutError:
                     pass
                 try:
-                    if await self._catch_up(cid) and not news.is_set():
+                    # One at a time, or a crowd of them would use up each other's calls.
+                    async with self.locks["catching up"]:
+                        with time_limit(RETRY_WITHIN):
+                            finished = await self._catch_up(cid)
+                    if finished and not news.is_set():
                         return
                 except Exception:  # one lost database connection must not end the retries
                     log.exception("catching up failed in chat %s", _short(cid))

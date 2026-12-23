@@ -283,9 +283,11 @@ async def test_what_they_say_while_we_are_saving_counts(world, meanwhile, expect
 async def test_a_change_of_mind_we_cannot_check_goes_to_a_person(world):
     cid = await chat_ready_to_book(world)
     # The booking lands, but we do not hear about it, and reading the shipment fails as well.
-    world.tms.faults, world.tms.read_faults = ["lost"] * 5, ["ok"] + ["500"] * 10
+    world.tms.faults, world.tms.read_faults = ["lost"] * 5000, ["ok"] + ["500"] * 5000
     await world.service.hear(cid, "yes")
     await world.service.hear(cid, "cancel it, I don't want it")
+    world.tms.faults.clear()
+    world.tms.read_faults.clear()
     await world.retries()
     c = await world.service.load(cid)
     assert (c["status"], c["handoff_reason"]) == ("human", "change_while_saving")

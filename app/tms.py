@@ -8,7 +8,9 @@ import asyncio
 import random
 import time
 from collections import deque
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 import httpx
 
@@ -36,21 +38,36 @@ class TmsUnavailable(TmsError):
     """We gave up waiting. After a write, this means the outcome is unknown."""
 
 
-LONGEST_QUEUE = 75  # seconds. A full window clears in 60; a customer should not wait longer.
+LONGEST_WAIT = 75  # seconds. A full window clears in 60; nobody should wait longer.
+
+_until: ContextVar[float] = ContextVar("until", default=float("inf"))
+
+
+@contextmanager
+def time_limit(seconds: float) -> Iterator[None]:
+    """One message can need several calls. All calls made in here share this much time."""
+    before = _until.set(time.monotonic() + seconds)
+    try:
+        yield
+    finally:
+        _until.reset(before)
 
 
 class RateLimiter:
-    """Sliding 60-second window. Background reads leave room for live conversations."""
+    """Sliding 60-second window. Reading the feed leaves room for live chats. Chats leave room
+    for writes: each booking is a read and then a write, and if a crowd of reads took every
+    call, no booking would ever get through."""
 
-    def __init__(self, per_minute: int = 30, reserved_for_chats: int = 12):
+    def __init__(self, per_minute: int = 30, for_chats: int = 12, for_writes: int = 4):
         self.per_minute = per_minute
-        self.background_limit = per_minute - reserved_for_chats
+        self.for_chats, self.for_writes = for_chats, for_writes
         self.sent: deque[float] = deque()
         self.paused_until = 0.0
 
-    async def wait(self, background: bool = False) -> float:
+    async def wait(self, background: bool = False, write: bool = False) -> float:
         """Wait for our turn. Returns how long that took, in seconds."""
-        limit = self.background_limit if background else self.per_minute
+        spare = self.for_chats if background else 0 if write else self.for_writes
+        limit = self.per_minute - spare
         joined = time.monotonic()
         while True:
             now = time.monotonic()
@@ -63,7 +80,7 @@ class RateLimiter:
             else:
                 self.sent.append(now)
                 return now - joined
-            if not background and free_at - joined > LONGEST_QUEUE:
+            if not background and free_at > min(joined + LONGEST_WAIT, _until.get()):
                 raise TmsUnavailable("queue full", ["queue full"])
             await asyncio.sleep(free_at - now)
 
@@ -162,7 +179,10 @@ class Tms:
         tries: list[str] = []
 
         while True:
-            waited = await self.limiter.wait(background)
+            try:
+                waited = await self.limiter.wait(background, write=method == "POST")
+            except TmsUnavailable as e:
+                raise TmsUnavailable(e.code, [*tries, *e.tries]) from None
             if not tries:
                 give_up_at += waited  # queueing for our first turn is not the TMS failing
             delay = self.backoff * 2 ** len(tries) * random.uniform(0.7, 1.3)
@@ -188,7 +208,8 @@ class Tms:
                     raise TmsRejected(_error_code(r), tries)
 
             failures = sum(t != "rate limited" for t in tries)
-            if failures >= (max_tries or self.max_tries) or time.monotonic() + delay > give_up_at:
+            no_time = time.monotonic() + delay > min(give_up_at, _until.get())
+            if failures >= (max_tries or self.max_tries) or no_time:
                 raise TmsUnavailable(tries[-1], tries)
             await asyncio.sleep(delay)
 
