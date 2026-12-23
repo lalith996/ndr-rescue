@@ -163,8 +163,10 @@ async def test_asking_for_a_person_while_saving_still_gets_a_person(world):
     assert (await world.service.load(cid))["status"] == "human"
 
 
-async def test_a_return_by_the_desk_replaces_an_unfinished_booking(world):
+async def test_a_return_by_the_desk_replaces_an_unfinished_booking(world, monkeypatch):
     awb = world.tms.add()
+    # No retry in the background before the crash: it could book just before the desk acts.
+    monkeypatch.setattr(world.service, "finish_later", lambda cid: None)
     world.tms.faults = list(DOWN)
     cid, _ = await world.chat(awb, *BOOK)
     await world.service.desk_action(cid, "rto", {"reason": "Desk"}, "ops")

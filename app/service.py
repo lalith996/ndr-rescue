@@ -16,7 +16,7 @@ import logging
 import re
 import secrets
 from collections import Counter, defaultdict
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timedelta
 from functools import partial
 from itertools import chain, repeat
@@ -144,15 +144,16 @@ class Service:
         """Start the conversation for a failed delivery, or return the one already running."""
         tms = await self.tms(tenant_id)
         async with self.locks[f"{tenant_id}:{awb}"]:
-            async with self._old_chat_rests(tenant_id, awb, source):
+            async with self._old_chat_rests(tenant_id, awb, source) as resting:
                 ndr, shipment = await asyncio.gather(
                     tms.ndr(awb, background), tms.shipment(awb, background)
                 )
                 if not ndr:
                     return None
                 ndr_row = await self.save_ndr(tenant_id, ndr, shipment)
-            if existing := await self._running(ndr_row, source):
-                return existing
+                # Still holding the old chat: a "yes" waiting in it would book after our read.
+                if existing := await self._running(ndr_row, source, resting):
+                    return existing
             if source == "live" and shipment["status"] != "NDR":
                 return None  # someone already sorted it out, so leave the customer alone
 
@@ -197,11 +198,11 @@ class Service:
         )  # fmt: skip
         if old:
             async with self.locks[old["id"]]:
-                yield
+                yield old["id"]
         else:
-            yield
+            yield None
 
-    async def _running(self, ndr_row: dict, source: str) -> dict | None:
+    async def _running(self, ndr_row: dict, source: str, resting: str | None) -> dict | None:
         found = await db.row(
             "select * from conversations where ndr = %s and not superseded", ndr_row["id"]
         )
@@ -214,7 +215,8 @@ class Service:
         )
         if not heard:
             return found
-        async with self.locks[found["id"]]:  # let a turn that is still running finish first
+        held = found["id"] == resting
+        async with nullcontext() if held else self.locks[found["id"]]:  # let a running turn finish
             self.due.pop(found["id"], None)
             async with db.transaction():
                 await db.run(
@@ -486,6 +488,8 @@ class Service:
             c = await self.load(cid)
             if c["status"] == "opted_out":
                 return opted_out
+            if c["superseded"]:
+                return Written("rejected", "NEWER_CHAT")
             chat = await self._chat(c)
             await self.log(cid, "desk_action", action=action, by=who)
             with time_limit(LONGEST_WAIT):

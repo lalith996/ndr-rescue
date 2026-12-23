@@ -50,6 +50,27 @@ async def test_starting_twice_returns_the_same_chat_until_it_is_used(world):
     assert len(heard) == 1
 
 
+async def test_a_yes_that_waits_while_a_new_chat_starts_does_not_book_behind_its_back(
+    world, monkeypatch
+):
+    awb = world.tms.add()
+    old, _ = await world.chat(awb, "tomorrow evening")
+    save, waiting = world.service.save_ndr, []
+
+    async def slow_save(*args):  # the TMS has been read, the new chat is not there yet
+        waiting.append(asyncio.create_task(world.say(old, "yes")))
+        await asyncio.sleep(0.05)
+        return await save(*args)
+
+    monkeypatch.setattr(world.service, "save_ndr", slow_save)
+    _, heard = await world.chat(awb)
+    await asyncio.gather(*waiting)
+    assert world.tms.shipments[awb]["status"] == "NDR"
+    assert "already booked" not in heard[0]
+    refused = await world.service.desk_action(old, "rto", {"reason": "Desk"}, "ops")
+    assert refused.code == "NEWER_CHAT"
+
+
 async def test_stop_is_final(world):
     awb = world.tms.add()
     cid, heard = await world.chat(awb, "STOP")

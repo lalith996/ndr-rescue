@@ -220,6 +220,7 @@ async def act(cid: str, body: DeskAction, request: Request, user: User) -> dict:
             "OPTED_OUT": "This customer said STOP, so nothing can be changed or sent from here.",
             "RETURNED": "This parcel is already on its way back to the seller.",
             "STILL_SAVING": "The TMS has not confirmed the last change yet. Try again in a minute.",
+            "NEWER_CHAT": "A newer chat has started for this parcel. Open that one.",
             "NOT_WAITING": "The TMS says this parcel is no longer waiting for a re-attempt.",
             "BAD_DATE": "That slot is already over. Pick a later one.",
         }
