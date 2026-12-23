@@ -144,14 +144,13 @@ class Service:
         """Start the conversation for a failed delivery, or return the one already running."""
         tms = await self.tms(tenant_id)
         async with self.locks[f"{tenant_id}:{awb}"]:
-            if source == "eval":
-                await self._let_old_chat_finish(tenant_id, awb)
-            ndr, shipment = await asyncio.gather(
-                tms.ndr(awb, background), tms.shipment(awb, background)
-            )
-            if not ndr:
-                return None
-            ndr_row = await self.save_ndr(tenant_id, ndr, shipment)
+            async with self._old_chat_rests(tenant_id, awb, source):
+                ndr, shipment = await asyncio.gather(
+                    tms.ndr(awb, background), tms.shipment(awb, background)
+                )
+                if not ndr:
+                    return None
+                ndr_row = await self.save_ndr(tenant_id, ndr, shipment)
             if existing := await self._running(ndr_row, source):
                 return existing
             if source == "live" and shipment["status"] != "NDR":
@@ -187,9 +186,10 @@ class Service:
                 self._changed(cid)
             return conversation
 
-    async def _let_old_chat_finish(self, tenant_id: str, awb: str) -> None:
-        """A booking on its way right now should be in the parcel when we read it."""
-        old = await db.row(
+    @asynccontextmanager
+    async def _old_chat_rests(self, tenant_id: str, awb: str, source: str):
+        """A booking on its way right now should be in the parcel when we read and store it."""
+        old = source == "eval" and await db.row(
             """select c.id from conversations c join ndrs n on n.id = c.ndr
                where n.tenant_id = %s and n.awb = %s and not c.superseded
                order by c.created_at desc limit 1""",
@@ -197,7 +197,9 @@ class Service:
         )  # fmt: skip
         if old:
             async with self.locks[old["id"]]:
-                pass
+                yield
+        else:
+            yield
 
     async def _running(self, ndr_row: dict, source: str) -> dict | None:
         found = await db.row(

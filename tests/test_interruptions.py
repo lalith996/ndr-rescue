@@ -10,6 +10,7 @@ import psycopg
 import pytest
 
 from app import db
+from app.service import Service
 from tests.test_service import DESK_KEY, live_chat, pass_time, texts
 
 BOOK = ("tomorrow evening", "yes")
@@ -401,6 +402,23 @@ async def test_an_old_answer_does_not_undo_what_the_console_shows(world):
     n = await db.row("select tms_status, next_attempt, payment_mode from ndrs")
     assert (n["tms_status"], n["next_attempt"]) == ("REATTEMPT_SCHEDULED", THURSDAY)
     assert n["payment_mode"] == "PREPAID_PENDING"
+
+
+async def test_starting_again_does_not_undo_what_the_console_shows(world, monkeypatch):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb)
+    save = Service.save_ndr
+
+    async def slowly(*args):
+        await asyncio.sleep(0.1)
+        return await save(*args)
+
+    monkeypatch.setattr(Service, "save_ndr", slowly)
+    again = asyncio.create_task(world.chat(awb))
+    await asyncio.sleep(0.03)
+    await world.service.desk_action(cid, "reattempt", {**WANTED, "note": ""}, "ops")
+    await again
+    assert (await db.row("select tms_status from ndrs"))["tms_status"] == "REATTEMPT_SCHEDULED"
 
 
 async def test_a_payment_link_and_cash_are_never_asked_for_together(world):
