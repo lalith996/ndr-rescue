@@ -27,11 +27,14 @@ class Feed:
         self.demo: str | None = None
         self.known: set[str] = set()
         self.waiting: set[str] = set()  # AWBs to contact as soon as chat hours allow
+        self.imported = False  # the backlog has been read once
         self.first_sync = asyncio.Event()
 
     async def start(self) -> None:
         self.desk = await self._own_tenant("desk", settings().tms_api_key)
         self.demo = await self._own_tenant("demo")
+        tenant = await db.row("select imported_at from tenants where id = %s", self.desk)
+        self.imported = tenant["imported_at"] is not None
         for n in await db.rows("select ndr_id from ndrs where tenant_id = %s", self.desk):
             self.known.add(n["ndr_id"])
         fresh = await db.rows(
@@ -86,8 +89,7 @@ class Feed:
         chooses when to contact them, so going live does not message 850 people at once.
         """
         tms, added = await self.service.tms(self.desk), 0
-        tenant = await db.row("select imported_at from tenants where id = %s", self.desk)
-        backlog = tenant["imported_at"] is None  # still true if a restart cut the first read short
+        backlog = not self.imported  # still true if a restart cut the first read short
         async for page in tms.open_ndrs():
             new = [n for n in page["data"] if n["ndr_id"] not in self.known]
             if not new:
@@ -102,6 +104,7 @@ class Feed:
             await db.run(
                 "update tenants set imported_at = %s where id = %s", self.service.clock(), self.desk
             )
+            self.imported = True
         self.first_sync.set()
         await self.contact_waiting()
         return added

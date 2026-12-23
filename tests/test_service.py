@@ -247,6 +247,14 @@ async def test_one_bad_moment_does_not_lose_a_failed_delivery(world, monkeypatch
     assert (await db.row("select count(*) as n from conversations"))["n"] == 1
 
 
+async def test_a_quiet_poll_leaves_the_database_asleep(world, monkeypatch):
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    world.tms.add()
+    await world.feed.sync()
+    monkeypatch.setattr(db, "_pool", None)  # any query would fail from here on
+    assert await world.feed.sync() == 0
+
+
 async def test_the_feed_keeps_polling_after_an_error(world, monkeypatch):
     calls = []
 

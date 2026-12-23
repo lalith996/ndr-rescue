@@ -2,6 +2,7 @@ import hmac
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +27,8 @@ class Settings(BaseSettings):
     ops_user: str = "ops"
     ops_password: str = ""
 
-    public_url: str = ""
+    # Render tells the app its own address.
+    public_url: str = Field("", validation_alias=AliasChoices("PUBLIC_URL", "RENDER_EXTERNAL_URL"))
 
     reminder_minutes: float = 30
     handoff_minutes: float = 30
