@@ -30,9 +30,14 @@ NAMES_IN_CAPITALS = {
 }
 AGREEING = {"deliver", "prepaid", "cash", "thanks"}  # what people say along with a yes
 # "Is this address right?" "Yes, change it": change it to that one. Next to a visit it is a no.
+_YES = (
+    r"(?:yes|yeah|yep|ya|ok|ha+n?|theek hai|thik hai|हाँ|हां|जी|ठीक है|ஆமாம்|ஆமாங்க|ஆமா|ஆம்|சரி|aama|seri)"
+)
+_ABOUT_PAYING = r"(?:cash|online|upi|gpay|कैश|नकद|ऑनलाइन|கேஷ்|காசு|ஆன்லைன்)"
 CHANGE_IT = re.compile(
-    r"^(\s*(?:yes|yeah|yep|ya|ok|ha+n?|theek hai|thik hai|हाँ|हां|जी|ठीक है|ஆமாம்|ஆமா|ஆம்|சரி|aama|seri)(?:[ ,.]+(?:ji|जी|हाँ|now|ab|अब|இப்போ))*[ ,.]+)"
-    r"(?:(?:change|update) (?:it|that)|badal (?:do|dijiye|lo)|change kar (?:do|dijiye)|बदल (?:दो|दीजिए|दीजिये|लो)|மாத்திடுங்க|மாத்துங்க|maathidunga|maathunga)",
+    rf"^(\s*{_YES}(?:[ ,.]+(?:ji|जी|हाँ|now|ab|अब|இப்போ))*[ ,.]+(?:[^,.?]*{_ABOUT_PAYING}[^,.?]*[,.]\s*)*)"
+    r"(?:(?:change|update|switch) (?:it|that)|badal (?:do|dijiye|lo)|change kar (?:do|dijiye)"
+    r"|बदल (?:दो|दीजिए|दीजिये|लो)|மாத்திடுங்க|மாத்துங்க|மாற்றிவிடுங்கள்|மாத்திருங்க|maathidunga|maathunga)",
     re.IGNORECASE,
 )
 OUR_TAGS = {"[ADDRESS]", "[NUMBER]", "[WORD]"}
@@ -67,7 +72,8 @@ async def understand(
 ) -> tuple[Reading, llm.Usage | None]:
     visit = memory.plan.get("visit") or memory.booked or {}
     agreed_slot = visit.get("slot") or memory.slot
-    if memory.asked == "confirm" and "address" in memory.plan:
+    only_paying = set(memory.plan) == {"prepaid"}
+    if memory.asked == "confirm" and ("address" in memory.plan or only_paying):
         text = CHANGE_IT.sub(r"\1 ok", text)
     reading, masked = read(text, memory.asked, now, agreed_slot, case.name)
     if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
@@ -98,7 +104,11 @@ def mask(text: str, case: Case) -> str:
             out.append(piece)
         elif re.search(r"\d", word):
             out.append("[NUMBER]")
-        elif word in names or (word in NAMES_IN_CAPITALS and piece[0].isupper()):
+        elif (
+            word in names
+            or piece.lower() in NAMES_TOO
+            or (word in NAMES_IN_CAPITALS and piece[0].isupper())
+        ):
             out.append("[WORD]")
         elif word in KNOWN or _has_known_stem(word):
             out.append(piece)

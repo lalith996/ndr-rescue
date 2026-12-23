@@ -73,6 +73,14 @@ LANDMARKS = [
     ),
     re.compile(rf"(?:^|(?<=[,;।|\n.]))\s*{_LAST_PLACE}\s+{AFTER_PLACE}(?!\w)", re.IGNORECASE),
     re.compile(rf"(?<!\w){BEFORE_PLACE}\s+(?:the |to )?{_PLACE}{_END}", re.IGNORECASE),
+    # "Paas mein Hanuman mandir hai", "அருகில் பிள்ளையார் கோவில் உள்ளது"
+    re.compile(
+        r"(?:^|(?<=[,;।|\n.]))\s*(?:(?:mere |hamare |ghar ke |मेरे |हमारे |घर के |வீட்டுக்கு |வீட்டு )?"
+        r"(?:paas|bagal|samne|saamne|peeche|piche|पास|बगल|सामने|पीछे)(?: mein| me| hi| में| ही)*"
+        r"|அருகில்|அருகே|பக்கத்தில்|பக்கத்துல|எதிரில்|எதிர்ல|எதிரே|pakkathula|arugil|edhirla)"
+        rf"\s+(?:ek |एक |ஒரு |oru )?{_PLACE}\s+(?:hai|है|உள்ளது|இருக்கு\S*|இருக்கிறது|irukku|iruku){_END}",
+        re.IGNORECASE,
+    ),
 ]
 
 # Words that make a chunk of text look like an address line.
@@ -82,7 +90,7 @@ ADDRESS_WORDS = re.compile(
     r"|wing|room|door|h ?no|d ?no|building|bldg|enclave|park|vihar|puram|salai|theru|garden|gardens|residency"
     r"|heights|extension|extn|bazar|bazaar|market|quarters?|chawl|niwas|bhavan|bhawan|manzil|complex|avenue"
     r"|ward|village|post|hostel|pg|ngr|peth|ganj|wadi|qr no|qtr no|qtr|makan|ghar no|ghar number|terrace|plaza|estate|township)\b"
-    r"|मकान|फ्लैट|फ़्लैट|गली|नगर|कॉलोनी|कालोनी|रोड|सड़क|मोहल्ला|सेक्टर|अपार्टमेंट|टावर|ब्लॉक|मार्ग|भवन|प्लॉट|विहार|मंज़िल|मंजिल|एन्क्लेव"
+    r"|मकान|फ्लैट|फ़्लैट|गली|नगर|कॉलोनी|कालोनी|रोड|सड़क|मोहल्ला|सेक्टर|अपार्टमेंट|टावर|ब्लॉक|मार्ग|भवन|प्लॉट|विहार|बिल्डिंग|इमारत|सोसाइटी|सोसायटी|मंज़िल|मंजिल|एन्क्लेव"
     r"|தெரு|சாலை|நகர்|வீடு|பிளாட்|ஃப்ளாட்|பிளாட்|மாடி|அபார்ட்மெண்ட்|காலனி|கதவு எண்|ரோடு|கிராஸ்|வீட்டு எண்|பிளாக்",
     re.IGNORECASE,
 )
@@ -95,7 +103,7 @@ HOUSE_NUMBER = re.compile(
 NAMED = (
     r"nagar|ngr|colony|road|rd|street|marg|gali|galli|vihar|enclave|apartments?|apts?|society|villa|layout"
     r"|gardens?|residency|heights|baza+r|market|chowk|circle|peth|pet|ganj|pur|puram|wadi|salai|theru|bhavan|bhawan"
-    r"|niwas|manzil|complex|plaza|towers?|estate|park|extension|mohalla|chawl|building|village|nivas"
+    r"|niwas|illam|nilayam|kudil|sadan|kunj|dham|kutir|mansion|court|arcade|manzil|complex|plaza|towers?|estate|park|extension|mohalla|chawl|building|village|nivas"
 )
 PLACES = (
     r"mandir|masjid|mosque|temple|church|gurudwara|dargah|kovil|koil|palli|station|stand|stop|depot|gate|factory|studio"
@@ -104,6 +112,7 @@ PLACES = (
     r"|pump|library|court|thana|godown|workshop|garage|gym|salon|parlou?r|cafe|post|club|hall|kadai|lake|talab"
     r"|मंदिर|मस्जिद|स्टेशन|बैंक|स्कूल|अस्पताल|दुकान|बाज़ार|बाजार|चौक|கோவில்|கோயில்|கடை|பள்ளி|வங்கி|ஸ்டேஷன்"
 )
+SLASHED_HOUSE = re.compile(r"^\d{1,4}/\d{1,4}[A-Za-z]?(?= [^\W\d])")  # "14/2 Lakshmi Nivas"
 _NAME = (
     r"(?!(?:to|at|in|on|near|the|a|and|or|is|my|our|this|that|not|no|please|deliver|send|come|bring|ko|ke|ki|ka|mein|me"
     r"|main|par|pe|se|aur|ya|hai|nahi|mera|mere|kal|aaj|parso|abhi|today|tomorrow|tonight|naalaikku|innaikku)\b)[^\W\d]+"
@@ -234,6 +243,8 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
     talks_of_other = is_other_talk
 
     def is_other_talk(chunk: str) -> bool:
+        if asked in ("address", "pincode"):
+            chunk = SLASHED_HOUSE.sub("", chunk)
         return not HOUSE_ONLY.match(chunk) and talks_of_other(NAMED_PLACE.sub(" ", chunk))
 
     text = AT_SIGN.sub("[NUMBER]", clean(text))
@@ -250,7 +261,7 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
         is_place = place and not (is_other_talk(place) or _asks_us(text) or _is_house(place))
         if place and not _asks_us(text) and ENDS_IN_PLACE.match(place):
             is_place = not talks_of_other(re.sub(r"\S+(?: \S+){0,3}$", "", place))
-        if is_place and not any(p.search(text) for p in LANDMARKS[:1] + LANDMARKS[2:]):
+        if is_place and not any(p.search(text) for p in LANDMARKS[:1] + LANDMARKS[2:3]):
             place = re.sub(rf"\s+{AFTER_PLACE}.*$", "", place, flags=re.IGNORECASE)
             if len(place) > 1:
                 return {"landmark": place}, "[ADDRESS]"

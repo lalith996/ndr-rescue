@@ -60,6 +60,8 @@ koi baat nahi, koi problem nahi, koi dikkat nahi, koi issue nahi, koi nahi, dikk
 பரவாயில்லை, பிரச்சனை இல்லை, பிரச்சினை இல்லை,
 no prob, no probs, koi tension nahi, tension nahi, no need to call, no need to call me, call karne ki zarurat nahi, call ki zarurat nahi, फ़ोन करने की ज़रूरत नहीं, फोन करने की जरूरत नहीं, कॉल करने की ज़रूरत नहीं, போன் பண்ண வேண்டாம், கால் பண்ண வேண்டாம், call panna vendam, phone panna vendam, call mat karna, phone mat karna,
 soch liya hai, soch liya, soch samajh ke, i have decided, already decided, made up my mind, thought about it, सोच लिया है, सोच लिया, सोच समझकर, யோசித்துவிட்டேன், யோசிச்சுட்டேன், யோசிச்சிட்டேன், முடிவு பண்ணிட்டேன், yosichuten, yosichitten,
+bas itna hi change, itna hi change tha, itna hi change hai, yahi change tha, bas yahi change, only this change, only that change, the only change, thats the only change, no other change, no other changes, no more changes, aur koi change nahi, aur kuch change nahi, बस इतना ही बदलना था, इतना ही बदलना था, और कुछ नहीं बदलना, வேற மாத்தம் இல்ல*, வேற எதுவும் மாத்த வேண்டாம்,
+bas itna hi change tha, bas itna hi change hai,
 """
 
 # Said next to a real answer, and changes nothing about it.
@@ -229,6 +231,7 @@ dont wish, no use, zarurat nahi, zaroorat nahi, jarurat nahi, nahi lena, nhi len
 other_things = """
 call, calls, phone, otp, sms, message, messages, link, receipt, bill, invoice, refund, replacement, exchange, delay, delays, drama, tension, issue, issues, problem, problems, trouble, bag, box, help, assistance, wait, worry, excuse, excuses, him, that guy, same guy, same person,
 to come, to go, to visit, lift, change, changes, call karne, phone karne, कॉल, फोन, फ़ोन, लिंक, रिफंड, देरी, कॉल करने, போன், கால், லிங்க், ஓடிபி,
+bot, robot, machine, automated, automatic, auto reply, computer, रोबोट, मशीन, बॉट, தானியங்கி, ரோபோ, மெஷின், பாட்,
 """
 
 not_ordered = """
@@ -566,6 +569,7 @@ forenoon,
 காலை, காலையில், காலைல, காலையிலே,
 kaalaiyila, kalaiyil, first half,
 kaalayila, kalayila, kaalaile, kalaile, kaalaiyile, kaathaala, kaathala, subha subha, savere, sawere, sabere, morng, mng, mrg, morn, முற்பகல்*, காலங்காத்தால, காத்தால, प्रातः,
+breakfast time, nashte ke time, nashte ke samay, before office, office jane se pehle, नाश्ते के समय, नाश्ते के टाइम, ऑफिस जाने से पहले,
 """
 
 afternoon = """
@@ -576,6 +580,7 @@ mathiyam, madhiyam, matiyam,
 மதியம், மத்தியானம், மதியத்தில், பிற்பகல்,
 madhiyam, mathyanam, madhyanam, second half,
 mathiyaanam, mathiyanam, madhiyaanam, madhyaanam, madiyam, madhyaname, mathiyaname, dopeher, dopehr, duphar, dophar, afternun, aftn, noon time, பிற்பகல்*, மத்தியம்*, दुपहरी, दोपहरी,
+lunch ke time, lunch ke samay, lunch ke baad, lunch hour, lunch break, around lunch, लंच टाइम, लंच के टाइम, लंच के समय, लंच के बाद, लंच ब्रेक, லஞ்ச் டைம்*, லஞ்ச் நேரம்*, சாப்பாட்டு நேரம்*, saapattu neram,
 """
 
 evening = """
@@ -586,6 +591,7 @@ sayangalam, sayandhiram, after office, after work, office ke baad,
 மாலை, மாலையில், மாலைல, சாயங்காலம், சாயந்திரம், இரவு,
 saayangalam, saayangaalam, sayangaalam, saayandhram, sayandhram, saayantharam, maalaiyil,
 saayandharam, saayndharam, sayandharam, saayantharam, sayantharam, saayandaram, sayandaram, saayndhram, saayangalam, saayankaalam, sayankalam, sayankaalam, saaynthram, sayanthram, evng time, evening time, evenin, evg, maalaikku, malaiku, maalaiku, raathiri, rathiri, shaam ko, saam, शाम को, सायं, साँझ, सांझ, சாயந்தரம், சாய்ந்தரம், சாய்ங்காலம், சாயுங்காலம்,
+office se aane ke baad, dinner time, dinner ke time, chai ke time, chai ke waqt, चाय के समय, चाय के टाइम, ऑफिस के बाद, ऑफ़िस के बाद, डिनर टाइम, டீ டைம்*, ஆபீஸ் முடிஞ்சு, office mudinju, office mudinjathum,
 """
 
 # "good morning" is a greeting, not a slot.
@@ -603,7 +609,8 @@ kisi bhi time, jab bhi, eppo venalum, eppa venaalum, as soon as possible, asap, 
 jaldi, soon, earliest, whole day, full day, all day, din bhar,
 कभी भी, किसी भी समय, जब भी, जल्दी, जल्द से जल्द, पूरे दिन,
 எப்போது வேண்டுமானாலும், எப்ப வேணாலும், எப்போ வேணாலும், சீக்கிரம்,
-any, anything is fine, any of these, any of them, whatever, you decide, u decide, no preference, koi bhi, kuch bhi, kuch bhi chalega, koi bhi chalega, jab aap chaho, aap decide karo, aap dekh lo, whichever, up to you, ethuvaanalum, edhuvanalum, कोई भी, कुछ भी, जब चाहे, जो सही लगे, எதுனாலும், எதுவானாலும், எப்ப வேணும்னாலும்,
+anything is fine, any of these, any of them, whatever, you decide, u decide, no preference, koi bhi, kuch bhi, kuch bhi chalega, koi bhi chalega, jab aap chaho, aap decide karo, aap dekh lo, whichever, up to you, ethuvaanalum, edhuvanalum, कोई भी, कुछ भी, जब चाहे, जो सही लगे, எதுனாலும், எதுவானாலும், எப்ப வேணும்னாலும்,
+any is ok, any is fine, any will do, any works, any one, any slot is ok, any slot is fine,
 """
 
 # "kal phone band tha": this kal is yesterday.
@@ -652,12 +659,13 @@ naalai*, nalai*, naalaiku, nalaiku, innaiku, inniku, kaalai*, kalaila, maalai*, 
 aamaa, seri, vaanga, vanga, venum, vendam, venam, illa, illai, anuppunga, pannunga, panunga,
 enna, enga, unga, ungal, naan, nan, veetla, veedu, pakkathula, mathiyam, sayangalam, kudunga,
 irukken, irukku, mudiyuma, mudiyathu, order pannala, panna, pannala, ku, thaan, dhaan, solunga,
+ellam, ellaam, idhu, adhu, idhaiye, adhaiye, idhe, adhe, veetu, veettu, pazhaya, pudhu, irukken, thappa, konjam, enakku, sollunga, panren, pannren, pannidunga, inga, anga, ippo, ippa, eppo, eppa, appuram, aprom, romba, nalla, thevai, podhum, illaye, naanga, neenga, namma, ingaye, vandhu, kaasu, panam, vaango, mudiyala, theriyala, veliya, aama, seringa, pathi, mattum,
 """
 
 english = """
 good, full, missing, wrong, need, any, no, so, of, am, been, would, should, them, they, we,
-the, is, i, my, me, you, your, please, pls, plz, deliver, come, want, tomorrow, tmrw, today, not,
-yes, correct, can, could, will, it, this, that, was, were, have, address, evening, morning,
+the, is, i, my, me, you, your, please, pls, plz, come, want, tomorrow, tmrw, today, not,
+yes, can, could, will, it, this, that, was, were, have, evening, morning,
 afternoon, dont, never, ordered, send, after, what, when, where, who, how, are, at, on, for, in,
 """
 
@@ -840,4 +848,9 @@ innaila irundhu, innailendhu, innaiku appuram, inimel, inime,
 asks_what = """
 what, whats, what is, who, which, how much, how many, kya hai, kya h, kya chal, kitna, kitne, kitni, kaun, kaunsa, kaunsi, क्या है, कितना, कितनी, कितने, कौन, कौनसा, कौन सा,
 என்ன, என்னங்க, என்னது, எவ்வளவு, எவ்ளோ, எத்தனை, யார், யாரு, எது, enna, ennanga, evlo, evvalavu, yaaru, yaar, edhu,
+"""
+
+# "Ok, I will be waiting": a yes, although "wait" on its own is a no.
+will_wait = """
+will wait, ill wait, i will wait, ill be waiting, will be waiting, waiting for it, wait karunga, wait karungi, wait karenge, wait kar raha hoon, intezaar karunga, intezar karunga, intezaar karungi, इंतज़ार करूँगा, इंतजार करूंगा, इंतज़ार करूँगी, इंतजार करूंगी, वेट करूँगा, वेट करूंगा, வெயிட் பண்றேன், வெயிட் பண்ணுறேன், காத்திருக்கிறேன், காத்திருக்கேன், காத்துட்டு இருப்பேன், wait panren, wait pannren, kaathirukken,
 """

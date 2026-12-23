@@ -41,11 +41,11 @@ def read_refusal(t: str, now: datetime) -> tuple[bool, bool]:
             else:
                 refuses = True
         elif WORDS.dont_come.search(clause):
-            refuses = refuses or not (_has_time(clause, now) or HOW.search(clause))
+            refuses = refuses or not (has_time(clause, now) or HOW.search(clause))
         elif WORDS.dont_want.search(clause):
             # "Kal nahi chahiye, parso bhejo" rules out a day, "no need to call" a call.
             about_something_else = (
-                _has_time(clause, now)
+                has_time(clause, now)
                 or WORDS.other_things.search(clause)
                 or WORDS.prepaid.search(clause)
                 or WORDS.cash.search(clause)
@@ -65,7 +65,7 @@ def _is_negated(clause: str, m: re.Match) -> bool:
     )
 
 
-def _has_time(clause: str, now: datetime) -> bool:
+def has_time(clause: str, now: datetime) -> bool:
     when = read_when(clause, "", now)
     return bool(when.day or when.slot or when.avoid_days or when.avoid_slots or when.clock)
 

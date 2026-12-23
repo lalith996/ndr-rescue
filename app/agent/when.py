@@ -192,7 +192,7 @@ def read_when(
         out.slot = out.slot or clock.slot
         out.clock = clock.text
     out.avoid_slots.discard(out.slot)
-    if m := WORDS.any_time.search(t):
+    if m := WORDS.any_time.search(t) or re.match(r"^ any $", t):
         out.any_time = True
         out.spans.append(m.span())
     return out
@@ -376,7 +376,9 @@ def _find_days(t: str, raw: str, today: date, asked: str) -> list[tuple[int, int
     if not found and (m := NUMERIC_DATE.search(raw)):
         # "4-6 pm" is not the 4th of June, so a date has to be near.
         day = _upcoming(today, int(m[1]), int(m[3]))
-        if day and (m[2] == "/" or (asked != "slot" and day - today <= timedelta(days=14))):
+        # "14/2 Lakshmi Nivas" in December is a house, not a day in February.
+        near = timedelta(days=45 if m[2] == "/" else 14)
+        if day and day - today <= near and (m[2] == "/" or asked != "slot"):
             found.append((0, 0, day))
     for i, (start, end, day) in enumerate(found):
         for shift, pattern in DAY_THEN.items():

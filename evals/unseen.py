@@ -1,10 +1,12 @@
-"""Plays 120 conversations written without sight of the parser, 30 per language.
+"""Plays 260 conversations whose authors had not seen the parser.
 
-    python -m evals.unseen --half dev        used while building
-    python -m evals.unseen --half holdout    kept aside for the final score
+    python -m evals.unseen            all of them
+    python -m evals.unseen --set 3    the last set only
 
-The cases came from four separate AI agents that only saw the client brief. They include
-Sundays, dates out of range, changed minds, wrong pincodes and mixed requests.
+The authors were AI agents that got nothing but the client brief: one per language, for each of
+three sets. A set is a fair test once, the first time it is played. After that we read what went
+wrong and fix it, so from then on it only shows that nothing broke again. The README has the
+first scores.
 """
 
 import argparse
@@ -20,11 +22,9 @@ from evals.samples import play
 DATA = Path(__file__).with_name("unseen_cases.json")
 
 
-def part_of(case: dict) -> str:
-    number = int(case["id"].rsplit("-", 1)[1])
-    if number > 100:
-        return "second"
-    return "dev" if number % 2 else "holdout"
+def set_of(case: dict) -> int:
+    """en-01 is from set 1, en-101 from set 2 and en-201 from set 3."""
+    return int(case["id"].rsplit("-", 1)[1]) // 100 + 1
 
 
 def check(case: dict, ship: dict, memory) -> str | None:
@@ -63,13 +63,13 @@ def check(case: dict, ship: dict, memory) -> str | None:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--part", choices=["dev", "holdout", "second", "all"], default="all")
+    parser.add_argument("--set", type=int, choices=[1, 2, 3])
     parser.add_argument("--failures", action="store_true")
     args = parser.parse_args()
 
     total, passed = Counter(), Counter()
     for case in json.loads(DATA.read_text()):
-        if args.part not in ("all", part_of(case)):
+        if args.set not in (None, set_of(case)):
             continue
         now = datetime.combine(date.fromisoformat(case["today"]), datetime.min.time(), IST)
         sample = {**case, "customer_turns": case["turns"]}

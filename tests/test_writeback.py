@@ -147,7 +147,10 @@ async def test_a_confirmed_booking_survives_what_the_customer_says_next(world, m
     cid, _ = await world.chat(awb, *BOOK, meanwhile)
     await world.retries()
     assert world.tms.shipments[awb]["next_attempt"] == WANTED
-    assert "booked" in await said_last(cid)
+    # Either order is fine: the retry may finish before or after their next message.
+    said = await db.rows("select text from messages where conversation_id = %s", cid)
+    assert sum("is booked" in m["text"] for m in said) == 1
+    assert (await world.service.load(cid))["outcome"] == "reattempt"
 
 
 async def test_asking_for_a_person_while_saving_still_gets_a_person(world):

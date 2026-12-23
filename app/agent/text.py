@@ -10,6 +10,44 @@ INDIC_DIGITS = {ord(c): str(unicodedata.digit(c)) for c in "०१२३४५�
 ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff"))
 
 
+# Hinglish and Tanglish have no fixed spelling. The first one stands for the rest, both in what
+# customers type and in our own phrase lists.
+_SAME_WORD = """
+    nahi: nhi nahin nahii naheen nahee nhin nehi nahe
+    chahiye: chaiye chahie chaie chahye chaahiye chahiyee chaheye chayie chaiyye chiye
+    wapas: wapis waapas waapis vapas vapis vaapas vaapis wapus vapus wapass
+    kar: kr | karo: kro | karna: krna | kardo: krdo | karke: krke | karega: krega
+    bhejo: bhjo bejo | bhej: bhj | bhejdo: bhjdo bejdo | bhejna: bhjna
+    hoon: hu hun hoo | raha: rha | rahi: rhi | rahe: rhe
+    kal: kl kall | aaj: aj aaaj | parso: parson parsoo parsu | abhi: abi abhii
+    subah: subha subeh sbh subhe | shaam: sham shaaam saam
+    dopahar: dopehar dopahr dupahar dopeher dopehr duphar dophar
+    theek: thik thk teek thikk theekh | sahi: shi sahii | haan: haa hn haaan haanji hanji hnji
+    mujhe: muje mjhe mujhey mujhko | paise: pese paisey | baad: baadh
+    dijiye: dijie dijiyega deejiye dijiyee | lijiye: lijie leejiye
+    please: pls plz plss plzz plese pleas | tomorrow: tmrw tmr tomo tomorow tommorow tommorrow tomorrw tmrrw
+    delivery: delivry dilivery delivary delevery delivey dilevery dlvry | address: adress addres addrs adrs addr adres
+    you: u | your: ur | cancel: cancle cancell cancal cansel | online: onlin onlne
+    message: msg mesage messege massage | messages: msgs mesages messeges
+    naalaikku: naalaiku nalaiku nalaikku naalaki naalaikki nalaki
+    venum: vennum venm vendum veenum | vendam: venam venaam vendaam venda veendam vendaa
+    vaanga: vanga vaango | anuppunga: anupunga anuppungo | pannunga: panunga pannungo
+    pannidunga: panidunga pannirunga | seri: serii | illa: ille illaa
+    irukku: iruku irukkku irukuu | sollunga: solunga | enakku: enaku yenaku
+"""
+SPELLINGS = {
+    variant: word.strip()
+    for line in re.split(r"[\n|]", _SAME_WORD)
+    if ":" in line
+    for word, variants in [line.split(":")]
+    for variant in variants.split()
+}
+
+
+def spell(t: str) -> str:
+    return " ".join(SPELLINGS.get(word, word) for word in t.split(" "))
+
+
 def clean(text: str) -> str:
     """One form per character, ASCII digits, single spaces. Keeps case and punctuation."""
     text = unicodedata.normalize("NFKC", text).translate(INDIC_DIGITS).translate(ZERO_WIDTH)
@@ -26,12 +64,12 @@ def tokens(text: str) -> str:
     t = re.sub(r"([a-z])\1{2,}", r"\1", t)  # pleaseee -> please
     t = re.sub(r"[,.!?।;:\n()\-–—…/]+", " | ", t)
     t = re.sub(r"[\"'“”*_~](?!\d)", " ", t)
-    return " " + re.sub(r"\s+", " ", t).strip() + " "
+    return " " + spell(re.sub(r"\s+", " ", t).strip()) + " "
 
 
 PHRASES = {
     name: sorted(
-        {" ".join(w.split()) for w in unicodedata.normalize("NFKC", words).split(",")} - {""}
+        {spell(" ".join(w.split())) for w in unicodedata.normalize("NFKC", words).split(",")} - {""}
     )
     for name, words in tomllib.loads(Path(__file__).with_name("phrases.toml").read_text()).items()
 }
@@ -60,6 +98,12 @@ TAMIL_DONT = re.compile(
 )
 
 
+# "pannidunga", "maathidunga", "vandhuttu": endings that Hindi and English do not have.
+TANGLISH_ENDING = re.compile(
+    r"(?<= )(?!pannidunga)[a-z]{2,}(?:idunga|udunga|ikonga|ikkonga|uttu|iyum|kkum|achu)(?= )"
+)
+
+
 def clauses(t: str) -> list[str]:
     return [f" {c.strip()} " for c in t.split("|") if c.strip()]
 
@@ -71,7 +115,7 @@ def language(text: str) -> str | None:
     if re.search(r"[\u0900-\u097f]", text):
         return "hi"
     t = tokens(text)
-    tamil = len(WORDS.tanglish.findall(t))
+    tamil = len(WORDS.tanglish.findall(t)) + len(TANGLISH_ENDING.findall(t))
     # "main", "do" or "se" also turn up in English text, so they count for less.
     weak = len(WORDS.hinglish_weak.findall(t))
     hinglish = len(WORDS.hinglish.findall(t)) - 0.6 * weak

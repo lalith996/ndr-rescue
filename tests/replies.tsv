@@ -1264,3 +1264,27 @@ open	!D:22	இன்னைக்கு தங்கம் விலை என்
 landmark	land:Bharat Petrol Pump	landmark me Bharat Petrol Pump likh do, uske just paas hai
 landmark	land:डाकघर	लैंडमार्क के लिए डाकघर के बगल में लिख लीजिए
 pincode	pin:400013	same as before
+open_cod	P	hardly keep any cash these days. is gpay ok for this order?
+open	R	ab ye kis kaam ka. vapis bhijwa dijiye
+open	R	waapis le jaiye, nhi chaiye
+open	V:23a	कल लंच टाइम के आसपास आ जाओ
+open	V:23e	tmrw shaam ko bhjdo
+open	st:human	உங்கள் அலுவலகத்தில் ஒருவருடன் போனில் பேச விரும்புகிறேன்
+address	st:human;!R	தானியங்கி பதில் வேண்டாம். ஒரு மனிதர் பேசினால் போதும்.
+open	st:human	i want to speak with someone from your office
+open	st:human	machine se baat nahi karni mujhe
+open	!st:human	kisi ne call nahi kiya, kal bhej do
+address	has:14/2 Lakshmi Nivas;land:petrol bunk;pin:400021;!V:25a	correct-aana address: 14/2 Lakshmi Nivas, 3rd Cross Road, petrol bunk pakkathula, pin 400021
+address	has:27/3;!D:27	கதவு எண் 27/3, சாகர் குடியிருப்பு, நரிமன் பாயிண்ட்
+pincode	land:பிள்ளையார் கோவில்;pin:400021	அருகில் பிள்ளையார் கோவில் உள்ளது. பின்கோடு 400 021
+pincode	land:hanuman mandir;pin:400021	paas mein hanuman mandir hai, pin 400021
+address	lang:ta	ayyo sorry, adhu pazhaya veedu. pudhu address anuppuren
+conf_pre	W:PRE	ஆமா, கேஷ் வேணாம், ஆன்லைன்லயே கட்டிடறேன். மாத்திடுங்க
+conf_pre	W:PRE	haan cash nahi, online kar do
+conf_ret	W:RTO	ஆமாங்க, உறுதியா தான் சொல்றேன். ரிட்டர்ன் போட்டுடுங்க, டெலிவரி வேணாம்
+conf_ret	W:RTO	haan pakka, return hi karna hai
+confirm_m	W:BOOK	சரிங்க, காலைல வெயிட் பண்றேன்
+confirm	W:BOOK	ok i will wait
+conf_addr	W:ADDR	ha bas itna hi change tha, kar do
+confirm	W0	haan, time badal do
+confirm	W0	yes very funny

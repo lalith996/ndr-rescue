@@ -11,7 +11,7 @@ from app.agent.address import read_address
 from app.agent.clock import spoken_times
 from app.agent.consent import read_answer
 from app.agent.reading import Reading
-from app.agent.refusal import did_not_order, read_refusal, someone_ordered
+from app.agent.refusal import did_not_order, has_time, read_refusal, someone_ordered
 from app.agent.stop import wants_silence
 from app.agent.text import WORDS, clauses, clean, language, tokens
 from app.agent.when import read_when, split_at_next_day
@@ -33,6 +33,24 @@ INSTEAD_OF_CASH = re.compile(
     r"(?<= )(?:instead of|rather than|in place of) (?:giving |paying |handing |the |in )*cash(?= )"
     r"|(?<= )(?:cash|कैश|नकद) (?:ke badle|ke bajay[^ ]*|ki jagah|के बदले|के बजाय|की जगह)(?= )"
     r"|(?<= )(?:cash|கேஷ்|கேஷுக்கு|காசுக்கு|பணத்துக்கு)(?: ku| kku)? (?:badhil[^ ]*|bathil[^ ]*|பதிலா[^ ]*)(?= )"
+)
+# "I want to speak with someone from your office", "no robots please, a real person"
+_PERSON = (
+    r"(?:someone|somebody|anyone|(?<!delivery )(?<!courier )(?:real |actual )?(?:person|human)|humans?|staff|officer|team|kisi|insaan|vyakti"
+    r"|किसी|इंसान|व्यक्ति|आदमी|ஒருவ[^ |]*|ஒருத்த[^ |]*|யாரா[^ |]*|யார்கிட்ட[^ |]*|ஆள[^ |]*|ஆட்க[^ |]*|மனித[^ |]*|மனுஷ[^ |]*|அதிகாரி[^ |]*"
+    r"|manushan[^ |]*|yaaraavadhu|yaaravadhu|yaaravathu|oruthar[^ |]*|aal)"
+)
+_TALK = r"(?:talk|speak|connect|chat|baat|बात|जोड़[^ |]*|பேச[^ |]*|பேசி[^ |]*|இணை[^ |]*|கனெக்ட்[^ |]*|pesa|pesanum|pesuren|connect)"
+A_PERSON = re.compile(
+    rf"(?<= ){_PERSON} (?:[^ |]+ ){{0,5}}{_TALK}(?= )|(?<= ){_TALK} (?:[^ |]+ ){{0,4}}{_PERSON}(?= )"
+)
+_BOT = r"(?:bot|bots|robot|robots|machine|automated|automatic|auto|computer|रोबोट|मशीन|बॉट|தானியங்கி|ரோபோ[^ |]*|மெஷின்[^ |]*|பாட்)"
+_NO = r"(?:no|not|dont|nahi|नहीं|வேண்டாம்|வேணாம்|வேணா|vendam|இல்ல[^ |]*)"
+NO_ROBOTS = re.compile(
+    rf"(?<= )(?:{_NO} (?:[^ |]+ ){{0,3}}{_BOT}|{_BOT} (?:[^ |]+ ){{0,3}}{_NO})(?= )"
+)
+FIRMLY = re.compile(  # "I am telling you for sure" is no "I will tell you"
+    r"(?<= )(?:உறுதியா[^ |]*|நிச்சயமா[^ |]*|கண்டிப்பா[^ |]*|urudhiya|nichayama|kandippa|pakka)(?: தான்| dhaan| thaan)? (?:சொல்[^ |]*|solren|solluren|bol raha hoon|bol rahi hoon)(?= )"
 )
 PERCENT = re.compile(r"(?<!\d)(?!100)\d{1,3} ?(?:%|percent)")  # "100% sure" is not a discount
 FIRST_NAME = " [name] "
@@ -86,7 +104,7 @@ def read(
     address, masked = read_address(text, asked, is_other_talk)
     raw = re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked)
     t = spoken_times(split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw))))
-    t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", t))
+    t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", WORDS.will_wait.sub("ok", FIRMLY.sub("ok", t))))
     when = read_when(t, raw, now, agreed_slot, asked)
 
     r = Reading(lang=lang, address=address, maybe_stop=bool(silence))
@@ -135,6 +153,12 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
     wishes = body
     for words in (WORDS.keep_it, WORDS.send_back, WORDS.dont_come, WORDS.dont_want):
         wishes = words.sub(" ", wishes)
+    # "Delivery nahi chahiye" names the delivery, but does not ask for one.
+    wishes = "|".join(
+        w
+        for w, whole in zip(wishes.split("|"), body.split("|"), strict=False)
+        if not (refuses and WORDS.dont_want.search(f" {whole} ") and not has_time(whole, now))
+    )
     if keeps or WORDS.deliver.search(wishes) or (asked == "confirm_return" and someone_ordered(t)):
         r.wants.add("deliver")
     _read_payment(r, body)
@@ -145,6 +169,8 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
     ).split():
         if getattr(WORDS, name).search(t):
             r.wants.add(name)
+    if A_PERSON.search(t) or NO_ROBOTS.search(t):
+        r.wants.add("human")
     if r.question and "charges" in r.wants and not (r.day or r.slot):
         r.wants.discard("deliver")  # "Is there a charge for the redelivery?"
     if WORDS.wrong_address.search(t) and not r.address and "right_address" not in r.wants:

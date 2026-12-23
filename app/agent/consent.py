@@ -27,6 +27,11 @@ DO_IT = re.compile(
     r"|(?:कर|लिख|रख|भेज|बदल|सेव|बुक|डाल|लगा|चढ़ा|करवा|करा|बढ़ा|नोट कर|अपडेट कर|दर्ज कर)"
     r" (?:दो|दीजिए|दीजिये|दीजिएगा|दें|देना|लो|लीजिए|लीजिये|लें|लेना)|करते हैं)(?= )"
 )
+# "Cash nahi, online karo" agrees to pay online.
+NO_CASH = re.compile(
+    r"(?<= )(?:(?:no|not|dont want|dont have) (?:any )?(?:cash|cod)|(?:cash|cod|कैश|नकद|கேஷ்|காசு|பணம்)"
+    r" (?:nahi|vendam|illa|नहीं|வேணாம்|வேண்டாம்|இல்ல[^ |]*)(?: (?:hai|chahiye|है|चाहिए))?)(?= )"
+)
 FINE_NUMBERS = re.compile(  # "I will keep 399 ready", "100% sure"
     r"(?<= )(?:(?:keep|have|with|rakh[a-z]*) (?:rs |rupees )?\d{2,5}(?: (?:rs|rupees|rupaye))?"
     r"|100 ?(?:%|percent))(?= )"
@@ -57,7 +62,7 @@ def read_answer(r: Reading, t: str, body: str, when, asked: str, questions: list
     if r.address or r.avoid_days or r.avoid_slots:
         r.no = False
 
-    left = _leftovers(t, when, asked)
+    left = _leftovers(NO_CASH.sub(" ", t) if "prepaid" in r.wants else t, when, asked)
     r.only_no = r.no and not r.usable and not WORDS.no.sub(" ", left).strip(" |")
     r.doubt = bool(
         r.question
@@ -84,6 +89,7 @@ def read_answer(r: Reading, t: str, body: str, when, asked: str, questions: list
 
 def _agrees_twice(t: str, unknown: list[str], asked: str) -> bool:
     """Two signs of agreement, in any order, and nothing that takes them back."""
+    t = WORDS.no_problem.sub(" ", t)
     if len(unknown) > MOST_UNKNOWN or WORDS.takes_back.search(t):
         return False
     t = WORDS.call_me.sub(" ", WORDS.courier_note.sub(" ", t))  # "call pannunga" is no "do it"
