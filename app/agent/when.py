@@ -73,7 +73,7 @@ MONTH_DAY = re.compile(rf"(?<= )({_MONTH}) (\d{{1,2}})(?:st|nd|rd|th)?(?= )")
 _LATE_DAY = r"(1[3-9]|2\d|3[01])"  # too high for a clock time, so it must be a date
 DAY_ONLY = re.compile(
     r"(?<= )(\d{1,2})(?:st|nd|rd|th| ?ஆம்| ?ம்| aam)? (?:tarikh|tareekh|tareek|taarikh|date|तारीख|தேதி|thethi|thedhi|thedi)(?= )"
-    r"|(?<= )(\d{1,2})(?:st|nd|rd|th)(?= )(?! (?:floor|flr|cross|main|block|street|road|phase|sector|time)\b)"
+    r"|(?<= )(\d{1,2})(?:st|nd|rd|th)(?= )(?! (?:floor|flr|cross|crs|main|mn|block|blk|blck|street|road|phase|sector|stage|stg|avenue|ave|lane|gali|wing|time)\b)"
     r"|(?<= )(\d{1,2}) (?:ko|को|அன்று)(?= )"
     rf"|(?<= ){_LATE_DAY}(?= (?:{_ANY_SLOT}|ke baad|tak|से|तक|के बाद|between|only) )"
     rf"|(?:(?<=only )|(?<=free )|(?<=sirf )){_LATE_DAY}(?= )"
@@ -123,6 +123,11 @@ DAY_THEN = {
     ),
 }
 
+# "Kal beta aayega, parso shaam ko de dena": the son comes, not the courier.
+SOMEONE_COMES = re.compile(
+    r"(?<= )(?:paise|paisa|salary|cash|bhai|beta|beti|wife|husband|mummy|papa|behen|bahan|mehmaan|guest|guests|पैसे|पैसा|सैलरी|कैश|भाई|बेटा|बेटी|पत्नी|पति|मम्मी|पापा|बहन|मेहमान)"
+    r" (?:(?!ko |को )[^ |]+ ){0,2}(?:aayega|aayegi|aayenge|aaega|ayega|aa jayega|aa jayegi|aa jayenge|आएगा|आएगी|आएंगे|आएँगे|आ जाएगा|आ जाएगी|आ जाएंगे|आ जाएँगे|आ जायेंगे)(?= )"
+)
 JOINS = re.compile(r"(?:ko|ki|ke|in|the|at|in the|को|की|के|ல|la)?")  # "kal ki subah" is one time
 SO = re.compile(
     r"(?<= )(?:so|to|toh|then|isliye|islie|therefore|but|lekin|तो|इसलिए|लेकिन|அதனால|அதனால்|ஆனா|ஆனால்)(?= )"
@@ -214,7 +219,12 @@ def read_when(
         t = harmless.sub(lambda m: " " * len(m.group()), t)
 
     days = _find_days(t, raw, today, asked)
-    slots = [(*m.span(), slot) for slot, words in SLOT_WORDS.items() for m in words.finditer(t)]
+    slots = [
+        (*m.span(), slot)
+        for slot, words in SLOT_WORDS.items()
+        for m in words.finditer(t)
+        if not any(a <= m.start() and m.end() <= b for a, b, _ in days)  # "Christmas eve"
+    ]
     days, slots = days[:MOST_TIMES], sorted(slots)[:MOST_TIMES]
     out.spans = [(a, b) for a, b, _ in days + slots]
     mentions = _mentions(t, days, slots)
@@ -258,7 +268,7 @@ def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
 
     for i, m in enumerate(merged):
         before, after = _around(t, m, merged[i - 1] if i else None, merged[i + 1 : i + 2])
-        m.asked_for = bool(WORDS.deliver.search(WORDS.dont_come.sub(" ", _segment(t, m.start))))
+        m.asked_for = _asks_us_to_come(_segment(t, m.start))
         near = re.sub(r"(?: (?:in|on|at|the|for))+ $", " ", before)  # "not in the morning"
         m.ruled_out = bool(
             WORDS.not_before.search(f" {' '.join(near.split()[-2:])} ")
@@ -288,6 +298,10 @@ def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
     return merged
 
 
+def _asks_us_to_come(segment: str) -> bool:
+    return bool(WORDS.deliver.search(SOMEONE_COMES.sub(" ", WORDS.dont_come.sub(" ", segment))))
+
+
 def _around(t: str, m: Mention, last: Mention | None, following: list[Mention]) -> tuple[str, str]:
     """The words of the same clause on both sides, up to the next time in it."""
     clause_start, clause_end = t.rfind("|", 0, m.start) + 1, t.find("|", m.end)
@@ -306,7 +320,7 @@ def _around(t: str, m: Mention, last: Mention | None, following: list[Mention]) 
 def _limit(t: str, m: Mention) -> str | None:
     before, after = f"{t[: m.start]}", t[m.end :]
     segment = _segment(t, m.start)
-    wants_us = WORDS.deliver.search(WORDS.dont_come.sub(" ", segment))
+    wants_us = _asks_us_to_come(segment)
     away = WORDS.unavailable.search(segment) or WORDS.dont_come.search(segment)
     if BEFORE.search(before) or BEFORE.match(after):
         return "back" if away or NOT_THEN.search(segment) else "before"

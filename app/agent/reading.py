@@ -13,8 +13,8 @@ class Reading:
     question: bool = False
     # Wants, in the customer's words: any of
     # deliver, refuse, not_ordered, prepaid, cash, human, wrong_number, received, never_came,
-    # wrong_address, right_address, old_address, about_order, where, charges, rider_number,
-    # bad_item, not_refused, changed_mind, to_sender, open_box, later, off_topic, greeting, thanks, is_bot, reschedule
+    # wrong_address, right_address, about_order, where, charges, rider_number,
+    # bad_item, not_refused, changed_mind, to_sender, open_box, already_paid, later, off_topic, greeting, thanks, is_bot, reschedule
     wants: set[str] = field(default_factory=set)
     day: date | None = None
     slot: str | None = None

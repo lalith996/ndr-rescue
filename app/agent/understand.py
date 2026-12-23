@@ -2,14 +2,13 @@
 
 import re
 from datetime import datetime
-from pathlib import Path
 
 from app import llm
 from app.agent.address import NAMED
 from app.agent.chat import Case, Memory
 from app.agent.reading import Reading
 from app.agent.rules import read
-from app.agent.text import PHRASES, clauses, tokens
+from app.agent.text import EVERYDAY, PHRASES, clauses, tokens
 
 # Words in our phrase lists that are also names: Shyam, Mangal, May ...
 NAMES_TOO = set(
@@ -58,13 +57,11 @@ OUR_TAGS = {"[ADDRESS]", "[NUMBER]", "[WORD]"}
 
 def _known_words() -> tuple[set[str], tuple[str, ...]]:
     """Every word we would recognise, and the longer stems that may take an ending."""
-    text = Path(__file__).with_name("common_words.txt").read_text()
-    lines = [line for line in text.splitlines() if not line.startswith("#")]
-    words = {tokens(w).strip() for w in " ".join(lines).split()}
     listed = {w for phrases in PHRASES.values() for phrase in phrases for w in phrase.split()}
     stems = {w[:-1] for w in listed if w.endswith("*")}
-    words |= {w for w in listed if not w.endswith("*")} | stems
-    return words - NAMES_TOO, tuple(s for s in stems if len(s) >= 5 and s not in NAMES_TOO)
+    return (EVERYDAY | stems) - NAMES_TOO, tuple(
+        s for s in stems if len(s) >= 5 and s not in NAMES_TOO
+    )
 
 
 KNOWN, STEMS = _known_words()
@@ -81,8 +78,10 @@ _DIGIT = (
     "|பூஜ்ஜியம்|ஒன்று|ஒண்ணு|இரண்டு|ரெண்டு|மூன்று|மூணு|நான்கு|நாலு|ஐந்து|அஞ்சு|ஆறு|ஏழு|எட்டு|ஒன்பது|ஒம்பது|டபுள்"
 )
 SPELLED = re.compile(
-    rf"(?<![^\s,])(?:(?:{_DIGIT})[\s,-]+)+(?:{_DIGIT})(?![^\s,.!?])", re.IGNORECASE
+    rf"(?<![^\s,./:(])(?:(?:{_DIGIT})[\s,./:()-]+(?:(?:and|then|aur|और) )?)+(?:{_DIGIT})(?![^\s,.!?/:)])",
+    re.IGNORECASE,
 )
+ONE_DIGIT = re.compile(rf"(?<!\w)(?:{_DIGIT})(?![\w\u0900-\u0dff])", re.IGNORECASE)
 # "Temple Road" is made of everyday words and still says where somebody lives.
 STREET = re.compile(
     r"(?<!\S)(?:(?!(?:the|my|main|a|ye|yeh|is|on|in|at|near|to|ke|ki|ka)\s)[^\s,.\[\]]+\s+){1,2}"
@@ -134,7 +133,7 @@ def mask(text: str, case: Case) -> str:
         clocks.append(m.group())
         return " [CLOCK] "
 
-    digits = [word for run in SPELLED.findall(text) for word in re.split(r"[\s,-]+", run)]
+    digits = [word for run in SPELLED.findall(text) for word in ONE_DIGIT.findall(run)]
     if len(digits) > 2:  # "nine eight seven, call six five four"
         text = SPELLED.sub("[NUMBER]", text)
     out: list[str] = []

@@ -230,11 +230,12 @@ have it delivered, deliver, deliver it, delivered, redeliver, redeliver it, rede
 need delivery, want delivery, delivery karo, delivery kar do, delivery kardo, delivery kar dijiye,
 delivery de do, delivery de dena, delivery chahiye, delivery karna, delivery karwa do,
 delivery bhejo, delivery pannunga, delivery pannidunga, delivery venum, bhejwa*, aaiyega, aiyega,
-aaiega, aayega,
+aaiega, aayega, mil jaye, mil jaaye, mil jana,
 भिजवा*, लाइए, ला दीजिए, ला दो, रख दीजिए, रख दो, रखिए, भेज*, आ जा*, आ सक*, आइए, आना, ले आ*, चाहिए,
 लूँगा, लूंगा, लूँगी, लूंगी, लेंगे, डिलिवर*, दोबारा, दुबारा, फिर से, पहुँचा*, पहुंचा*, दे दो,
 दे दीजिए, दे जाइए, ज़रूरत है, जरूरत है, मंगवाना है, रख लूँगा, रख लूंगा, लाइये, डिलीवर, डिलीवर कर*,
-डिलीवरी कर*, डिलीवरी दे*, डिलीवरी चाहिए, आइएगा, आईएगा, आइयेगा,
+डिलीवरी कर*, डिलीवरी दे*, डिलीवरी चाहिए, आइएगा, आईएगा, आइयेगा, दे देना, लाना, मिल जाए, मिल जाये,
+मिल जाना,
 வந்து, வந்துட*, மாத்திக்*, வைங்க, வெச்சுக்*, வேண்டும், வேணும், வேனும், அனுப்பு*, அனுப்பி*,
 வாருங்கள், வாங்க, வாங்கிக்*, வாங்குகிறேன், வாங்குவேன், வரலாம், வந்தால், வரச்*, வர சொல்*, கொண்டு*,
 டெலிவர்*, மீண்டும், மறுபடி*, கொடுங்க*, குடுங்க*, தேவை, டெலிவரி பண்ணு*, டெலிவரி பண்ணி*,
@@ -286,15 +287,19 @@ return to the company, company ko wapas, dukaan ko wapas, seller ko wapas, wapas
 wapas dukaan ko, wapas seller ko, wapasi kar do, wapasi karwa do, vapsi karo, vapsi kar do,
 wapsi karo, wapsi kar do, wahin wapas*, to the company, jahan se aayi, enga irundhu vandhucho,
 wahin bhej do jahan se aaya, wahi bhej do jahan se aaya, wahin bhejo jahan se aaya,
-wapas wahin bhej do,
+wapas wahin bhej do, thirumba eduthukonga, thirumba eduthukunga, thirumbi edunga, thirumba edunga,
+parcel stop kar*, delivery rok do, parcel rok do, order rok do,
 वापस, वापिस, रद्द, कैंसल, कैंसिल, रिटर्न, लौटा*, ले जाइए, ले जाओ, मना कर दिया, मना किया, मन नहीं,
 डिलीवरी बंद कर*, डिलीवरी रोक*, ऑर्डर रोक*, वापस भेज*, वापस कर दो, वापस कर दीजिए, वापस ले जा*,
 जहाँ से आया*, जहां से आया*, सेलर को, वापसी, वापसी कर*, लौटवा*, कंपनी को वापस, दुकान को वापस,
 वापस कंपनी को, वापस दुकान को, वहीं वापस*, वहीं भेज दो जहाँ से आया, वहीं भेज दो जहां से आया,
+डिलीवरी stop कर*, पार्सल stop कर*, ऑर्डर stop कर*, डिलीवरी cancel कर*, पार्सल cancel कर*,
+ऑर्डर cancel कर*, डिलीवरी स्टॉप कर*, पार्सल स्टॉप कर*, ऑर्डर स्टॉप कर*, डिलीवरी रोक दो,
+पार्सल रोक दो, ऑर्डर रोक दो,
 மனம் மாறி*, திருப்பி*, திரும்ப எடு*, திரும்ப அனுப்ப*, ரத்து*, கேன்சல்*, ரிட்டர்ன்*,
 டெலிவரி நிறுத்து*, வாபஸ்*, திருப்பி அனுப்பு*, திருப்பி அனுப்பி*, திருப்பி எடு*, வாபஸ் அனுப்பு*,
 வாபஸ் எடு*, கம்பெனிக்கே*, கடைக்கே*, வந்த இடத்துக்கே*, ரிட்டர்ன் செய்*, ரிட்டன்*,
-கம்பெனிக்கு திருப்பி*, கம்பெனிக்கு திரும்ப*,
+கம்பெனிக்கு திருப்பி*, கம்பெனிக்கு திரும்ப*, டெலிவரி ஸ்டாப்*,
 """
 
 # A refusal, or the opposite when we just asked about sending it back.
@@ -323,10 +328,12 @@ nahi chahiye, chahiye hi nahi, chahiye nahi, nahi mangta, vendam, thevai illa, t
 dont wish, no use, zarurat nahi, zaroorat nahi, jarurat nahi, nahi lena, nahi lunga, nahi lungi,
 nahi lenge, thevai illai, thevaillai, dont like it, dont like this, dont like the*, didnt like it,
 didnt like the*, do not like it, not liking it, pasand nahi, pasand nahi aaya, pasand nahi aayi,
-pidikkala, pidikala, pudikala, pudikkala, pidikkavillai,
+pidikkala, pidikala, pudikala, pudikkala, pidikkavillai, vaanga maaten, vaangamaaten,
+vaanga maattom, vangika maaten, vaangika maaten, eduka maaten, edukka maaten, eduthukka maaten,
 नहीं चाहिए, नही चाहिए, नहीं चाहिये, चाहिए ही नहीं, ज़रूरत नहीं, जरूरत नहीं, नहीं लेना, नहीं लूँगा,
 नहीं लूंगा, नहीं लूँगी, नहीं लूंगी, नहीं लेंगे, पसंद नहीं, पसंद नहीं आया, पसन्द नहीं,
 வேண்டாம், வேணாம், வேண்டா, தேவையில்லை, தேவை இல்லை, வேணா, பிடிக்கல*, பிடிக்கவில்லை, புடிக்கல*,
+வாங்க மாட்*, வாங்கமாட்*, வாங்கிக்க மாட்*, எடுக்க மாட்*, எடுத்துக்க மாட்*,
 """
 
 # "I don't need a call" does not refuse the parcel.
@@ -412,7 +419,8 @@ prepaid = """
 pay online, paying online, pay it online, online pay, online payment, prepaid, upi, gpay, g pay,
 google pay, googlepay, phonepe, phone pe, paytm, payment link, pay link, link, credit card,
 debit card, card, net banking, netbanking, online, qr, qr code, pay now, abhi pay, onlinela,
-onlinla,
+onlinla, other way to pay, another way to pay, some other way to pay, how can i pay, how do i pay,
+aur kaise pay, kaise pay karu,
 ऑनलाइन, यूपीआई, यूपीआइ, लिंक, गूगल पे, जीपे, फोनपे, फोन पे, पेटीएम, कार्ड, प्रीपेड, अभी भुगतान,
 ஆன்லைன்*, யுபிஐ*, லிங்க்*, ஜிபே*, கூகுள் பே, போன்பே*, கார்டு*, இணையத்தில்*,
 """
@@ -461,11 +469,14 @@ periya officer, talk to your senior, your senior, senior se baat*, senior ko bul
 senior officer, senior person, senior kitta pes*, want to complain, need to complain,
 have a complaint, have complaint, got a complaint, register my complaint, register complaint,
 my complaint, escalate, escalate this, escalation, complaint karn*, complaint hai, complaint darj*,
-shikayat karn*, shikayat hai, shikayat darj*, pugar pannanum, complaint irukku,
+shikayat karn*, shikayat hai, shikayat darj*, pugar pannanum, complaint irukku, senior please,
+a senior, any senior, koi senior, senior chahiye, senior venum, senior se, senior ko phone,
+senior ko call, senior ko batao,
 बात करनी, बात करना, बात करवा*, बात करा*, इंसान, अधिकारी, मैनेजर, हेल्पलाइन, सीनियर से बात*,
-शिकायत करन*, शिकायत दर्ज*, शिकायत है,
+शिकायत करन*, शिकायत दर्ज*, शिकायत है, सीनियर को बुला*, सीनियर को फोन*, सीनियर चाहिए, सीनियर से,
+कोई सीनियर,
 பேச வேண்டும், பேசணும், பேச வேணும், பேசவேண்டும், யாரிடமாவது, மேனேஜர், புகார் பண்ண*, புகார் செய்ய*,
-புகார் கொடுக்க*, கம்ப்ளைண்ட் பண்ண*, புகார் இருக்கு*, புகார் உள்ளது,
+புகார் கொடுக்க*, கம்ப்ளைண்ட் பண்ண*, புகார் இருக்கு*, புகார் உள்ளது, சீனியர் கிட்ட*, சீனியர் வேணும்,
 """
 
 # On its own this asks for a person. Next to a delivery request it is a note for the courier.
@@ -506,9 +517,11 @@ kya mangaya, kitne ka, kitna paisa, kitne paise, kitna dena, kitne rupaye, ye ky
 asli hai, fake, enna order, yaar neenga, evlo, evvalavu, what is in the parcel, whats in the parcel,
 what is in it, whats in it, whats inside, what is inside, who sent it, who sent this,
 who is it from, which company, from which company, kisne bheja*, kahan se aaya, parcel mein kya hai,
-isme kya hai, andar kya hai, parcel la enna, enna irukku,
+isme kya hai, andar kya hai, parcel la enna, enna irukku, kaun sa parcel, konsa parcel,
+kaunsa parcel,
 कौन हैं, कौन है, कौन हो, कौन बोल*, कौन सा ऑर्डर, कौनसा ऑर्डर, क्या ऑर्डर, कितने का, कितने पैसे,
 कितने रुपये, कितना देना, यह क्या है, ये क्या है, किसने भेजा*, पार्सल में क्या है, इसमें क्या है,
+कौन सा पार्सल, कौनसा पार्सल, क्या मंगाया, क्या मँगाया, क्या मंगवाया, फ्रॉड, असली हो, असली है,
 எந்த ஆர்டர், என்ன ஆர்டர், யார் நீங்க*, நீங்கள் யார், எவ்வளவு, எவ்ளோ, என்ன பொருள், இது என்ன,
 யார் அனுப்பின*, என்ன இருக்கு,
 """
@@ -516,8 +529,8 @@ isme kya hai, andar kya hai, parcel la enna, enna irukku,
 where = """
 where is my, wheres my, where is the, where is it, when will, status, track*, kab aayega, kab ayega,
 kab aaega, kab milega, kab tak, kahan hai, kaha hai, eppo varum, enga irukku, where has my,
-track my, kab aayegi, kab ayegi,
-कब आएगा, कब आयेगा, कब मिलेगा, कब तक, कहाँ है, कहां है,
+track my, kab aayegi, kab ayegi, kitne baje aayega, kitne baje aaoge,
+कब आएगा, कब आयेगा, कब मिलेगा, कब तक, कहाँ है, कहां है, कितने बजे आएगा, कितने बजे आओगे,
 எப்போது வரும், எப்போ வரும், எப்ப வரும், எங்கே, எங்க இருக்கு,
 """
 
@@ -576,8 +589,8 @@ stop sending this message, never contact me, dont contact me, do not contact me,
 dont contact us, dont disturb me again, never message me, never text me, dont send these,
 take me off, leave me off, remove me from, dont want to hear from*, do not want to hear from*,
 never want to hear from*, stop bhejna, bhejna band kar*, bhejna bandh kar*, leave me alone,
-leave us alone, let me be, mujhe akela chhod do, mera peecha chhodo, peecha chhodo, dnd,
-do not disturb, block me, mujhe block karo, block karo mujhe,
+leave us alone, let me be, mujhe akela chhod do, mera peecha chhodo, peecha chhodo,
+mujhe block karo, block karo mujhe,
 भेजना बंद कर*, भेजना बन्द कर*, अनसब्सक्राइब,
 அனுப்புவதை நிறுத்து*, அனுப்பறத நிறுத்து*, அனுப்புறத நிறுத்து*, தொடர்பு கொள்ளாதீ*,
 தொடர்பு கொள்ள வேண்டாம்,
@@ -717,9 +730,11 @@ morning = """
 morning, mrng, mornin, subah, kaalai, kaalaila, kalaila, kaalaiyil, before noon, forenoon,
 kaalaiyila, kalaiyil, first half, kaalayila, kalayila, kaalaile, kalaile, kaalaiyile, kaathaala,
 kaathala, subah subah, savere, sawere, sabere, morng, mng, mrg, morn, breakfast time,
-nashte ke time, nashte ke samay, before office, office jane se pehle, mornings,
+nashte ke time, nashte ke samay, before office, office jane se pehle, mornings, before lunch,
+pre lunch, lunch se pehle, lunch ke pehle, madhiyathukkulla, madhiyathukulla,
 सुबह, सवेरे, प्रातः, नाश्ते के समय, नाश्ते के टाइम, ऑफिस जाने से पहले, मॉर्निंग, मार्निंग,
-காலை*, முற்பகல்*, காலங்காத்தால, காத்தால, மார்னிங்*,
+लंच से पहले,
+காலை*, முற்பகல்*, காலங்காத்தால, காத்தால, மார்னிங்*, மதியத்துக்குள்ள, மதியத்துக்குள்,
 """
 
 afternoon = """
@@ -793,9 +808,11 @@ bahar, illainga, illinga, ko chhod kar, ko chod kar, ko chhod ke, ko chod ke, ch
 chhod kar, chod kar, chhodkar, chodkar, ke alawa, ke ilawa, ke siwa, thavira, thavirthu, illa,
 illai, is bad, are bad, is difficult, are difficult, is a problem, are a problem, is tough,
 are tough, dont work, dont suit, doesnt suit, dont suit me, not possible, not convenient, are busy,
-are hectic, mein dikkat, mein problem, mushkil,
+are hectic, mein dikkat, mein problem, mushkil, maaten, maattom, pannamaaten, irukkamaaten,
+irukkamaattom, theriyathu, theriyadhu,
 नहीं, नही, मत, को छोड़कर, को छोड़ कर, को छोड़ के, छोड़ के, छोड़कर, के अलावा, के सिवा,
 வேண்டாம், வேணாம், முடியாது, இல்லை, இல்ல, இருக்க மாட்டேன், இல்லைங்க, இல்லீங்க, தவிர, தவிர்த்து,
+மாட்டேன், மாட்டோம், பண்ணமாட்டேன், தெரியாது,
 """
 
 correction = """
@@ -852,11 +869,12 @@ shop is closed, office closed, dukan band, dukaan band, shop band, office band, 
 band rahega, band rahegi, kadai moodi*, closed ah, bad day, bad time, not a good day,
 not a good time, not possible, wont work, doesnt work, does not work, cant do, mushkil hai,
 possible nahi, mudiyathu, mudiyadhu, bank jaunga, bank jaungi, gym, have a call, have call,
-have calls,
+have calls, atm jaunga, atm jaungi, irukka maaten, irukka maattom, irukkamaattom,
 बाहर, जाना है, काम है, शादी, नहीं रहूँगा, नहीं रहूंगा, नहीं रहूँगी, घर पर नहीं, व्यस्त, ऑफिस में,
 परीक्षा, इंटरव्यू, शादी है, फ्लाइट, ट्रेन, डॉक्टर, अस्पताल, पूजा, कैश आ जाएगा, पैसे आ जाएंगे,
 पैसे मिलेंगे, सैलरी, घर पर कोई नहीं, कॉलेज, स्कूल, फंक्शन, बंद है, बंद रहेगा, बंद रहेगी, दुकान बंद,
-ऑफिस बंद, मुश्किल है, मीटिंग, एग्जाम, एग्ज़ाम, बैंक जाऊँगा, बैंक जाऊंगा, बैंक जाना, जिम,
+ऑफिस बंद, मुश्किल है, मीटिंग, एग्जाम, एग्ज़ाम, बैंक जाऊँगा, बैंक जाऊंगा, बैंक जाना, जिम, बिजी,
+बिज़ी, एटीएम जाऊंगा, एटीएम जाऊँगा, एटीएम जाना, लौटूंगा, लौटूँगा, पैसे आ जाएँगे,
 வேலை இருக்கு, வேலை இருக்கிறது, வெளியூர்*, வெளியே, வெளில, ஊர்ல இல்ல, ஊரில் இல்லை, வீட்ல இருக்க மாட்*,
 வீட்டில் இருக்க மாட்*, கல்யாணம், கல்யாணத்து*, பரீட்சை, எக்ஸாம், ஆபீஸ்*, ஆஃபீஸ்*, ஆபிஸ்*, விசேஷம்,
 ஆஸ்பத்திரி*, டாக்டர், ஃப்ளைட், பணம் வரும், சம்பளம், வெளில போறேன், கடை மூடி*, மூடியிருக்*,
@@ -870,11 +888,14 @@ address update, update address, address incorrect, incorrect address, address is
 address theek nahi, address sahi nahi, address maath*, address mathanum, address thappu,
 another address, different address, other address, office address, address has changed,
 address changed, to my office, at my office, moved to, shifted to, dusre address, doosre address,
-dusra address, dusre pate, office pe bhej*,
+dusra address, dusre pate, office pe bhej*, doosre shehar, dusre shehar, dusre sheher,
+different city, another city, vera oor*, anga anuppa mudiyuma, i moved, we moved, i have moved,
+we have moved, ive moved, weve moved, i shifted, we shifted, we have shifted, i have shifted,
+shift ho gaye, shift ho gaya, shift ho gayi, ghar badal*,
 पता गलत, गलत पता, पता बदल*, एड्रेस गलत, एड्रेस बदल*, पता सही नहीं, दूसरा पता, दूसरे पते,
-पता बदल गया,
+पता बदल गया, दूसरे शहर, घर बदल*, शिफ्ट हो*,
 முகவரி தவறு, தவறான முகவரி, முகவரி மாற்ற*, முகவரி மாத்த*, அட்ரஸ் மாத்த*, அட்ரஸ் மாற்ற*, அட்ரஸ் தப்பு,
-அட்ரஸ் தவறு, வேற அட்ரஸ், வேறு முகவரி,
+அட்ரஸ் தவறு, வேற அட்ரஸ், வேறு முகவரி, வேற ஊர்*, அங்க அனுப்ப முடியுமா,
 """
 
 right_address = """
@@ -924,8 +945,9 @@ call, calls, wasting, lying, cheating, harassing, bothering, disturbing, acting,
 joking, playing, asking, giving, that, at, near, here, outside, by, bus, metro, auto, tram, railway,
 non, full, dont, not, wont, cant, never, didnt, phone, shop, dukaan, gate, ke, ho, hua, gaya,
 pickup, payment, gas, water, light, work, office, road, naka, nagar, signal, wapas,
-के, बस, डिलीवरी, ऑर्डर, फोन, फ़ोन, दुकान, रिटर्न, वापस,
-மெட்ரோ, பஸ், பேருந்து, டெலிவரி, ஆர்டர், அருகில், அருகே, பக்கத்தில், பக்கத்துல, டிலிவரி, ரிட்டர்ன்,
+के, बस, डिलीवरी, ऑर्डर, फोन, फ़ोन, दुकान, रिटर्न, वापस, पार्सल,
+மெட்ரோ, பஸ், பேருந்து, டெலிவரி, அருகில், அருகே, பக்கத்தில், பக்கத்துல, டிலிவரி, ரிட்டர்ன், பார்சல்*,
+ஆர்டர்*,
 """
 
 # With a word from "never_did" in the same clause, the customer did not place the order.
@@ -979,10 +1001,10 @@ phone chhoot*, offered, office, return offer*,
 dont_do = """
 mat, na, nahi, mat karo, pannadh*, pannaadh*, podadh*, podaadh*, panna vendam, vendam, na karo,
 na kare, na karein, na karna, nahi karna, nahi karo, nahi kiya, nahi chahiye, kabhi nahi, pannala,
-pannale,
+pannale, maaten, maattom, panna maaten, pannamaaten,
 मत, न, नहीं, नहीं करना, न करें, ना करें, नहीं किया,
 மத, வேண்டாம், வேணாம், போடாதீ*, பண்ணாதீ*, செய்யாதீ*, அனுப்பாதீ*, செய்ய வேண்டாம், பண்ண வேண்டாம்,
-அனுப்ப வேண்டாம், போடாதே, பண்ணாதே, பண்ணல, செய்யல,
+அனுப்ப வேண்டாம், போடாதே, பண்ணாதே, பண்ணல, செய்யல, மாட்டேன், மாட்டோம், பண்ணமாட்டேன்,
 """
 
 # Words that take a yes back, or show that it answers something else: "yes, who is this?",
@@ -1098,10 +1120,13 @@ change date, date change, change the day, change day, day change, change my slot
 slot change, change slot, din change, postpone, prepone, time badal*, din badal*, date badal*,
 slot badal*, dusre din, kisi aur din, some other day, another day, different day, another time,
 different time, time maathu*, time mathu*, date maathu*, date mathu*, naal maathu*, time maatha*,
-date maatha*, vera naal,
+date maatha*, vera naal, koi aur din, koi aur time, koi aur slot, koi aur samay, aur koi din,
+time mat badl*, din mat badl*, date mat badl*, slot mat badl*,
 टाइम बदल*, समय बदल*, दिन बदल*, तारीख बदल*, टाइम चेंज*, डेट चेंज*, दूसरे दिन, किसी और दिन,
+कोई और दिन, कोई और समय, कोई और टाइम, किसी और समय, टाइम मत बदल*, समय मत बदल*, दिन मत बदल*,
+तारीख मत बदल*,
 நேரம் மாத்த*, நேரத்தை மாத்த*, டைம் மாத்த*, தேதி மாத்த*, தேதியை மாத்த*, நாள் மாத்த*, நாளை மாத்த*,
-வேற நாள்*, வேறு நாள்*,
+வேற நாள்*, வேறு நாள்*, தேதிய மாத்த*, நேரத்த மாத்த*,
 """
 
 # An honest answer, and then back to the delivery.
@@ -1136,4 +1161,17 @@ check karke pay*, check karke paise, dekh ke paise, dekh kar paise, parcel thira
 thirandhu paathu*, open panni paa*,
 खोल के देख*, खोलकर देख*, बॉक्स खोल*, पार्सल खोल*, देख के पैसे, देखकर पैसे,
 திறந்து பாத்து*, திறந்து பார்*, பாத்துட்டு பணம்,
+"""
+
+# They say it is paid, and our order says cash on delivery. Only a person can check that.
+already_paid = """
+already paid, paid already, paid for already, i have paid, i paid online, i already paid,
+paid online already, payment done, payment is done, payment already done, payment completed,
+already debited, amount debited, money debited, amount already debited, money already debited,
+amount is debited, its prepaid order, it is a prepaid order, pay kar diya, payment kar diya,
+payment ho gaya, payment ho gayi, payment ho chuka, paise de diye, paise de chuka, paise kat gaye,
+paisa kat gaya, paise kat chuke, pay panniten, pay pannitten, payment panniten, payment pannitten,
+kaasu kattiten, panam katti*, already pay panniten,
+पेमेंट कर दिया, पेमेंट हो गया, पेमेंट हो गई, पैसे दे दिए, पैसे दे दिये, पैसे कट गए,
+பே பண்ணிட்டேன், பணம் கட்டிட்*, பணம் கொடுத்துட்*, காசு கொடுத்துட்*,
 """

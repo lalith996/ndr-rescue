@@ -12,7 +12,7 @@ from app.agent.clock import plain_hours, spoken_times
 from app.agent.consent import read_answer
 from app.agent.reading import Reading
 from app.agent.refusal import did_not_order, has_time, read_refusal, someone_ordered
-from app.agent.stop import wants_silence
+from app.agent.stop import DONT_CALL, wants_silence
 from app.agent.text import TAMIL_DONT, WORDS, clauses, clean, language, tokens
 from app.agent.when import dates_with_slash, read_when, split_at_next_day
 
@@ -42,7 +42,7 @@ _PERSON = (
     r"|किसी|इंसान|व्यक्ति|आदमी|ஒருவ[^ |]*|ஒருத்த[^ |]*|யாரா[^ |]*|யார்கிட்ட[^ |]*|ஆள[^ |]*|ஆட்க[^ |]*|மனித[^ |]*|மனுஷ[^ |]*|அதிகாரி[^ |]*"
     r"|manushan[^ |]*|yaaraavadhu|yaaravadhu|yaaravathu|oruthar[^ |]*|aal)"
 )
-_TALK = r"(?:talk|speak|connect|chat|baat|बात|जोड़[^ |]*|பேச[^ |]*|பேசி[^ |]*|இணை[^ |]*|கனெக்ட்[^ |]*|pesa|pesanum|pesuren|connect)"
+_TALK = r"(?:talk|speak|connect|chat|baat|बात|जोड़[^ |]*|பேச[^ |]*|பேசி[^ |]*|இணை[^ |]*|கனெக்ட்[^ |]*|pesa|pesanum|pesuren)"
 A_PERSON = re.compile(
     rf"(?<= ){_PERSON} (?:[^ |]+ ){{0,5}}{_TALK}(?= )|(?<= ){_TALK} (?:[^ |]+ ){{0,4}}{_PERSON}(?= )"
 )
@@ -57,11 +57,17 @@ NOT_ASKED_FOR = re.compile(
     rf"|(?<= )(?:(?:building|office|society|hostel|shop) )?{_BOSS} (?:ko|को|kitta|ku|kku|கிட்ட|will|ke paas) (?:de|dena|chhod|chod|rakh|दे|छोड़|kudu[a-z]*|குடு[^ |]*|கொடு[^ |]*|take|receive|collect|accept)(?= )"
     rf"|(?<= )(?:it |parcel )?(?:to|with|for) (?:my|our|the) (?:[a-z]+ )?{_BOSS}(?= )"
 )
-# "Kal office mein rahunga, wahin bhej do"
+# "Kal office mein rahunga, wahin bhej do", "I will be in office, deliver there"
 SOMEWHERE_ELSE = re.compile(
     r"(?<= )(?:office|work|shop|dukaan|dukan|hostel|college|ऑफिस|दुकान|हॉस्टल|ஆபீஸ்[^ |]*|கடை[^ |]*) (?:[^ ]+ ){0,4}(?:wahin|wahi|wahan|there|वहीं|वहाँ|वहां|அங்க|அங்கே|anga|ange)"
     r" (?:bhej|bhejo|de|la|deliver|aana|aa|भेज|दे|ला|आ|அனுப்பு[^ |]*|வாங்க|குடுங்க|anuppu[a-z]*|vaanga|kudunga)(?= )"
-    r"|(?<= )(?:send|deliver|bring|come)(?: it)? (?:to my (?:office|shop|work|hostel)|there)(?= )"
+    r"|(?<= )(?:office|work|shop|hostel|college) (?:(?!home|same)[^ ]+ ){0,6}(?:send|deliver|bring|come)(?: it)? there(?= )"
+    r"|(?<= )(?:send|deliver|bring|come)(?: it)? to my (?:office|shop|work|hostel)(?= )"
+)
+# "Meri dukaan ko bhej do" is the customer's shop, "dukaan ko bhej do" the seller's.
+MY_PLACE = re.compile(
+    r"(?<= )(?:my|meri|mere|mera|hamari|hamare|humari|apni|apne|मेरी|मेरे|हमारी|हमारे|अपनी|अपने|en|enga|ennoda|என்|எங்க|என்னோட)"
+    r" (?:dukaan|dukan|shop|company|office|दुकान|कंपनी|ऑफिस|கடை[^ |]*|கம்பெனி[^ |]*|kadai[^ |]*|kadaikku)(?= )"
 )
 # "Don't change the time", "time change mat karna"
 CHANGE_NOTHING = re.compile(
@@ -79,6 +85,42 @@ FIRMLY = re.compile(  # "I am telling you for sure" is no "I will tell you"
 )
 PERCENT = re.compile(r"(?<!\d)(?!100)\d{1,3} ?(?:%|percent)")  # "100% sure" is not a discount
 FIRST_NAME = " [name] "
+# "Gate no 2" is neither a "no" nor two o'clock.
+GATE = re.compile(r"(?<= )(?:gate|गेट|கேட்)(?: (?:no|number|num|नंबर|நம்பர்))? (\d{1,2})(?= )")
+# Who takes the parcel, or where they will meet the courier: "en paiyan kitta kudunga",
+# "मंदिर के पास आकर कॉल करना".
+_FAMILY = (
+    r"(?:paiyan|payyan|ponnu|magan|magal|appa|amma|akka|anna|thambi|husband|wife|manaivi|kanavar|beta|bete|beti|bhai|behen|bahan|mummy|papa|son|daughter"
+    r"|பையன்|பொண்ணு|மகன்|மகள்|அப்பா|அம்மா|அக்கா|அண்ணா|தம்பி|கணவர்|மனைவி|बेटे|बेटी|भाई|बहन|मम्मी|पापा|पत्नी|पति)"
+)
+HAND_OVER = re.compile(
+    rf"(?<= ){_FAMILY} ?(?:kitta|ku|ko|ke paas|ke hath|கிட்ட|க்கு|को|के पास|के हाथ) (?:[^ |]+ ){{0,2}}(?:kudu|kodu|de |dena|dedo|குடு|கொடு|दे)"
+    r"|(?<= )(?:pakkathu|pakathu) (?:veetla|veetula|veettula|veedu)(?= )"
+    r"|(?<= )(?:vandhu|vanthu|aakar|aake|aa kar|aa ke|வந்து|आकर|आके|आ कर) (?:call|phone|கால்|போன்|कॉल|फोन|फ़ोन)(?= )"
+)
+# "I dont have cash", "abhi paise nahi hain", "kaasu illa ippo". Then they may pay online.
+NO_CASH = re.compile(
+    r"(?<= )(?:dont have|do not have|have no|no|not having|out of|ran out of|without) (?:any |the |enough |that much |much )?(?:cash|money)(?= )(?! (?:back|on|problem|issue))"
+    r"|(?<= )(?:cash|paise|paisa|kaasu|kasu|panam|कैश|पैसे|पैसा|नकद|காசு|பணம்|கேஷ்) (?:abhi |ab |ippo |अभी |இப்போ |இப்ப |கையில |kaila )?(?:nahi|illa|illai|khatam|नहीं|नही|இல்ல|இல்லை|இல்லைங்க)"
+    r"(?= (?:hai|hain|h|abhi|ippo|now|right now|mere|है|हैं|अभी|मेरे|இப்போ|இப்ப|\||$))"
+)
+# "Phone screen is broken, come tomorrow evening" says why they did not answer.
+SOMETHING_ELSE_BROKE = re.compile(
+    r"(?<= )(?:phone|mobile|screen|lift|elevator|leg|foot|hand|arm|bike|car|scooter|door|doorbell|bell|फोन|फ़ोन|मोबाइल|लिफ्ट|போன்|லிஃப்ட்)"
+    r"(?: (?!parcel|product|item|order)[^ |]+){0,3} (?:broken|damage|damaged|kharab|tuta|toota|टूटा|टूटी|डैमेज|உடைஞ்ச[^ |]*)(?= )"
+)
+# "I'm not Kavya, I'm her brother. Send it tomorrow" speaks for her.
+RELATIVE = re.compile(
+    r"(?<= )(?:(?:her|his|uska|uski|unka|unki|main uska|उसका|उसकी|उनका|उनकी|avanga|avaroda|avaloda|அவங்க|அவரோட|அவளோட) [^ |]+|brother|sister|wife|husband|son|daughter|mother|father|mom|dad)(?= )"
+)
+# "Naalaiku office la irupen, office address: ...": there they can take it.
+AT_OFFICE = re.compile(
+    r"(?<= )(?:office la|office mein|office me|in office|at office|at work|in the office|at the office|ऑफिस में|ஆபீஸ்ல|ஆபிஸ்ல)"
+    r"(?: (?:irupen|iruppen|irukken|iruken|rahunga|rahungi|hoon|रहूँगा|रहूंगा|रहूँगी|இருப்பேன்|இருக்கேன்))?(?= )(?!.* (?:till|until|tak|तक|varai|வரை) )"
+)
+SHORT_YES = re.compile(
+    r" (?:why not|no problem|no issues?|cool|super|okies|okie|book|s|done|perfect)(?: (?:bro|sir|bhai|book it|do it))?(?: \|)? "
+)
 # "Ok, I will wait", but not "I will wait for my husband" or "paise aane tak wait karunga"
 WAITING_FOR = re.compile(
     r" (?:tak|till|until|तक|varai[a-z]*|வரை[^ |]*) | for (?!it |you |delivery |(?:the |my )?(?:parcel|order|courier|delivery) )"
@@ -99,7 +141,7 @@ MEANINGFUL = [
         "wrong_number wrong_address right_address unavailable prepaid cash pay_word pay_later human "
         "call_me courier_note rider_number about_order bad_item where charges concession "
         "not_concession abuse opt_out off_topic later greeting thanks small_talk courtesy is_bot "
-        "reschedule to_sender open_box"
+        "reschedule to_sender open_box already_paid"
     ).split()
 ]
 ABOUT_DELIVERY = [
@@ -146,11 +188,17 @@ def read(
     raw = dates_with_slash(re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked), now)
     # Subha is a name, and in "give it to Subha" it cannot be the morning.
     raw = re.sub(r"(?<=\bgive it to )subha\b", "her", raw, flags=re.IGNORECASE)
-    t = plain_hours(spoken_times(split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw)))))
+    t = GATE.sub(" gate pe ", split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw))))
+    t = plain_hours(spoken_times(t), lambda words: read_when(words, "", now).day)
+    no_calls = DONT_CALL.search(t)
+    t = DONT_CALL.sub(" ", t)
     if not WAITING_FOR.search(t):
         t = WORDS.will_wait.sub("ok", t)
     if asked == "confirm":
-        t = THEY_SAID_OK.sub("ok", t)
+        t = " ok " if SHORT_YES.fullmatch(t) else THEY_SAID_OK.sub("ok", t)
+    if address.get("line1"):
+        t = AT_OFFICE.sub(" ", t)
+    t = "|".join(" " if _keeps_the_time(c, now) else c for c in t.split("|"))
     t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", FIRMLY.sub(" ", t)))
     when = read_when(t, raw, now, agreed_slot, asked)
 
@@ -161,14 +209,15 @@ def read(
     r.abuse = bool(WORDS.abuse.search(t))
     r.concession = _wants_money(t, raw)
     r.question = "?" in raw or bool(WORDS.question_word.search(WORDS.courier_note.sub(" ", t)))
-    r.note = _courier_note(masked)
+    r.note = _courier_note(masked) or ("Please do not call the customer" if no_calls else None)
 
     # A refund demand ("mera paisa wapas karo") is not a request to return the parcel.
     body = WORDS.concession.sub("refund", WORDS.no_problem.sub(" ", WORDS.filler.sub(" ", t)))
     _read_wants(r, t, body, now, asked)
     first_name = f" {tokens(name).split()[0]} " if name.strip() else None
     if first_name and NOT_THE_CUSTOMER.search(t.replace(first_name, FIRST_NAME)):
-        r.wants.add("wrong_number")
+        if not (RELATIVE.search(t) and (r.day or r.slot or "deliver" in r.wants)):
+            r.wants.add("wrong_number")
     read_answer(r, t, body, when, asked, _questions(raw))
     r.clear = r.clear and not silence  # "Yes yes whatever, just stop"
     r.sure = _is_sure(r, t, when, asked)
@@ -177,10 +226,10 @@ def read(
 
 def _asks_for_something(rest: str, now: datetime) -> bool:
     """ "Stop messaging me and just deliver tomorrow": that needs a question, not an opt-out."""
+    rest = DONT_CALL.sub(" ", rest)
     when = read_when(rest, "", now)
-    return bool(
-        when.day or when.slot or WORDS.call_me.search(rest) or re.search(r" i want (?!you)", rest)
-    )
+    wish = re.search(r" i want (?!you|no more|to +\|)", rest)
+    return bool(when.day or when.slot or WORDS.call_me.search(rest) or wish)
 
 
 def _wants_money(t: str, raw: str) -> bool:
@@ -211,17 +260,20 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
     if keeps or WORDS.deliver.search(wishes) or (asked == "confirm_return" and someone_ordered(t)):
         r.wants.add("deliver")
     _read_payment(r, body)
+    if NO_CASH.search(t) and not (r.day or r.slot or refuses):
+        r.wants = r.wants - {"cash"} | {"prepaid"}
 
     for name in (
         "wrong_number never_came not_refused right_address human about_order where charges later "
-        "bad_item rider_number changed_mind to_sender open_box greeting thanks is_bot reschedule"
+        "bad_item rider_number changed_mind to_sender open_box already_paid greeting thanks is_bot reschedule"
     ).split():
         if getattr(WORDS, name).search(t):
             r.wants.add(name)
-    if "reschedule" in r.wants and all(
-        _negates_change(c) for c in clauses(t) if WORDS.reschedule.search(c)
-    ):
-        r.wants.discard("reschedule")
+    if "to_sender" in r.wants and MY_PLACE.search(t):
+        r.wants = r.wants - {"to_sender", "refuse"} | {"wrong_address"}
+    if "bad_item" in r.wants and (r.day or r.slot):
+        if not WORDS.bad_item.search(SOMETHING_ELSE_BROKE.sub(" ", t)):
+            r.wants.discard("bad_item")
     # "Are you human?" asks who we are. "Give it to my senior" asks for no person either.
     if "human" in r.wants and not WORDS.human.search(
         NOT_ASKED_FOR.sub(" ", WORDS.is_bot.sub(" ", t))
@@ -253,7 +305,11 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
         r.day, r.avoid_days, r.avoid_slots = None, set(), set()
 
 
-def _negates_change(clause: str) -> bool:
+def _keeps_the_time(clause: str, now: datetime) -> bool:
+    """ "Time mat badlo" agrees with the plan, although it has a "mat" in it."""
+    clause = f" {clause.strip()} "
+    if not WORDS.reschedule.search(clause) or read_when(clause, "", now).spans:
+        return False
     return bool(CHANGE_NOTHING.search(clause) or TAMIL_DONT.search(clause))
 
 
@@ -295,8 +351,11 @@ def _read_payment(r: Reading, t: str) -> None:
         for m in WORDS.prepaid.finditer(clause):
             after = clause[m.end() :].split()[:3]
             before = clause[: m.start()].split()[-3:]
-            negated = WORDS.not_after.search(f" {' '.join(after)} ") or re.search(
-                r" (?:not|dont|cant|no|without|didnt) ", f" {' '.join(before)} "
+            follows = f" {' '.join(after)} "
+            negated = (
+                WORDS.not_after.search(follows)
+                or TAMIL_DONT.search(follows)
+                or re.search(r" (?:not|dont|cant|no|without|didnt) ", f" {' '.join(before)} ")
             )
             r.wants.add("cash" if negated else "prepaid")
     if "prepaid" in r.wants:
@@ -308,9 +367,13 @@ def _courier_note(masked: str) -> str | None:
     notes = [
         clause.strip()
         for clause in re.split(r"[,.!?।;\n]+", masked)
-        if WORDS.courier_note.search(tokens(clause)) and "[" not in clause
+        if "[" not in clause and _is_for_the_courier(tokens(clause))
     ]
     return "; ".join(notes)[:160] or None
+
+
+def _is_for_the_courier(clause: str) -> bool:
+    return any(p.search(clause) for p in (WORDS.courier_note, GATE, HAND_OVER))
 
 
 def _is_sure(r: Reading, t: str, when, asked: str) -> bool:

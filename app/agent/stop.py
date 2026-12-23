@@ -47,10 +47,10 @@ _IF_SENT = (
     r"(?:(?:kiya|kiye|kari|bheja|bheje|aaya|aya|aaye|karoge|bhejoge|किया|किए|भेजा|भेजे|आया|आए|करोगे|भेजोगे) (?:na )?(?:to|toh|तो)"
     r"|(?:panna|panninaa?|pannunaa?|anuppinaa?|anuppunaa?|vandhaa?|vanthaa?|பண்ணா|பண்ணினா|பண்ணுனா|அனுப்பினா|அனுப்புனா|வந்தா))"
 )
-_COMPLAIN = r"(?:complain|complaint|police|court|case|legal|report|consumer|cyber|शिकायत|पुलिस|केस|கம்ப்ளைண்ட்|புகார்|போலீஸ்[^ |]*)"
+_COMPLAIN = r"(?:block|complain|complaint|police|court|case|legal|report|consumer|cyber|शिकायत|पुलिस|केस|கம்ப்ளைண்ட்|புகார்|போலீஸ்[^ |]*)"
 _I_WILL = (
     r"(?:karunga|karungi|karenge|karoonga|dunga|dungi|denge|jaunga|jaungi|करूँगा|करूंगा|करूँगी|करूंगी|करेंगे|दूँगा|दूंगा|दूँगी|दूंगी"
-    r"|[a-z]+ven|[^ |]*வேன்)"
+    r"|[a-z]+(?:ven|ppen|pen)|[^ |]*(?:வேன்|பேன்))"
 )
 
 
@@ -62,11 +62,18 @@ _HAPPENED = r"(?: \S+)? (?:tha|thi|the|gaya|gya|gayi|hua|था|थी|थे|�
 
 ASKS_US_TO_STOP = [
     WORDS.opt_out,
+    # Only on their own: "Flat 3, B block me" is an address, and "my phone was on DND" a reason.
+    re.compile(
+        r"(?:^|\|) (?:please |just |ok )?block me(?: please| now| from your [a-z]+)?(?= (?:\||$))"
+    ),
+    re.compile(
+        r"^ (?:please |just )?(?:dnd|do not disturb|dont disturb)(?: me| us)?(?: please| again| anymore)?(?: \|)? $"
+    ),
     # "quit messaging me", "don't call or message me", but not "they don't contact me"
     re.compile(
         _not_after("they boys guys rider riders courier couriers people team never wont cant i")
         + r" (?:please |kindly )?(?:stop|quit|cease|dont|do not|never|no need to|need not)"
-        r"(?: (?:ever|keep|even|you dare|you dare to|you ever))?(?: (?:call|calling|phone|text|texting) (?:or|and|nor))?"
+        r"(?: (?:ever|keep|even|you dare|you dare to|you ever))?(?: (?:call|calling|phone|text|texting)(?: me| us)? (?:or|and|nor))?"
         rf" {_VERB}(?= )"
     ),
     # "stop calling me", but not "stop calling me, message instead"
@@ -75,7 +82,7 @@ ASKS_US_TO_STOP = [
     re.compile(
         r"(?<= )(?:stop|quit|no more|dont|do not|never|no need of|no need for)"
         r"(?: (?:want|like|need|wish)(?: to)?(?: (?:get|receive|have|see))?)?"
-        r"(?: (?:send|sending|giving|give))?"
+        r"(?: (?:send|sending|giving|give|getting|receiving|get|receive))?"
         r"(?: (?:to|any|more|me|us|these|this|those|your|the|such|all|further|of|with|kind))*"
         rf" {_MESSAGE}(?= )(?! (?:came|received|yet|was|were|has|have|had|got|reached|aaya|aya))"
     ),
@@ -117,7 +124,7 @@ ASKS_US_TO_STOP = [
     ),
     re.compile(
         rf"(?<= )(?:{_ANOTHER}(?: [^ |]+){{0,3}} {_MESSAGE}|{_MESSAGE}(?: [^ |]+){{0,2}} {_ANOTHER})"
-        rf"(?: [^ |]+){{0,2}} {_IF_SENT}(?: [^ ]+){{0,3}} {_COMPLAIN}(?: [^ |]+){{0,2}} {_I_WILL}(?= )"
+        rf"(?: [^ |]+){{0,2}} {_IF_SENT}(?: [^ ]+){{0,3}} {_COMPLAIN}(?:(?: [^ |]+){{0,2}} {_I_WILL}(?= )|(?= (?:\||$)))"
     ),
     re.compile(
         rf"(?<= )(?:(?:if|one)(?: [^ |]+){{0,5}} {_ANOTHER}(?: [^ |]+){{0,2}} (?:{_MESSAGE}|{_VERB})"
@@ -125,10 +132,39 @@ ASKS_US_TO_STOP = [
         rf"(?: [^ ]+){{0,3}} i (?:will|shall|am going to|am gonna|have to)(?: [^ |]+){{0,3}} {_COMPLAIN}(?= )"
     ),
     re.compile(
-        r"(?<= )(?:remove|delete|erase|take)(?: off)? (?:me|us|(?:my|this|mera)(?: phone| mobile| contact)?"
+        r"(?<= )(?:remove|delete|erase|take off)(?: off)? (?:me|us|(?:my|this|mera)(?: phone| mobile| contact)?"
         r" (?:number|name|contact|details|data))(?= )"
     ),
+    re.compile(
+        r"(?<= )take (?:my|this)(?: phone| mobile| contact)? (?:number|name|contact)(?: off| (?:from|out of) (?:your|the|this) (?:list|database|system|records?))(?= )"
+    ),
+    # "Message me again and I will report you"
+    re.compile(
+        rf"(?:^|\|) (?:just )?{_VERB} me {_ANOTHER} (?:\| )?(?:and|then)? ?(?:i|we)(?: [^ |]+){{0,4}} {_COMPLAIN}(?= (?:\||$|(?:you|u|this|to|against|on) ))"
+    ),
 ]
+# "Inimel enna contact panna koodathu": you must not.
+MUST_NOT = re.compile(
+    rf"(?<= )(?:{_MESSAGE}|contact|காண்டாக்ட்|தொடர்பு)(?: (?!call|phone)[^ |]+){{0,2}} ?(?:koodathu|koodadhu|kudathu|kudadhu|kodathu|[^ |]*கூடாது)(?= )"
+    rf"|(?<= )block [a-z]+ven (?:\| )?{_MESSAGE} (?:panna|pannina|anuppina)(?= )"
+)
+ASKS_US_TO_STOP.append(MUST_NOT)
+# "Dont message me now im in a meeting", "whatsapp pe mat bhejo, sms karo", "dont msg my wife, msg
+# me": the first wants us later, the others want us somewhere else.
+AT_THE_MOMENT = re.compile(
+    r"(?<= )(?:now|right now|at the moment|abhi|अभी|ippo|ippa|இப்போ|இப்ப)(?= )"
+)
+# "Remove my number and add my wife's", "english mein message mat karo": a change, not a goodbye.
+SOMETHING_NEW = re.compile(
+    r"^ (?:[^ ]+ ){0,6}(?:(?:add|use|put|save|update|note) (?:[^ ]+ ){0,4}(?:number|num|no)"
+    r"|(?:number|num|no|नंबर) (?:daal|dal|add|likh|rakh|save|डाल|लिख)[^ |]*)(?= )"
+)
+IN_A_LANGUAGE = re.compile(
+    r"(?<= )(?:english|hindi|tamil|angrezi|अंग्रेज़ी|अंग्रेजी|हिंदी|हिन्दी|தமிழ்?|ஆங்கில[^ |]*|இந்தி) ?(?:me|mein|la|in|ல|லே|में|த்தில்|த்துல)?(?= )"
+)
+MESSAGE_ME = re.compile(
+    r"(?:\| |^ |just |only |please |instead |but )(?:message|text|sms|whatsapp) me(?= )(?! (?:again|anymore|any more))"
+)
 # "Band karo ye msg bhejna yaar", "not interested in your messages", "whatsapp pe mat bhejo": a
 # clause that says no, talks about messages, and about nothing else we do not know.
 SAYS_NO = re.compile(
@@ -144,9 +180,13 @@ SENDING = re.compile(
     r"|सारे|कोई|पर|पे|यार|फालतू|रोज़?|बार|भी|जी|enakku|inimel|inime|indha|intha|la|ku|எனக்கு|இனிமேல்|இனிமே|இந்த|ல)(?= )"
 )
 # "Bas message kar dena", "call mat karo, message karo": they want one.
+_NOT_ENDED = (
+    r"(?! (?:mat|na|nahi|band|bandh|stop|chod|chhod|chodo|chhodo|मत|न|नहीं|बंद|बन्द|छोड़|छोड़ो) )"
+)
 PLEASE_MESSAGE = re.compile(
     rf"(?<= ){_MESSAGE} (?:karo|kardo|kar do|kar dena|kar dijiye|karke|bhejo|bhej do|bhej dena|करो|कर दो|कर देना|करके|भेजो|भेज दो|भेज देना"
-    r"|pannunga|pannu|pannidunga|anuppunga|பண்ணுங்க|பண்ணு|அனுப்புங்க)(?= )(?! (?:mat|na|band|मत|बंद) )"
+    rf"|pannunga|pannu|pannidunga|anuppunga|பண்ணுங்க|பண்ணு|அனுப்புங்க)(?= ){_NOT_ENDED}"
+    rf"|(?<=\| ){_MESSAGE} (?:karna|bhejna|करना|भेजना)(?= ){_NOT_ENDED}"
 )
 # "Message pe message, bas karo ab": close enough to ask, not to act on.
 CLOSE = re.compile(
@@ -154,17 +194,31 @@ CLOSE = re.compile(
 )
 # "Mera whatsapp band ho gaya tha" says why they were silent.
 IT_BROKE = re.compile(
-    r"(?<= )(?:band|bandh|बंद|बन्द) (?:ho (?:gaya|gya|gayi|raha)|tha|thi|hai|हो (?:गया|गई|रहा)|था|थी|है)(?= )"
+    r"(?<= )(?:band|bandh|block|blocked|बंद|बन्द|ब्लॉक) (?:ho (?:gaya|gya|gayi|raha)|tha|thi|hai|हो (?:गया|गई|रहा)|था|थी|है)(?= )"
 )
 ABOUT_THE_PARCEL = re.compile(
     r" (?:parcel|order|delivery|package|item|product|courier|पार्सल|ऑर्डर|डिलीवरी|பார்சல்[^ |]*|ஆர்டர்[^ |]*|டெலிவரி[^ |]*) "
 )
 # "Pareshan mat karo" may be anger at a late parcel, so on its own it only makes us ask.
 BOTHER = re.compile(
-    rf"(?<= )(?:(?:stop|quit|dont|do not|never) (?:{phrases('bother_word')})(?: me| us)?(?! yourself)"
+    rf"(?<= )(?:(?:stop|quit|dont|do not|never) (?:{phrases('bother_word')})(?: me| us)?(?! (?:yourself|mode|my|the|our|others|anyone|neighbours?) )"
     rf"|(?:{phrases('bother_word')})(?: {_BETWEEN})* {_FORBID})(?= )(?! ho | hoiye | हो )"
 )
+# "Dont call me", "call me mat karo": the opposite of "call me".
+DONT_CALL = re.compile(
+    r"(?<= )(?:(?:but|and|par|lekin|just|please|पर|लेकिन|ஆனா) )*(?:dont|do not|never|no need to|not|without) (?:ever )?(?:call|calling|phone|ring)(?: (?:me|us|again|back|anymore|any more|the bell))*+(?= )(?! (?:or|and|nor|ya|aur) (?:message|messaging|text|sms|whatsapp|contact) )"
+    r"|(?<= )(?:(?:par|lekin|aur|bas|mujhe|पर|लेकिन|और|मुझे) )*(?:call|phone|कॉल|फोन|फ़ोन|கால்|போன்)(?: me| ko)? (?:mat|na|nahi|मत|न|ना|नहीं) (?:kar[a-z]*|kijiye[a-z]*|chahiye|कर[^ |]*|कीजिए[^ |]*|चाहिए)(?= )"
+    r"|(?<= )(?:call|phone|கால்|போன்) (?:pannadh[^ |]*|pannaadh[^ |]*|vendam|பண்ணாத[^ |]*|வேண்டாம்|வேணாம்)(?= )"
+)
+# "Dont call or message me" has to keep its "dont".
+WITH_CALLS = re.compile(
+    rf"(?<= )({_MESSAGE}) (?:ya|aur|or|and|और|या) (?:call|calls|phone|कॉल|फोन|फ़ोन)(?= (?:mat|na|nahi|मत|न|ना|नहीं|pannadh|pannaadh|vendam) )"
+)
+DONT_STOP = re.compile(
+    r" (?:dont|do not|didnt|did not|never)(?: (?:want|need|wish|mean))?(?: to)? $"
+)
 NO_MORE = re.compile(r" no more (?=please |\| |$)")
+ALL_THIS = re.compile(r"(?<= )(?:rok do|roko|रोक दो|रोको) (?:ye|yeh|ये|यह) (?:sab|सब)(?= )")
 # "Stop or I will complain", "please stop, I already told you"
 GOES_ON = re.compile(
     r"^(?:or|and|i|please|now|it|this|immediately|already|else|ya|varna|nahi to|seriously|here)$"
@@ -176,6 +230,8 @@ def _only_about_messages(clause: str) -> bool:
         return False
     if PLEASE_MESSAGE.search(clause) or ABOUT_THE_PARCEL.search(clause):
         return False
+    if re.search(r" (?:call|calls|phone|कॉल|फोन|फ़ोन|கால்|போன்) ", clause):
+        return False  # "message ki zaroorat nahi, call karo"
     if re.search(r" (?:mat|dont|not|na|मत|न) ", clause) and re.search(
         r" (?:stop|band|bandh|बंद) ", clause
     ):
@@ -189,21 +245,48 @@ def _only_about_messages(clause: str) -> bool:
 def wants_silence(text: str, asked: str) -> tuple[str | None, str]:
     """Return "yes", "maybe" or None, and whatever else the message says."""
     t = STOP_TYPED.sub("stop", tokens(EMOJI.sub(" ", text)))
+    t = DONT_CALL.sub(" | ", WITH_CALLS.sub(r"\1", t))
     for pattern in ASKS_US_TO_STOP:
         if m := pattern.search(t):
+            if _means_not_here_or_not_now(t, m):
+                return "maybe", t
             return "yes", WORDS.from_now.sub(" ", f"{t[: m.start()]} | {t[m.end() :]} ")
     for clause in clauses(t):
         if _only_about_messages(WORDS.from_now.sub(" ", clause)):
-            return "yes", t.replace(clause.strip(), "|", 1)
+            rest = t.replace(clause.strip(), "|", 1)
+            return ("maybe", t) if _wants_them_elsewhere(rest) else ("yes", rest)
     return _says_stop(t, asked)
+
+
+def _means_not_here_or_not_now(t: str, m: re.Match) -> bool:
+    if IN_A_LANGUAGE.search(m.group() + t[m.end() :].split("|")[0]) or IN_A_LANGUAGE.search(
+        t[: m.start()].rsplit("|", 1)[-1] + " "
+    ):
+        return True
+    if SOMETHING_NEW.match(t[m.end() :]):
+        return True
+    if " stop " in t:
+        return False
+    rest = f"{t[: m.start()]} | {t[m.end() :]}"
+    busy = AT_THE_MOMENT.search(t[max(m.start() - 10, 0) : m.end() + 14]) and (
+        WORDS.unavailable.search(t) or re.search(r" (?:driving|sleeping|working|asleep) ", t)
+    )
+    return bool(busy or _wants_them_elsewhere(rest))
+
+
+def _wants_them_elsewhere(rest: str) -> bool:
+    return bool(PLEASE_MESSAGE.search(rest) or MESSAGE_ME.search(rest))
 
 
 def _says_stop(t: str, asked: str) -> tuple[str | None, str]:
     close = CLOSE.search(t) and not ABOUT_THE_PARCEL.search(t)
-    maybe = "maybe" if close or NO_MORE.search(t) or BOTHER.search(t) else None
+    close = close or NO_MORE.search(t) or BOTHER.search(t) or ALL_THIS.search(t)
+    maybe = "maybe" if close else None
     for clause in clauses(t):
         for m in WORDS.stop_word.finditer(clause):
             before, after = clause[: m.start()].split(), clause[m.end() :].split()
+            if DONT_STOP.search(f" {' '.join(before)} "):
+                continue
             nearby = f" {' '.join(before[-2:])} | {' '.join(after[:3])} "
             if WORDS.stop_something_else.search(nearby):
                 continue

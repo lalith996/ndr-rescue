@@ -27,7 +27,18 @@ UNDOES_RETURN = re.compile(
 )
 # "Don't send it on WhatsApp" is about messages, not about the parcel.
 ABOUT_MESSAGES = re.compile(
-    rf"^(?!.* (?:parcel|order|delivery|पार्सल|ऑर्डर|பார்சல்[^ ]*|ஆர்டர்[^ ]*) ).* (?:{phrases('message_word')}) "
+    rf"^(?!.* (?:parcel|order|delivery|पार्सल|ऑर्डर|பார்சல்[^ ]*|ஆர்டர்[^ ]*) ).* (?:{phrases('message_word')}|link|links|लिंक|லிங்க்[^ ]*|want to stop) "
+)
+# "My brother refused it, I want it", "nahi chahiye bola tha par ab chahiye": that was before.
+_WANT_IT = r"(?:chahiye|venum|want it|want|need it|bhej do|bhejo|de do|kudunga|anuppunga|चाहिए|भेज दो|भेजो|दे दो|வேணும்|வேண்டும்|குடுங்க|அனுப்புங்க)"
+SAID_NO_BEFORE = re.compile(
+    r"(?<= )(?:[^ |]+ (?:ne|ने|dhaan|thaan|தான்) )?(?:(?:nahi chahiye|नहीं चाहिए|mana|मना|vendam|வேண்டாம்|வேணாம்) (?:nu |னு |ன்னு |ki |कि )?"
+    r"(?:(?:kiya|kar diya|bola|boli|kaha|किया|कर दिया|बोला|बोली|कहा) (?:tha|thi|था|थी)|sonn[^ |]*|சொன்ன[^ |]*)|refused(?: it)?|said no)"
+    rf"(?= )(?=.* (?<!nahi )(?<!नहीं ){_WANT_IT} )"
+)
+# "Rehne do bhai" with nothing else in it.
+LEAVE_IT = re.compile(
+    r"^ (?:(?:nahi|ab|bhai|yaar|chhodo|chodo|to|toh|phir|fir|ok|नहीं|अब|भाई|यार|तो|फिर) )*(?:rehne|rahne|rehene|रहने) (?:do|dijiye|दो|दीजिए)(?: (?:bhai|yaar|ab|phir|fir|ji|भाई|यार|अब|फिर|जी))* $"
 )
 # "don't come late", "don't send that guy": about how, not about whether.
 HOW = re.compile(
@@ -39,11 +50,14 @@ HOW = re.compile(
 def read_refusal(t: str, now: datetime) -> tuple[bool, bool]:
     """Return (refuses, keeps). Both can be true, and then nobody should guess."""
     refuses = False
+    t = SAID_NO_BEFORE.sub(" | ", t)
     keeps = bool(WORDS.keep_it.search(t))
     for clause in clauses(WORDS.keep_it.sub(" ", t)):
         if WORDS.why.search(clause) or ABOUT_MESSAGES.search(clause):
             continue
-        if UNDOES_RETURN.search(clause):
+        if LEAVE_IT.match(clause):
+            refuses = True
+        elif UNDOES_RETURN.search(clause):
             keeps = True
         elif m := WORDS.send_back.search(clause):
             if _is_negated(clause, m):

@@ -1584,3 +1584,87 @@ open	W0;R	pasand nahi aaya
 open	W0;R	पसंद नहीं है मुझे
 open	W0;!R	changed my mind, send it
 open	W0;V:23e;!R	tomorrow evening || i dont like waiting
+open	W:STOP	STOP dont call me
+open	W:STOP	Dont call me. Dont message me.
+open	W:STOP	call me mat karo, message band karo
+open	W:STOP	take me off this list and no more msgs. dont call me
+open	W:STOP	i want to stop getting these msgs
+open	W:STOP	dont call me or message me
+open	W:STOP	message ya call mat karo
+open	W:STOP	inimel enna contact panna koodathu
+open	W:STOP	இனிமேல் என்னை காண்டாக்ட் பண்ண கூடாது
+open	W:STOP	block me
+open	W:STOP	do not disturb me
+open	W:STOP	message me again and I will report you
+open	W:STOP	dobara message kiya to police mein complaint
+open	W:STOP	மறுபடியும் மெசேஜ் அனுப்பினா போலீஸ்ல புகார் கொடுப்பேன்
+open	W0;!st:opted_out	dont message me now im in a meeting
+open	W0;!st:opted_out	whatsapp pe mat bhejo, sms karo
+open	W0;!st:opted_out	dont msg my wife, msg me
+open	W0;!st:opted_out	call mat karna message karna
+open	W0;!st:opted_out	फोन मत करना मैसेज करना
+open	W0;st:human	message ki zaroorat nahi call karo
+open	W0;!st:opted_out	message block ho gaya tha
+open	W0;!st:opted_out	sorry my phone was on DND
+open	W0;!st:opted_out	do not disturb, baby is sleeping
+open	W0;!st:opted_out	please take my number 9876543210
+open	W0;!st:opted_out	remove my number and add my wife's number
+open	W0;!st:opted_out	english mein message mat karo
+open	W0;!st:opted_out;!R	I don't want to stop
+open	W0;!st:opted_out;has:B block	B block me rehta hu
+address	W0;!st:opted_out;has:Flat 302;a:pincode	Flat 302, B block me, Lake Road
+open	W0;R	पार्सल stop कर दो
+open	W0;V:23e	dont call me, just come tomorrow evening
+confirm	W:BOOK;V:23e	yes but dont call me
+confirm	W:BOOK;V:23e	yes gate no 2
+open	W0;V:23m	tomorrow morning, gate number 5
+confirm	W:BOOK;V:23e	why not
+confirm	W0;V:23e	yes. 3rd floor, no lift
+confirm	W0;V:23e	time mat badlo
+confirm	W0;V:23e	நேரத்தை மாத்த வேண்டாம்
+confirm	W0;a:visit	தேதி மாத்துங்க
+confirm	W0;a:visit	koi aur din
+open	W0;V:24e;!R	कल बेटा आएगा, परसों शाम को दे देना
+open	W0;V:23m	आज एटीएम जाऊंगा, कल सुबह दे देना
+open	W0;V:23m	naalaiku madhiyathukkulla kudunga
+open	W0;V:23m	நாளைக்கு 12 மணிக்குள்ள வாங்க
+open	W0;V:23e	naalaiku 6 maniku mela vaanga
+open	W0;V:23m	send it tomorrow b4 12
+open	W0;V:24m	christmas eve morning
+open	W0;D:25	tomorrow 9 to 6 I am in office, come on Friday
+open	W0;D:24	kal 9 se 6 office hai, parso aana
+confirm_m	W0;V:23e	morning 9 to 6 I am in office
+open	W0;D:24	dont come before 24
+open	W0;R	vaanga maaten
+open	W0;R	நான் வாங்க மாட்டேன்
+open_ref	W0;!R;V:23e	mere bhai ne mana kiya tha, mujhe chahiye
+open_ref	W0;!R	en husband thaan vendam nu sonnar, enaku venum
+open_ref	W0;!R;a:address	meri dukaan ko bhej do
+open	W0;R	rehne do bhai
+open_cod	W0;P	i have no cash
+open_cod	W0;P	अभी पैसे नहीं हैं मेरे पास
+open_cod	W0;P	kaasu illa ippo
+open_cod	W0;!P	link mat bhejo cash dunga
+open_cod	W0;!P	online la pay pannamaaten, cash thaan
+conf_pre	W:PRE	ஆமா, online payment-க்கே மாத்திடுங்க
+open_cod	W0;!P;st:human	already paid online. why cod
+open_cod	W0;!P;st:human	amount already debited from my account
+open	W0;V:23e;!st:human	im not kavya, im her brother. send it tomorrow evening
+open	W0;V:23e;!st:human	phone screen is broken, come tomorrow evening
+open	W0;V:23e;!a:address	same address, deliver there
+open	W0;a:address	i will be in office tomorrow, deliver there
+open	W0;a:address	I am not at 12 Lake Road, I moved
+open	W0;st:human	koi senior se phone karwa do
+open	W0;V:23m;!st:human	senior citizen hu, kal subah aana
+open	W0;V:24m;!land:avan	naalaiku en paiyan varuvan, avan kitta naalanniku kaalai kudunga
+open	W0;V:23m;!land:bus stand	bus stand kitta vandhu call pannunga, naan vandhu vaangikiren naalaiku kaalai
+address	W0;V:23m;has:3rd blk	no 5, 3rd blk, jayanagar, near bus stand, 560038, tomorrow morning
+address	W0;has:WeWork	WeWork, 5th floor, Embassy park, near metro station, 560038
+address	W0;has:180	house number mattum thappu 180 nu irukanum
+address	W0;has:180	सिर्फ मकान नंबर बदलना है, 180 कर दो
+address	W0;has:45;has:गांधी रोड	पता गलत है, गांधी रोड, अशोक नगर || 45 नंबर मकान, पिन 226010
+pincode	W0;has:Flat 302;a:pincode	flat 302 hai bhai
+conf_addr	W0;has:Flat 203	deliver at 203 not 302
+conf_addr	W0;has:Flat 302;has:4th floor;!has:3rd	4th floor not 3rd
+conf_addr	W0;has:tower A	tower A not tower B
+open	W0;!say:yes, i am	are you human?

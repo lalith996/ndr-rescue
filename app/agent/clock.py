@@ -6,12 +6,14 @@ from dataclasses import dataclass
 from app.agent.slots import SLOT_ENDS, SLOTS, slot_for_hour
 from app.agent.text import WORDS, phrases
 
+_ANY_SLOT = "|".join(phrases(slot) for slot in SLOTS)
+
 _HOUR = r"(?P<{0}>\d{{1,2}})(?:_\d\d)?"
-_UNIT = r"(?P<{0}>am|pm|a m|p m|baje|bje|bjee|bajey|बजे|oclock|o clock|மணி[^ |]*|mani|manikku)"
+_UNIT = r"(?P<{0}>am|pm|a m|p m|baje|bje|bjee|bajey|बजे|oclock|o clock|மணி[^ |]*|mani|manikku|maniku|manikk?ulla)"
 _LIMIT = r"(?P<limit>after|before|by|till|until|around|about|post|at|between|from|only after|only before) "
 _LIMIT_AFTER = (
     r"(?: (?P<after>ke baad|k baad|baad|ke bad|se pehle|se pahle|ke pehle|tak|onwards|ke aas paas|के बाद|से पहले|तक|"
-    r"க்கு மேல்?|க்கு முன்|க்குள்|முன்|munnadi|mela|kulla)(?: hi| ही)?)?"
+    r"மேலே?|மேல்|முன்னாடி|முன்னால்?|முன்|அப்புறம்|பிறகு|வரைக்கும்|வரை|munnadi|mela|kulla|appuram|apparam|appram|varaikkum|varaikum|varai)(?: hi| ही)?)?"
 )
 _TO = r"(?:to|till|se|से|and|\|)"
 
@@ -38,7 +40,7 @@ LOOSE = [
     ),
 ]
 ENDS_BY = re.compile(
-    r"before|by|till|until|se pehle|se pahle|tak|से पहले|तक|முன்|க்குள்|munnadi|kulla|ke pehle"
+    r"before|by|till|until|se pehle|se pahle|tak|से पहले|तक|முன்|க்குள்|வரை|munnadi|kulla|ulla|varai|ke pehle"
 )
 
 
@@ -93,7 +95,7 @@ def spoken_times(t: str) -> str:
     return SPOKEN_HOUR.sub(lambda m: str(_HOURS[m[1]]), t)
 
 
-_HOUR_UNIT = r"(?:am|pm|a m|p m|baje|बजे|oclock|o clock|மணி[^ |]*|mani|manikku)"
+_HOUR_UNIT = r"(?:am|pm|a m|p m|baje|बजे|oclock|o clock|மணி[^ |]*|mani|manikku|maniku)"
 _H = rf"\d{{1,2}}(?:_\d\d)?(?: ?{_HOUR_UNIT})?"
 _H_UNIT = rf"\d{{1,2}}(?:_\d\d)? ?{_HOUR_UNIT}"
 # "Don't come before 5", "5 baje se pehle mat aana": both want us after five.
@@ -109,7 +111,12 @@ OTHER_HOUR = re.compile(
 )
 # "9 to 6 im in office": the time to come is after six.
 BUSY_HOURS = re.compile(
-    rf"(?<= )(?:from )?{_H} ?{_TO} (\d{{1,2}})((?:_\d\d)?(?: ?{_HOUR_UNIT})?)(?= )"
+    rf"(?<= )(?:from )?(?:(?:{_ANY_SLOT}) )?(\d{{1,2}})(?:_\d\d)?(?: ?{_HOUR_UNIT})? ?{_TO} "
+    rf"(?:(?:{_ANY_SLOT}) )?(\d{{1,2}})(_\d\d)?(?: ?({_HOUR_UNIT}))?(?= )"
+)
+# "I am not at 12 Lake Road": a house, not noon.
+STREET_AFTER = re.compile(
+    r" (?:[a-z]+ ){0,2}(?:road|rd|street|lane|nagar|marg|colony|salai|layout|avenue|apartments?)(?= )"
 )
 AT_WORK = re.compile(
     rf"(?<= )(?:{phrases('unavailable')}|i work|i am working|work|working|office hai|office hota hai|office|duty|duty hai|shift|shift hai|job|job hai"
@@ -120,10 +127,20 @@ AFTER_THAT = re.compile(
 )
 
 
-def plain_hours(t: str) -> str:
-    """Rewrite hours said in a roundabout way, so that only the one they want is left."""
+def _not_before(m: re.Match) -> str:
+    number = m[1] or m[2]
+    if number.isdigit() and int(number) > 23:  # "dont come before 24" is about a date
+        return m.group().replace(number, f"{number} tarikh")
+    return f"after {number} aana"
+
+
+def plain_hours(t: str, day_in) -> str:
+    """Rewrite hours said in a roundabout way, so that only the one they want is left.
+
+    `day_in(words)` tells which day some words ask for, if any.
+    """
     t = OTHER_HOUR.sub(lambda m: m[1] or m[2], t)
-    t = NOT_BEFORE.sub(lambda m: f"after {m[1] or m[2]} aana", t)
+    t = NOT_BEFORE.sub(_not_before, t)
     if not (m := BUSY_HOURS.search(t)):
         return t
     start, end = t.rfind("|", 0, m.start()) + 1, t.find("|", m.end())
@@ -133,12 +150,19 @@ def plain_hours(t: str) -> str:
     if not AT_WORK.search(clause) or (WORDS.deliver.search(clause) and not follows):
         return t  # "office 9 to 6 open hai, wahan de do"
     rest = AFTER_THAT.sub(" ", AT_WORK.sub(" ", clause))
+    elsewhere = f"{t[:start]} {t[end:]}"
+    busy_day, other_day = day_in(rest), day_in(elsewhere)
+    if busy_day and other_day and busy_day != other_day:
+        return elsewhere  # "Tomorrow 9 to 6 I am in office, come on Friday"
     others = f"{t[:start]} {rest} {t[end:]}"
     says_when = any(getattr(WORDS, slot).search(others) for slot in SLOTS) or re.search(
         rf" {_H_UNIT} | after \d", others
     )
-    hour = _on_the_clock(int(m[1]), m[2].strip(), None, ends=False)
-    wish = "" if says_when or hour >= SLOT_ENDS["evening"] else f"after {m[1]}{m[2]} aana"
+    hour = _on_the_clock(int(m[2]), m[4] or "", None, ends=False)
+    if hour < 12 and not m[4] and int(m[2]) <= int(m[1]):
+        hour += 12  # "9 to 9", "10 to 8": nobody works backwards
+    free = f"{(hour - 1) % 12 + 1}{m[3] or ''} {'pm' if hour >= 12 else 'am'}"
+    wish = "" if says_when or hour >= SLOT_ENDS["evening"] else f"after {free} aana"
     return re.sub(r"  +", " ", f"{t[:start]} {rest} {wish} {t[end:]} ")
 
 
@@ -156,13 +180,15 @@ def find_clock(t: str, slot: str | None, loose: bool) -> Clock | None:
             got = m.groupdict()
             hour, unit = int(got["hour"]), got.get("unit") or ""
             late = int(got["late"]) if got.get("late") else None
+            if not unit and STREET_AFTER.match(t[m.end() :]):
+                continue
             if not 1 <= hour <= 23 or (late is not None and not 1 <= late <= 23):
                 continue
             if late and (got.get("first_unit") or "").startswith("a"):
                 unit = "am"
             elif late and unit.startswith("p") and hour > late:
                 unit = "am"  # "11 to 2 pm" starts in the morning
-            limits = f"{got.get('limit') or ''} {got.get('after') or ''}"
+            limits = f"{got.get('limit') or ''} {got.get('after') or ''} {unit}"
             hour = _on_the_clock(hour, unit, slot, ends=bool(ENDS_BY.search(limits)))
             text = m.group().replace("_", ":").replace(" | ", "-").strip()
             return Clock(slot_for_hour(hour), text, m.span())

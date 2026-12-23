@@ -234,6 +234,8 @@ class Chat:
             return self.hand_off("says_received")
         if "bad_item" in r.wants and not r.concession:
             return self.hand_off("wrong_or_damaged_item")
+        if "already_paid" in r.wants and not self.case.prepaid:
+            return self.hand_off("says_already_paid")
         if switched_off := self._not_allowed(r):
             return self.hand_off(f"{switched_off}_not_allowed")
         if r.abuse and not r.usable and not r.yes:
@@ -289,6 +291,8 @@ class Chat:
             if r.no and not r.yes and "later" not in r.wants:
                 return self._declined()
         elif changed or self._answers_our_question(r):
+            if "about_order" in r.wants:
+                self._introduce()
             return await self._next_step()
         if m.status != "human":
             self._side_answer(r)
@@ -357,10 +361,6 @@ class Chat:
             m.plan = {}
             if not (r.day or r.slot):
                 self._offer_default()
-        if "old_address" in r.wants:
-            m.plan.pop("address", None)
-            m.address = {}
-
         if r.swap and (line := self._corrected_line(*r.swap, r)):
             r.address = {k: v for k, v in r.address.items() if k == "pincode"} | {"line1": line}
             if r.day and str(r.day.day) == r.swap[1]:  # "23 nahi 25" was about the house
@@ -582,8 +582,9 @@ class Chat:
         """Nothing we can act on. Answer briefly, then steer back to the delivery."""
         m = self.m
         if "about_order" in r.wants:
-            payment = "pay_online" if self.case.prepaid else "pay_cod"
-            self.say("about_order", awb=self.case.awb, payment=self._text(payment))
+            self._introduce()
+        elif "already_paid" in r.wants:
+            self.say("payment_not_visible")
         elif "is_bot" in r.wants:
             self.say("is_bot")
         elif "open_box" in r.wants:
@@ -609,6 +610,10 @@ class Chat:
         if m.asked == "visit" and r.no and not m.booked:
             return self._ask_keep()
         self._ask_again()
+
+    def _introduce(self) -> None:
+        payment = "pay_online" if self.case.prepaid else "pay_cod"
+        self.say("about_order", awb=self.case.awb, payment=self._text(payment))
 
     def _declined(self) -> None:
         """They said no to our summary."""
@@ -780,7 +785,7 @@ class Chat:
     def _changes_something(r: Reading) -> bool:
         changes = {
             "refuse", "not_ordered", "changed_mind", "cash", "prepaid", "received", "bad_item",
-            "wrong_address", "old_address", "wrong_number",
+            "wrong_address", "wrong_number",
         }  # fmt: skip
         when = r.day or r.slot or r.avoid_days or r.avoid_slots
         return bool(r.no or r.address or when or r.wants & changes)

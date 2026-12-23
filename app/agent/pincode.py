@@ -13,6 +13,10 @@ LABELLED = re.compile(
 SPACED = re.compile(r"(?<![\d-])([1-9](?:[ .-]?\d){5})(?![\d-])")
 SHORT = re.compile(r"(?<!\d)(\d{5}|\d{7})(?!\d)")
 ANY = re.compile(r"(?<!\d)(\d{3,8})(?!\d)")
+# "Flat 302", "45 नंबर मकान": sent when we asked for the pincode, and still a house.
+_HOUSE = r"(?:flat|house|door|makan|ghar|plot|room|shop|block|sector|street|gali|no|number|nambar|मकान|फ्लैट|घर|प्लॉट|सेक्टर|गली|नंबर|கதவு|வீட்டு|பிளாட்|எண்)"
+HOUSE_BEFORE = re.compile(rf"(?<!\w){_HOUSE}[\s.:\-]*$", re.IGNORECASE)
+HOUSE_AFTER = re.compile(rf"^\s*(?:{_HOUSE}|floor|flr|மாடி|मंज़िल|मंजिल)(?!\w)", re.IGNORECASE)
 LABEL_BEFORE = re.compile(rf"(?:{PIN_WORD}[\s:=\-]*(?:is|hai|है|number|no)?\s*)?$", re.IGNORECASE)
 
 _WRONG = r"(?<!\w)(?:wrong|galat|incorrect|old|purana|(?:is|was) not|nahi+n?|nhi|गलत|ग़लत|पुराना|नहीं|தவறு|தப்பு|பழைய|இல்ல|இல்லை|illa|illai|thappu)"
@@ -41,7 +45,14 @@ def read_pincode(text: str, asked: str, about_address: bool) -> tuple[str | None
         patterns += [SPACED, ANY]
     elif about_address:
         patterns.append(SHORT)
-    found = next((hits for p in patterns if (hits := list(p.finditer(text)))), [])
+    found = next(
+        (
+            hits
+            for p in patterns
+            if (hits := [m for m in p.finditer(text) if not _is_house(text, m)])
+        ),
+        [],
+    )
     if not found:
         return ("" if PIN_IS_WRONG.search(text) else None), text
 
@@ -53,6 +64,14 @@ def read_pincode(text: str, asked: str, about_address: bool) -> tuple[str | None
         start = LABEL_BEFORE.search(text[: m.start(1)]).start()
         text = f"{text[:start]} | [NUMBER] | {text[m.end(1) :]}"
     return pincode, text
+
+
+def _is_house(text: str, m: re.Match) -> bool:
+    if len(m[1]) > 4:
+        return False
+    before, after = text[: m.start(1)], text[m.end(1) :]
+    label = LABEL_BEFORE.search(before).group()
+    return not label and bool(HOUSE_BEFORE.search(before) or HOUSE_AFTER.search(after))
 
 
 def _is_wrong(text: str, found: list[re.Match], i: int) -> bool:

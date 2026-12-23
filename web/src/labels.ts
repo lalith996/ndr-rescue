@@ -50,6 +50,7 @@ export const HANDOFFS: Record<string, string> = {
   not_understood: "Agent could not understand",
   wrong_number: "Says it is a wrong number",
   says_received: "Says the parcel already came",
+  says_already_paid: "Says it is already paid, the TMS says cash",
   pincode_not_served: "No delivery at the customer's pincode",
   may_want_to_stop: "May want us to stop messaging",
   tms_down: "TMS did not confirm the change",

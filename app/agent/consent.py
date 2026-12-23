@@ -23,7 +23,7 @@ DO_IT = re.compile(
     r"(?<= )(?:[^ |]+(?:ிடுங்க|ுடுங்க|ிக்கோங்க|ிக்குங்க|ிடுங்கள்|ுவிடுங்கள்|ுங்களேன்)|(?:பண்ணுங்க|பண்ணுங்கள்|செய்யுங்கள்|செய்ங்க|போடுங்க)"
     r"|[a-z]+(?:idunga|udunga|ikonga|ikkonga)|pannunga|podunga|seiyunga"
     r"|(?:kar|likh|rakh|bhej|badal|save|book|daal|dal|laga|chadha|karwa|karva|kara|update|note|badha|switch|convert|final|fix)"
-    r" (?:do|dijiye|dena|lo|lijiye|lena|karo|kariye|kar do|kardo|kar lo)|(?:aage )?badhao|kardo|kardo|kar dete h[^ ]*|karte h[^ ]*"
+    r" (?:do|dijiye|dena|lo|lijiye|lena|karo|kariye|kar do|kardo|kar lo)|(?:aage )?badhao|kardo|kar dete h[^ ]*|karte h[^ ]*"
     r"|(?:कर|लिख|रख|भेज|बदल|सेव|बुक|डाल|लगा|चढ़ा|करवा|करा|बढ़ा|नोट कर|अपडेट कर|दर्ज कर)"
     r" (?:दो|दीजिए|दीजिये|दीजिएगा|दें|देना|लो|लीजिए|लीजिये|लें|लेना)|करते हैं)(?= )"
 )

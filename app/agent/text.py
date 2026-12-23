@@ -19,7 +19,7 @@ _SAME_WORD = """
     kar: kr | karo: kro | karna: krna | kardo: krdo | karke: krke | karega: krega
     bhejo: bhjo bejo | bhej: bhj | bhejdo: bhjdo bejdo | bhejna: bhjna
     hoon: hu hun hoo | raha: rha | rahi: rhi | rahe: rhe
-    kal: kl kall | aaj: aj aaaj | parso: parson parsoo parsu | abhi: abi abhii
+    kal: kl kall | aaj: aj aaaj | parso: parson parsoo parsu prso prsu | abhi: abi abhii
     subah: subha subeh sbh subhe | shaam: sham shaaam saam
     dopahar: dopehar dopahr dupahar dopeher dopehr duphar dophar
     theek: thik thk teek thikk theekh | sahi: shi sahii | haan: haa hn haaan haanji hanji hnji
@@ -33,6 +33,8 @@ _SAME_WORD = """
     venum: vennum venm vendum veenum | vendam: venam venaam vendaam venda veendam vendaa
     vaanga: vanga vaango | anuppunga: anupunga anuppungo | pannunga: panunga pannungo
     pannidunga: panidunga pannirunga | seri: serii | illa: ille illaa
+    before: b4 bfr befor | after: aftr afta | day after: dayafter
+    maaten: maatten matten maatein maaden | maattom: maatom matom maatoom mattom
     irukku: iruku irukkku irukuu | sollunga: solunga | enakku: enaku yenaku
 """
 SPELLINGS = {
@@ -132,8 +134,19 @@ WORDS = SimpleNamespace(
 
 
 # Tamil puts the "don't" into the ending: பண்ணாதீங்க, "pannadheenga".
+def _everyday_words() -> set[str]:
+    """Words that are nobody's name: a list of common ones, and those in our phrases."""
+    text = Path(__file__).with_name("common_words.txt").read_text()
+    lines = [line for line in text.splitlines() if not line.startswith("#")]
+    listed = {w for phrases in PHRASES.values() for phrase in phrases for w in phrase.split()}
+    words = {tokens(w).strip() for w in " ".join(lines).split()}
+    return words | {w for w in listed if not w.endswith("*")}
+
+
+EVERYDAY = _everyday_words()
+
 TAMIL_DONT = re.compile(
-    r"(?<= )(?:[^ |]+(?:ாதீ|ாதே|ாத)[^ |]*|[a-z]+(?:adhee|aadhee|adhi|aadhe|adhe|atheeng|adheng)[a-z]*)(?= )"
+    r"(?<= )(?:[^ |]+ாத(?:[ீே][^ |]*|ிங்க[^ |]*|ிர்கள்|ு|ுங்க)?|[a-z]+(?:adhee|aadhee|adhi|aadhe|adhe|atheeng|adheng)[a-z]*)(?= )"
 )
 
 

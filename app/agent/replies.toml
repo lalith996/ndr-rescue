@@ -300,10 +300,10 @@ hi = "मैं छूट, रिफ़ंड या मुफ़्त डि�
 ta = "தள்ளுபடி, பணம் திருப்பித் தருதல் அல்லது இலவச டெலிவரி என்னால் தர முடியாது."
 
 [is_bot]
-en = "Yes, I am {brand}'s automated assistant. Ask for a person at any time and our team will take over."
-hinglish = "Ji, main {brand} ka automated assistant hoon. Kisi insaan se baat karni ho to bas likh dijiye, hamari team baat karegi."
-hi = "जी, मैं {brand} का ऑटोमेटेड असिस्टेंट हूँ। किसी इंसान से बात करनी हो तो बस लिख दीजिए, हमारी टीम बात करेगी।"
-ta = "ஆம், நான் {brand}-இன் தானியங்கி உதவியாளர். ஒருவரிடம் பேச வேண்டுமென்றால் சொல்லுங்கள், எங்கள் குழு பேசும்."
+en = "I am {brand}'s automated assistant, not a person. Ask for a person at any time and our team will take over."
+hinglish = "Main {brand} ka automated assistant hoon, insaan nahi. Kisi insaan se baat karni ho to bas likh dijiye, hamari team baat karegi."
+hi = "मैं {brand} का ऑटोमेटेड असिस्टेंट हूँ, इंसान नहीं। किसी इंसान से बात करनी हो तो बस लिख दीजिए, हमारी टीम बात करेगी।"
+ta = "நான் {brand}-இன் தானியங்கி உதவியாளர், மனிதர் அல்ல. ஒருவரிடம் பேச வேண்டுமென்றால் சொல்லுங்கள், எங்கள் குழு பேசும்."
 
 [off_topic]
 en = "I can only help with this delivery."
@@ -322,6 +322,12 @@ en = "I am Dellivery's automated assistant. We deliver for {brand}. Order {awb}:
 hinglish = "Main Dellivery ka automated assistant hoon. Hum {brand} ke liye delivery karte hain. Order {awb}: {item}, ₹{amount}, {payment}."
 hi = "मैं डेल्हीवरी का ऑटोमेटेड असिस्टेंट हूँ। हम {brand} के लिए डिलीवरी करते हैं। ऑर्डर {awb}: {item}, ₹{amount}, {payment}।"
 ta = "நான் Dellivery இன் தானியங்கி உதவியாளர். {brand} க்காக டெலிவரி செய்கிறோம். ஆர்டர் {awb}: {item}, ₹{amount}, {payment}."
+
+[payment_not_visible]
+en = "Thank you. I cannot see payments in this chat. If anything looks wrong, reply AGENT and our team will check it."
+hinglish = "Shukriya. Is chat mein payment nahi dikhta. Kuch galat lage to AGENT likhiye, hamari team check karegi."
+hi = "धन्यवाद। इस चैट में मुझे भुगतान नहीं दिखता। कुछ गलत लगे तो AGENT लिखिए, हमारी टीम जाँच करेगी।"
+ta = "நன்றி. இந்த சாட்டில் எனக்கு கட்டணம் தெரியாது. ஏதாவது தவறாக இருந்தால் AGENT என்று அனுப்புங்கள், எங்கள் குழு சரிபார்க்கும்."
 
 [pay_cod]
 en = "cash on delivery"
