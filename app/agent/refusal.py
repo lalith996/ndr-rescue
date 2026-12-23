@@ -14,7 +14,7 @@ _RETURN = r"(?:return|returning|wapas|wapis|वापस|रिटर्न|ர�
 _CANCEL = r"(?:cancel|cancle|stop|रद्द|कैंसल|कैंसिल|बंद|கேன்சல்|ரத்து|நிறுத்து[^ |]*|band)"
 # "cancel the return", "no need to return", "return cancel kar do"
 UNDOES_RETURN = re.compile(
-    rf"(?<= )(?:{_CANCEL}(?: the| my| this| that| ye| yeh)?|(?:no need|dont need|dont want|do not want"
+    rf"(?<= )(?:(?:{_CANCEL}|take away|remove|drop|forget)(?: the| my| this| that| ye| yeh)?|(?:no need|dont need|dont want|do not want"
     rf"|not interested|no longer want)(?: to| in| a| any| the| for| you to){{1,2}}) {_RETURN}(?= )"
     rf"|(?<= ){_RETURN}(?: (?!kar|bhej|le|and |aur |do |कर|भेज|ले|எடு|அனு)[^ |]+)?"
     rf" (?:{_CANCEL}|{phrases('dont_want')})(?= )"

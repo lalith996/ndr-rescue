@@ -1,6 +1,7 @@
 """What Gemini is allowed to see, and what its answer is allowed to change."""
 
 import re
+import time
 from datetime import date
 from itertools import product
 
@@ -198,3 +199,33 @@ async def test_a_wrong_gemini_never_causes_a_write(plan):
 def test_odd_text_is_masked_too(text):
     shown = mask(text, CASE)
     assert not {"ramesh", "happy", "pooja", "clock"} & set(re.findall(r"[a-z]+", shown.lower()))
+
+
+FREEZE = [
+    "day after " * 100,
+    "day before day after " * 50,
+    "next day " * 120,
+    "yes, " + "cash, " * 160,
+    "kal exam hai " * 80,
+    "message again " * 70,
+]
+
+
+@pytest.mark.parametrize("text", FREEZE)
+async def test_no_message_can_freeze_the_server(text):
+    """One process reads every chat, and stored messages are read again after a restart."""
+    memory = Memory(asked="confirm", plan={"prepaid": True})
+    started = time.perf_counter()
+    await understand(text, CASE, memory, TUESDAY, None)
+    assert time.perf_counter() - started < 1
+
+
+@pytest.mark.parametrize(
+    "name", ["Manzoor", "Chadha", "Dal", "Kammineni", "मंजूर", "*Sham*", "_Sham_", "Shammm", "*Abi*"]
+)
+def test_names_that_look_like_our_words_stay_here(name):
+    assert name.strip("*_") not in mask(f"my cousin {name} is there", CASE)
+
+
+def test_the_evening_is_not_a_name():
+    assert mask("shaam ko aana", CASE) == "shaam ko aana"

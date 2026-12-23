@@ -44,13 +44,52 @@ SPELLINGS = {
 }
 
 
+# Weekdays are misspelt in too many ways to list: "shukrwar", "thrusday", "vyaalakizhamai".
+WEEKDAY_SPELLINGS = [
+    (re.compile(pattern), day)
+    for pattern, day in (
+        (r"mo?n?d[ae]?y|mun?d[ae]?y|moanday|monady", "monday"),
+        (r"t(?:ue?s|eus|use|use|ues)e?d[ae]?y", "tuesday"),
+        (r"we(?:dn|nd|d|n)?e?n?e?s?e?s?d[ae]?y", "wednesday"),
+        (r"th[uire]{1,2}r?u?s?d[ae]?y", "thursday"),
+        (r"f(?:ri|ir|r|ry|rai|rie)d[ae]?y", "friday"),
+        (r"s(?:at|ta|et)[ue]?r?d[ae]?y", "saturday"),
+        (r"s[uo]nd[ae]?y", "sunday"),
+        (r"som[ao]?[vw]a+r", "somvar"),
+        (r"mangal?[ao]?[vw]a+r", "mangalvar"),
+        (r"bu[dh]+[ao]?[vw]a+r", "budhvar"),
+        (r"guru?u?[vw]a+r|b[ri]+hasp[a-z]*[vw]a+r|[vb][ie]+r[vw]a+r", "guruvar"),
+        (r"sh?uk+h?[aeu]?r?[aeu]?[vw]a+r", "shukravar"),
+        (r"sh?an[iey]+[vw]a+r", "shanivar"),
+        (r"rav[iey]+[vw]a+r|it+[ae]?[vw]a+r", "ravivar"),
+        (r"thi?ng[a-z]*k?ki[zl]h?amai", "thingal"),
+        (r"(?:s|ch)ev+[a-z]*ki[zl]h?amai", "sevvai"),
+        (r"[bp]h?u[dt]h?a[a-z]*ki[zl]h?amai", "budhan"),
+        (r"vi?y[a-z]*ki[zl]h?amai", "viyazhan"),
+        (r"vel+[a-z]*ki[zl]h?amai", "velli kizhamai"),
+        (r"sani[a-z]*ki[zl]h?amai", "sani kizhamai"),
+        (r"[ng]*[jy][ny]?a+[a-z]*ki[zl]h?amai", "nyayiru"),
+    )
+]
+WEEKDAY_ENDING = ("day", "dy", "dey", "ar", "mai")
+
+
+def _spell_word(word: str) -> str:
+    if word in SPELLINGS:
+        return SPELLINGS[word]
+    if word.endswith(WEEKDAY_ENDING) and word != "weekday":
+        return next((day for p, day in WEEKDAY_SPELLINGS if p.fullmatch(word)), word)
+    return word
+
+
 def spell(t: str) -> str:
-    return " ".join(SPELLINGS.get(word, word) for word in t.split(" "))
+    return " ".join(_spell_word(word) for word in t.split(" "))
 
 
 def clean(text: str) -> str:
     """One form per character, ASCII digits, single spaces. Keeps case and punctuation."""
     text = unicodedata.normalize("NFKC", text).translate(INDIC_DIGITS).translate(ZERO_WIDTH)
+    text = re.sub(r"(?<=\s)@ ?(?=\d{1,2}(?!\d))", "at ", text)  # "tomorrow @ 5"
     return re.sub(r"\s+", " ", text.replace("’", "'").replace("`", "'")).strip()
 
 

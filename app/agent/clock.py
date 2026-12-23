@@ -74,7 +74,11 @@ _QUARTERS = {
 _BAJE = r"(?= ?(?:am|pm|a m|p m|baje|bje|bajey|बजे|oclock|o clock|மணி|mani\b|manikku)(?! ?(?:நேரம்|neram)))"
 SPOKEN_HALF = re.compile(rf"(?<= )({'|'.join(_HALVES)}){_BAJE}")
 SPOKEN_QUARTER = re.compile(rf"(?<= )({'|'.join(_QUARTERS)}) (\d{{1,2}}|{'|'.join(_HOURS)})(?= )")
-SPOKEN_HOUR = re.compile(rf"(?<= )({'|'.join(sorted(_HOURS, key=len, reverse=True))}){_BAJE}")
+# "Sat pm" is Saturday, and "de do Mani ko" gives it to Mani.
+_NO_HOUR = r"(?!sat (?:am|pm|a m|p m)|do (?:am|pm|a m|p m|mani))"
+SPOKEN_HOUR = re.compile(
+    rf"(?<= ){_NO_HOUR}({'|'.join(sorted(_HOURS, key=len, reverse=True))}){_BAJE}"
+)
 
 
 def spoken_times(t: str) -> str:

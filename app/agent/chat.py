@@ -5,13 +5,14 @@ only writes after the customer says yes. This file decides; it never talks to th
 except through the `Desk` it is given, so tests and evals can run it on an in-memory TMS.
 """
 
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Protocol
 from zlib import crc32
 
 from app.agent import replies
-from app.agent.address import city_for, is_piece, merge_line
+from app.agent.address import city_for, is_piece, merge_line, names_a_place
 from app.agent.reading import Reading
 from app.agent.slots import IST, nearest, open_days, problem, suggest
 
@@ -298,13 +299,14 @@ class Chat:
         if r.no or rejects:
             return False
         # Saying the same thing again ("kal shaam bhej do") is a yes too.
-        repeats = "visit" in plan and (r.day or r.slot or "deliver" in r.wants)
+        repeats = "visit" in plan and (r.day or r.slot)
         return bool(r.yes or repeats or ("prepaid" in plan and "prepaid" in r.wants))
 
     def _wants_other_slot(self, r: Reading) -> bool:
         booked = self.m.booked
         return bool(
-            (r.day and r.day.isoformat() != booked["date"])
+            "reschedule" in r.wants
+            or (r.day and r.day.isoformat() != booked["date"])
             or (r.slot and r.slot != booked["slot"])
             or booked["date"] in {d.isoformat() for d in r.avoid_days}
             or booked["slot"] in r.avoid_slots
@@ -340,6 +342,10 @@ class Chat:
             m.plan.pop("address", None)
             m.address = {}
 
+        if r.swap and (line := self._corrected_line(*r.swap, r)):
+            r.address = {k: v for k, v in r.address.items() if k == "pincode"} | {"line1": line}
+            if r.day and str(r.day.day) == r.swap[1]:  # "23 nahi 25" was about the house
+                r.day = None
         if r.address:
             m.plan.pop("address", None)
             self._add_address(r.address)
@@ -354,11 +360,23 @@ class Chat:
             self._update_visit(r)
         return before != self._facts()
 
+    def _corrected_line(self, wrong: str, right: str, r: Reading) -> str | None:
+        """ "Flat 19 not 9": put the right number where the wrong one stands."""
+        m = self.m
+        if not (m.address or "address" in m.plan or r.address):
+            return None
+        given = m.address.get("line1") or m.plan.get("address", {}).get("line1")
+        line = given or self.case.address.get("line1", "")
+        found = re.search(rf"(?<![\w-]){re.escape(wrong)}(?!\w)", line, re.IGNORECASE)
+        return f"{line[: found.start()]}{right}{line[found.end() :]}" if found else None
+
     def _add_address(self, new: dict) -> None:
         """Customers send an address in pieces, and correct one piece at a time."""
-        address = self.m.address
+        address, new = self.m.address, dict(new)
         if line := new.get("line1"):
             new = {**new, "line1": merge_line(address.get("line1", ""), line)}
+        if new.pop("rest", None) and self.case.address.get("pincode"):
+            address.setdefault("pincode", self.case.address["pincode"])
         address.update(new)
         if address.get("pincode") == "":  # "the pincode is wrong", without the right one
             del address["pincode"]
@@ -513,12 +531,12 @@ class Chat:
             m.asked = "pincode"
             self.say("ask_pincode")
             return False
-        if "landmark" not in given and not file.get("landmark"):
+        line = given.get("line1") or file["line1"]
+        if "landmark" not in given and not file.get("landmark") and not names_a_place(line):
             m.asked = "landmark"
             self.say("ask_landmark")
             return False
         pincode = given.get("pincode") or file.get("pincode", "")
-        line = given.get("line1") or file["line1"]
         if is_piece(line):
             moved = pincode[:3] != file.get("pincode", "")[:3]
             if not moved:  # just a flat number: keep the street we have
@@ -541,6 +559,8 @@ class Chat:
         if "about_order" in r.wants:
             payment = "pay_online" if self.case.prepaid else "pay_cod"
             self.say("about_order", awb=self.case.awb, payment=self._text(payment))
+        elif "is_bot" in r.wants:
+            self.say("is_bot")
         elif "charges" in r.wants:
             self.say("charges")
         elif "later" in r.wants:

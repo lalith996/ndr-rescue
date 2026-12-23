@@ -8,12 +8,13 @@ from app import llm
 from app.agent.chat import Case, Memory
 from app.agent.reading import Reading
 from app.agent.rules import read
-from app.agent.text import PHRASES, tokens
+from app.agent.text import PHRASES, clauses, tokens
 
 # Words in our phrase lists that are also names: Shyam, Mangal, May ...
 NAMES_TOO = set(
     "shyam mangal eve juma jumma june may sham sun bina sona tom bill singh kumar pandey pooja puja "
-    "velli sani budhan सोम पूजा மணி வெள்ளி சனி புதன்".split()
+    "velli sani budhan manzoor manjoor manzur chadha dal pani thappa mani "
+    "सोम पूजा मंजूर मंज़ूर मणि மணி வெள்ளி சனி புதன்".split()
 )
 # Everyday words that are only names when written like one: "give it to Happy".
 NAMES_IN_CAPITALS = {
@@ -33,13 +34,18 @@ AGREEING = {"deliver", "prepaid", "cash", "thanks"}  # what people say along wit
 _YES = (
     r"(?:yes|yeah|yep|ya|ok|ha+n?|theek hai|thik hai|हाँ|हां|जी|ठीक है|ஆமாம்|ஆமாங்க|ஆமா|ஆம்|சரி|aama|seri)"
 )
-_ABOUT_PAYING = r"(?:cash|online|upi|gpay|कैश|नकद|ऑनलाइन|கேஷ்|காசு|ஆன்லைன்)"
-CHANGE_IT = re.compile(
-    rf"^(\s*{_YES}(?:[ ,.]+(?:ji|जी|हाँ|now|ab|अब|இப்போ))*[ ,.]+(?:[^,.?]*{_ABOUT_PAYING}[^,.?]*[,.]\s*)*)"
+_CHANGE_IT = (
     r"(?:(?:change|update|switch) (?:it|that)|badal (?:do|dijiye|lo)|change kar (?:do|dijiye)"
-    r"|बदल (?:दो|दीजिए|दीजिये|लो)|மாத்திடுங்க|மாத்துங்க|மாற்றிவிடுங்கள்|மாத்திருங்க|maathidunga|maathunga)",
-    re.IGNORECASE,
+    r"|बदल (?:दो|दीजिए|दीजिये|लो)|மாத்திடுங்க|மாத்துங்க|மாற்றிவிடுங்கள்|மாத்திருங்க|maathidunga|maathunga)"
 )
+CHANGE_IT = re.compile(_CHANGE_IT, re.IGNORECASE)
+_POLITE = (
+    r"(?:please|sir|madam|bhai|bhaiya|ji|now|ab|yaar|thanks|जी|अब|भाई|प्लीज|இப்போ|சார்|ப்ளீஸ்"
+    r"|to (?:this|that|online|the new one|the new address))"
+)
+LEADING_YES = re.compile(rf" {_YES}(?: (?:ji|जी|हाँ|now|ab|अब|இப்போ))*(?= )")
+ONLY_CHANGE_IT = re.compile(rf"(?:{_POLITE} )*{_CHANGE_IT}(?: {_POLITE})*")
+ABOUT_PAYING = re.compile(r"cash|online|upi|gpay|कैश|नकद|ऑनलाइन|கேஷ்|காசு|ஆன்லைன்")
 OUR_TAGS = {"[ADDRESS]", "[NUMBER]", "[WORD]"}
 
 
@@ -74,7 +80,8 @@ async def understand(
     agreed_slot = visit.get("slot") or memory.slot
     only_paying = set(memory.plan) == {"prepaid"}
     if memory.asked == "confirm" and ("address" in memory.plan or only_paying):
-        text = CHANGE_IT.sub(r"\1 ok", text)
+        if _agrees_to_the_change(text):
+            text = CHANGE_IT.sub(" ok ", text)
     reading, masked = read(text, memory.asked, now, agreed_slot, case.name)
     if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
         return reading, None
@@ -83,6 +90,16 @@ async def understand(
         return reading, None
     second, usage = await gemini.read(shown, _question(memory), now)
     return (merge(reading, second) if second else reading), usage
+
+
+def _agrees_to_the_change(text: str) -> bool:
+    """ "Yes, change it" and "yes, not cash, switch it", but not "yes, change it back"."""
+    t = tokens(text)
+    if not (yes := LEADING_YES.match(t)):
+        return False
+    rest = [c.strip() for c in clauses(t[yes.end() :])]
+    said = " ".join(c for c in rest if not ABOUT_PAYING.search(c) or CHANGE_IT.search(c))
+    return bool(ONLY_CHANGE_IT.fullmatch(said))
 
 
 def mask(text: str, case: Case) -> str:
@@ -106,8 +123,8 @@ def mask(text: str, case: Case) -> str:
             out.append("[NUMBER]")
         elif (
             word in names
-            or piece.lower() in NAMES_TOO
-            or (word in NAMES_IN_CAPITALS and piece[0].isupper())
+            or _bare(piece) in BARE_NAMES
+            or (word in NAMES_IN_CAPITALS and piece.lstrip("*_~'\"")[:1].isupper())
         ):
             out.append("[WORD]")
         elif word in KNOWN or _has_known_stem(word):
@@ -117,8 +134,17 @@ def mask(text: str, case: Case) -> str:
     return re.sub(r"\s+", " ", "".join(out)).strip()
 
 
+def _bare(word: str) -> str:
+    """ "*Shammm*" and "Sham" are the same name. "Shaam" is the evening."""
+    return re.sub(r"(.)\1{2,}", r"\1", re.sub(r"[^\w\u0900-\u0dff]|_", "", word.lower()))
+
+
+BARE_NAMES = {_bare(name) for name in NAMES_TOO}
+
+
 def _has_known_stem(word: str) -> bool:
-    return any(word.startswith(stem) and len(word) <= len(stem) + 4 for stem in STEMS)
+    ending = 3 if word.isascii() else 4  # "kammi" with an ending, but not "Kammineni"
+    return any(word.startswith(stem) and len(word) <= len(stem) + ending for stem in STEMS)
 
 
 def says_enough(masked: str) -> bool:

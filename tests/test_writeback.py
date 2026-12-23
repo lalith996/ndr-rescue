@@ -147,9 +147,10 @@ async def test_a_confirmed_booking_survives_what_the_customer_says_next(world, m
     cid, _ = await world.chat(awb, *BOOK, meanwhile)
     await world.retries()
     assert world.tms.shipments[awb]["next_attempt"] == WANTED
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
     # Either order is fine: the retry may finish before or after their next message.
     said = await db.rows("select text from messages where conversation_id = %s", cid)
-    assert sum("is booked" in m["text"] for m in said) == 1
+    assert sum("Done ✅" in m["text"] for m in said) == 1
     assert (await world.service.load(cid))["outcome"] == "reattempt"
 
 
@@ -213,9 +214,11 @@ async def test_a_failed_write_after_a_booking_reaches_the_desk(world):
 
 async def test_starting_over_does_not_let_the_old_chat_book(world):
     awb = world.tms.add()
-    world.tms.faults = list(DOWN)
+    world.tms.faults = list(DOWN) * 20  # down until the second chat has a plan
     await world.chat(awb, *BOOK)
-    await world.chat(awb, "day after tomorrow morning", "yes")
+    cid, _ = await world.chat(awb, "day after tomorrow morning")
+    world.tms.faults.clear()
+    await world.say(cid, "yes")
     await world.retries()
     assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
     assert world.tms.shipments[awb]["next_attempt"]["date"] == "2026-12-24"

@@ -1288,3 +1288,101 @@ confirm	W:BOOK	ok i will wait
 conf_addr	W:ADDR	ha bas itna hi change tha, kar do
 confirm	W0	haan, time badal do
 confirm	W0	yes very funny
+confirm_m	W0;!V:23m	yes but not in the morning
+open	!SL:e	not in the evening please
+open	!SL:m	never in the morning
+open	!D:23	कल को छोड़कर किसी भी दिन
+open	!D:23	kal chhod ke kisi bhi din
+open	!D:23	naalaiku thavira eppa venalum
+open	!D:23	any day but tomorrow
+open	V:23e	today is a bad day but tomorrow evening is good
+open	V:25e	dont come till friday. friday evening is good
+open	V:25e	friday se pehle mat aana, friday sham ko aana
+open	V:25e	வெள்ளிக்கு முன்னாடி வராதீங்க, வெள்ளி மாலை வாங்க
+open	D:25	dont come before friday
+open	!D:25	i need it before friday
+open	V:23e	its a new year gift, send tomorrow evening
+open	V:25m	im out of town today and tomorrow, back on friday. morning pls
+open	V:23a	दुकान बंद है आज, कल दोपहर लाना
+open	V:23a	shop is closed today, tomorrow afternoon
+open	V:23e	आज छुट्टी है कल शाम को लाना
+open	V:23m	kal chhutti hai, kal subah aa jao
+open	V:25e	shukrwar sham
+open	D:25	sukrawar ko aana
+open	V:24e	thrusday evening
+open	V:25m	firday morning
+open	V:24e	vyaalakizhamai maalai
+slot	D:25	aama aana naalaiku illa friday
+open	V:23e	naalaiku saayandram
+open	V:23e	நாளைக்கு ஈவ்னிங்
+open	!D:23	naalaiku varadhinga
+open	V:23e	2moro @ 5
+open	V:23m	kal subha subha aana
+confirm	W0	mummy ko de dena
+confirm	W0	guard ko de dena
+confirm	W0	security kitta kudunga
+confirm	W0	deliver to my wife
+confirm	W:BOOK	bhej do bhai
+confirm	W:BOOK	anuppunga
+confirm	W0	haan par cash kam hai
+confirm	W0	हाँ कैश कम है
+confirm	W0	yes cash problem
+confirm	W0	aama thappa irukku
+confirm	W0	seri, thappa time
+confirm	W0	final warning deliver properly
+confirm	W0	kandippa solren
+confirm	W0	கண்டிப்பா சொல்றேன்
+confirm	W0	will wait for my husband
+confirm	W0	haan wait karunga paise aane tak
+confirm	W0;!land:husband	husband kitta kettu solren
+confirm	W0;!land:appa	appa kitta kekkanum
+confirm	W0;say:discount	ok lekin 300 hi dunga
+confirm	W0	ठीक है अगर डिलीवरी फ्री हो
+confirm	W0	ok but knock off 50 rupees
+confirm	W:BOOK	aamanga
+confirm	W:BOOK	aamaam
+confirm	W:BOOK	pannidunga
+confirm	W:BOOK	mummy se puch ke batata hu || haan mummy ne bola theek hai
+conf_ret	W0	wapas bhej do mere ghar
+conf_ret	W0	take away the return
+open	!R	deliver it to the shop
+open	!R	meri dukaan ko bhej do
+open	!R	wapasi me le lunga
+open	R	send it back to the shop
+conf_addr	line:Flat 9, Rose Villa, Lake Road	flat 9 not 302
+conf_addr	line:Flat 9, Rose Villa, Lake Road	302 nahi 9
+conf_addr	line:Flat 9, Rose Villa, Lake Road	change flat 302 to 9
+conf_addr	line:Flat 9, Rose Villa, Lake Road	flat number 9 sir
+landmark	has:Flat 9, Rose Villa	nahi flat 9 hai
+address	has:Park Street	Flat 12, Park Street, 400021
+address	has:Main Road	12, Main Road, 400021
+address	has:Sahi Apartments	12, Sahi Apartments, 400021
+address	land:पुलिस थाना	मकान 12, गांधी नगर, पुलिस थाना के पास, 400021
+address	land:பழைய பஸ் ஸ்டாண்ட்	12 காந்தி தெரு, பழைய பஸ் ஸ்டாண்ட் அருகில், 400021
+landmark	land:Cash Point ATM	near Cash Point ATM
+landmark	land:Same Day Clinic	near Same Day Clinic
+landmark	land:Mother Dairy	near Mother Dairy
+open	W:STOP	dobara msg kiya to complaint kar dunga
+open	W:STOP	दोबारा मैसेज किया तो शिकायत कर दूँगा
+open	W:STOP	lose my number
+open	W:STOP	bas karo ab, message band
+open	W:STOP	if you message me again i will complain
+open	W:STOP	dont you dare text me again
+open	W:STOP	thirumba message panna complaint pannuven
+open	W:STOP	thollai pannatheenga msg nirutunga
+open	W:STOP	mera number apni list se hata do
+open	W0	mera number change ho gaya hai purana hata do
+open	W0	en number ku call panni parcel eduthutu vaanga
+open	W0	என் நம்பருக்கு கால் பண்ணி பார்சல் எடுத்துட்டு வாங்க
+open	W0	my name is wrong please remove it
+open	W0;st:human	courier ne phir message nahi kiya, complaint karni hai
+open	st:human	complaint karni hai, senior ko bulao
+open	st:human	yaarachum pesunga
+open	!st:human	washing machine nahi aaya
+open	!st:human;V:23e	auto nahi mila isliye late hua, kal shaam ko bhejo
+open	!st:human	koi baat nahi kisi bhi din bhej do
+open	!st:human;say:automated	are you a bot?
+booked	st:human	arre yaar kal to shaadi me jana h, friday kardo
+booked	st:human	time change karna hai
+booked	st:human	naalaiku varadhinga
+open	D:22	what about today?

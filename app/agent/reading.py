@@ -14,7 +14,7 @@ class Reading:
     # Wants, in the customer's words: any of
     # deliver, refuse, not_ordered, prepaid, cash, human, wrong_number, received, never_came,
     # wrong_address, right_address, old_address, about_order, where, charges, rider_number,
-    # bad_item, not_refused, changed_mind, later, off_topic, greeting, thanks
+    # bad_item, not_refused, changed_mind, later, off_topic, greeting, thanks, is_bot, reschedule
     wants: set[str] = field(default_factory=set)
     day: date | None = None
     slot: str | None = None
@@ -23,6 +23,7 @@ class Reading:
     avoid_slots: set[str] = field(default_factory=set)
     # Address parts the customer gave: line1, landmark, pincode (may be malformed)
     address: dict[str, str] = field(default_factory=dict)
+    swap: tuple[str, str] | None = None  # "flat 19 not 9": ("9", "19")
     clock: str | None = None  # "after 7 pm", in their words
     note: str | None = None  # for the courier: "call before coming"
     opt_out: bool = False

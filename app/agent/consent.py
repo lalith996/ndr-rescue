@@ -37,6 +37,17 @@ FINE_NUMBERS = re.compile(  # "I will keep 399 ready", "100% sure"
     r"|100 ?(?:%|percent))(?= )"
 )
 
+# "Bhej do" and "send it" answer "Shall I book this?" as well as a yes does. "Mummy ko de dena" is
+# a wish for later.
+_SMALL = (
+    r"(?:please|ji|sir|madam|bhai|bhaiya|na|yaar|it|now|abhi|ab|theek hai|जी|भाई|भैया|अब|அண்ணா|சார்|ப்ளீஸ்)"
+)
+GO_AHEAD = re.compile(
+    rf"(?: \||  ?{_SMALL})* (?:bhej|deliver kar|bhijwa|la|de|भेज|डिलीवर कर|भिजवा|ला|दे) (?:do|dijiye|dena|दो|दीजिए|दीजिये|देना)(?: {_SMALL})*[ |]*"
+    rf"|(?: {_SMALL})* (?:bhejo|bhejdo|bhejiye|le aao|le aana|aa jao|aa jana|send|deliver|bring|anuppunga|anuppidunga|kudunga|kondu vaanga|vaanga"
+    rf"|भेजो|भेजिए|ले आओ|ले आइए|आ जाओ|आ जाइए|அனுப்புங்க|அனுப்பிடுங்க|அனுப்புங்கள்|கொடுங்க|கொண்டு வாங்க|வாங்க)(?: {_SMALL})*[ |]*"
+)
+
 MOST_UNKNOWN = 5  # words. Longer than that is a story, not an answer.
 
 # What may stand next to a yes. A return cannot be taken back, so it has the shortest list.
@@ -58,6 +69,8 @@ def read_answer(r: Reading, t: str, body: str, when, asked: str, questions: list
         without_yes = WORDS.yes.sub(" ", clause)
         if WORDS.yes.search(WORDS.no.sub(" ", clause)) and not _negates(without_yes):
             r.yes = True
+    if asked == "confirm" and GO_AHEAD.fullmatch(t):
+        r.yes = True
     # "The address is wrong. It is ..." corrects us, it does not answer our question with a no.
     if r.address or r.avoid_days or r.avoid_slots:
         r.no = False
@@ -99,7 +112,7 @@ def _agrees_twice(t: str, unknown: list[str], asked: str) -> bool:
     if asked == "confirm_return":
         about_it = WORDS.send_back.search(t) or WORDS.dont_want.search(t)
         return bool(about_it and signs) and not WORDS.keep_it.search(t)
-    plan = any(w.search(DO_IT.sub(" ", t)) for w in (WORDS.deliver, WORDS.prepaid, WORDS.cash))
+    plan = any(w.search(DO_IT.sub(" ", t)) for w in (WORDS.deliver, WORDS.prepaid))
     return len(signs) + plan >= 2
 
 

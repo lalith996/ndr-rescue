@@ -28,6 +28,8 @@ BARGAIN = re.compile(
     r"(?:only|mein de|me de|में दे)(?= )|(?<= )\d{3,5} (?:only|mein de|me de|में दे)(?= )"
     r"|(?<= )\d{2,5} (?:rs |rupees |rupaye |rupay |rupee |रुपये |रुपए |ரூபாய் |ரூபா )?"
     r"(?:kam|less|off|कम|குறை[^ |]*|கம்மி[^ |]*)(?= )"
+    r"|(?<= )(?:rs )?\d{2,5} (?:rs |rupees |rupaye |रुपये |ரூபாய் |ரூபா )?(?:hi |dhan |dhaan |thaan |ही |தான் )"
+    r"(?:dunga|dungi|denge|doonga|de sakta|de sakti|tharuven|tharen|kudupen|दूँगा|दूंगा|दूँगी|दूंगी|देंगे|தருவேன்|தரேன்|கொடுப்பேன்|குடுப்பேன்)(?= )"
 )
 INSTEAD_OF_CASH = re.compile(
     r"(?<= )(?:instead of|rather than|in place of) (?:giving |paying |handing |the |in )*cash(?= )"
@@ -44,16 +46,27 @@ _TALK = r"(?:talk|speak|connect|chat|baat|बात|जोड़[^ |]*|பேச
 A_PERSON = re.compile(
     rf"(?<= ){_PERSON} (?:[^ |]+ ){{0,5}}{_TALK}(?= )|(?<= ){_TALK} (?:[^ |]+ ){{0,4}}{_PERSON}(?= )"
 )
-_BOT = r"(?:bot|bots|robot|robots|machine|automated|automatic|auto|computer|रोबोट|मशीन|बॉट|தானியங்கி|ரோபோ[^ |]*|மெஷின்[^ |]*|பாட்)"
+_BOT = r"(?:bot|bots|robot|robots|automated|रोबोट|बॉट|தானியங்கி|ரோபோ[^ |]*|பாட்|(?:talk(?:ing)? to|chat with|से) (?:a |the )?(?:machine|computer)|machine se|computer se|मशीन से)"
 _NO = r"(?:no|not|dont|nahi|नहीं|வேண்டாம்|வேணாம்|வேணா|vendam|இல்ல[^ |]*)"
 NO_ROBOTS = re.compile(
     rf"(?<= )(?:{_NO} (?:[^ |]+ ){{0,3}}{_BOT}|{_BOT} (?:[^ |]+ ){{0,3}}{_NO})(?= )"
+)
+# "Koi baat nahi" is "no problem", whatever comes after it.
+NEVER_MIND = re.compile(r"(?<= )(?:koi baat nahi|कोई बात नहीं)(?= )")
+# "Mummy ne bola theek hai", after "let me ask my mother": now it is settled.
+THEY_SAID_OK = re.compile(
+    r"(?<= )(?:[^ |]+ (?:ne|ने) )?(?:bola|boli|kaha|बोला|बोली|कहा|said|says) (?:hai |है |ki |कि |it is |its |thats )?(?:theek|thik|ok|okay|yes|haan|fine|ठीक|हाँ|हां|ओके)(?: hai| है)?(?= )"
+    r"|(?<= )(?:ok|okay|seri|sari|சரி|ஓகே)(?: ?nu| ?nnu|ன்னு|னு)? (?:sonn[a-z]*|solliy?a+[a-z]*|solliten|சொன்ன[^ |]*|சொல்லிட்ட[^ |]*)(?= )"
 )
 FIRMLY = re.compile(  # "I am telling you for sure" is no "I will tell you"
     r"(?<= )(?:உறுதியா[^ |]*|நிச்சயமா[^ |]*|கண்டிப்பா[^ |]*|urudhiya|nichayama|kandippa|pakka)(?: தான்| dhaan| thaan)? (?:சொல்[^ |]*|solren|solluren|bol raha hoon|bol rahi hoon)(?= )"
 )
 PERCENT = re.compile(r"(?<!\d)(?!100)\d{1,3} ?(?:%|percent)")  # "100% sure" is not a discount
 FIRST_NAME = " [name] "
+# "Ok, I will wait", but not "I will wait for my husband" or "paise aane tak wait karunga"
+WAITING_FOR = re.compile(
+    r" (?:tak|till|until|तक|varai[a-z]*|வரை[^ |]*) | for (?!it |you |u |delivery |(?:the |my )?(?:parcel|order|courier|delivery) )"
+)
 NOT_THE_CUSTOMER = re.compile(
     r" (?:im|am|i am|this is|its|there is|theres) (?:not|no) \[name\] (?!at )| no \[name\] (?:here|lives|at this)"
     r"| \[name\] (?:nahi|nhi|nahin|नहीं) (?:hu|hoon|hun|bol[^ ]*|हूँ|हूं|हु|बोल[^ ]*) "
@@ -69,7 +82,8 @@ MEANINGFUL = [
         "keep_it not_ordered changed_mind order_word never_did never_came not_refused received "
         "wrong_number wrong_address right_address unavailable prepaid cash pay_word pay_later human "
         "call_me courier_note rider_number about_order bad_item where charges concession "
-        "not_concession abuse opt_out off_topic later greeting thanks small_talk courtesy"
+        "not_concession abuse opt_out off_topic later greeting thanks small_talk courtesy is_bot "
+        "reschedule"
     ).split()
 ]
 ABOUT_DELIVERY = [
@@ -84,6 +98,12 @@ OTHER_TALK = [
         "courier_note about_order where charges concession abuse opt_out off_topic greeting thanks"
     ).split()
 ]
+
+
+# "What about today?", "who is coming today?", "aaj kitne baje tak aaoge?"
+ABOUT_COMING = re.compile(
+    r"(?<= )(?:what about|how about|coming|baje|aaoge|aaenge|aayenge|aayega|aaega|aa rahe|time|बजे|आओगे|आएँगे|आएंगे|आएगा|varuv[a-z]*|varu[a-z]*|வருவ[^ |]*|வர்ற[^ |]*|மணி[^ |]*)(?= )"
+)
 
 
 def read(
@@ -102,12 +122,18 @@ def read(
         return bool(when.day or when.slot or when.any_time) or any(p.search(t) for p in OTHER_TALK)
 
     address, masked = read_address(text, asked, is_other_talk)
+    swap = (address.pop("wrong", None), address.pop("right", None))
     raw = re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked)
     t = spoken_times(split_at_next_day(tokens(THUMBS.sub(r" \1 ", raw))))
-    t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", WORDS.will_wait.sub("ok", FIRMLY.sub("ok", t))))
+    if not WAITING_FOR.search(t):
+        t = WORDS.will_wait.sub("ok", t)
+    if asked == "confirm":
+        t = THEY_SAID_OK.sub("ok", t)
+    t = WORDS.grumble.sub(" ", POLITE_NA.sub(" ", FIRMLY.sub(" ", t)))
     when = read_when(t, raw, now, agreed_slot, asked)
 
     r = Reading(lang=lang, address=address, maybe_stop=bool(silence))
+    r.swap = swap if swap[0] else None
     r.day, r.slot, r.any_time = when.day, when.slot, when.any_time
     r.avoid_days, r.avoid_slots, r.clock = when.avoid_days, when.avoid_slots, when.clock
     r.abuse = bool(WORDS.abuse.search(t))
@@ -118,7 +144,8 @@ def read(
     # A refund demand ("mera paisa wapas karo") is not a request to return the parcel.
     body = WORDS.concession.sub("refund", WORDS.no_problem.sub(" ", WORDS.filler.sub(" ", t)))
     _read_wants(r, t, body, now, asked)
-    if name and NOT_THE_CUSTOMER.search(t.replace(f" {name.lower().split()[0]} ", FIRST_NAME)):
+    first_name = f" {tokens(name).split()[0]} " if name.strip() else None
+    if first_name and NOT_THE_CUSTOMER.search(t.replace(first_name, FIRST_NAME)):
         r.wants.add("wrong_number")
     read_answer(r, t, body, when, asked, _questions(raw))
     r.clear = r.clear and not silence  # "Yes yes whatever, just stop"
@@ -165,11 +192,11 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
 
     for name in (
         "wrong_number never_came not_refused right_address human about_order where charges later "
-        "bad_item rider_number changed_mind greeting thanks"
+        "bad_item rider_number changed_mind greeting thanks is_bot reschedule"
     ).split():
         if getattr(WORDS, name).search(t):
             r.wants.add(name)
-    if A_PERSON.search(t) or NO_ROBOTS.search(t):
+    if A_PERSON.search(NEVER_MIND.sub(" ", t)) or NO_ROBOTS.search(t):
         r.wants.add("human")
     if r.question and "charges" in r.wants and not (r.day or r.slot):
         r.wants.discard("deliver")  # "Is there a charge for the redelivery?"
@@ -196,6 +223,8 @@ def _read_wants(r: Reading, t: str, body: str, now: datetime, asked: str) -> Non
 
 def _is_small_question(t: str) -> bool:
     """Asks what, who or how much about something that is not on any of our lists."""
+    if ABOUT_COMING.search(t):
+        return False
     left = WORDS.today.sub(" ", t)
     asks = WORDS.asks_what.search(left)
     if not asks or any(p.search(left) for p in ABOUT_DELIVERY):

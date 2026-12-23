@@ -299,6 +299,12 @@ hinglish = "Main discount, refund ya free delivery nahi de sakta."
 hi = "मैं छूट, रिफ़ंड या मुफ़्त डिलीवरी नहीं दे सकता।"
 ta = "தள்ளுபடி, பணம் திருப்பித் தருதல் அல்லது இலவச டெலிவரி என்னால் தர முடியாது."
 
+[is_bot]
+en = "Yes, I am {brand}'s automated assistant. Ask for a person at any time and our team will take over."
+hinglish = "Ji, main {brand} ka automated assistant hoon. Kisi insaan se baat karni ho to bas likh dijiye, hamari team baat karegi."
+hi = "जी, मैं {brand} का ऑटोमेटेड असिस्टेंट हूँ। किसी इंसान से बात करनी हो तो बस लिख दीजिए, हमारी टीम बात करेगी।"
+ta = "ஆம், நான் {brand}-இன் தானியங்கி உதவியாளர். ஒருவரிடம் பேச வேண்டுமென்றால் சொல்லுங்கள், எங்கள் குழு பேசும்."
+
 [off_topic]
 en = "I can only help with this delivery."
 hinglish = "Main sirf is delivery mein madad kar sakta hoon."

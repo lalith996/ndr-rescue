@@ -32,10 +32,21 @@ _THESE = (
 )
 
 
-# "take my number [off your list]"
-_LIST_WORDS = (
-    r"(?: (?!ghar|house|flat|door|street|address|pata|pin|courier|rider|घर|मकान|வீட்டு)[^ |]+){0,5}"
+_MY_NUMBER = (
+    r"(?:my|mera|mere|this|hamara|en|ennoda|मेरा|मेरे|हमारा|என்|என்னோட|இந்த)(?: phone| mobile| contact)?"
+    r" (?:number|nambar|num|no|naam|name|contact|नंबर|नम्बर|नाम|நம்பர[^ |]*|நம்பர்|எண்ண?[^ |]*)"
 )
+_REMOVE = r"(?:remove|delete|hata[^ |]*|nikal[^ |]*|हटा[^ |]*|डिलीट|रिमूव|निकाल[^ |]*|நீக்[^ |]*|டெலிட்|neek[^ |]*)"
+_SMALL = r"(?: (?:ko|se|ah|a|ai|abhi|please|now|jaldi|turant|yahan|bhi|को|से|अभी|यहाँ|உடனே)){0,3}"
+# "mera number apni list se", "en number ah list la irundhu"
+_OFF_THE_LIST = (
+    r"(?: [^ |]+){0,3} (?:list|database|system|records?|group|contacts|लिस्ट|सूची|सिस्टम|லிஸ்ட்[^ |]*|பட்டியல[^ |]*)"
+    r"(?: [^ |]+){0,3}"
+)
+_AGAIN = r"(?:again|dobara|phir|fir|phirse|once more|दोबारा|दुबारा|फिर|thirumba|marubadi|திரும்ப|மறுபடி[^ |]*)"
+_NOT_US = r"(?: (?!nahi|not|didnt|doesnt|dont|never|courier|rider|नहीं|illa|இல்ல|வரல)[^ ]+)"
+_THEN = r"(?:to|toh|तो|or|and|panna|panninaa?|pannunaa?|anuppinaa?|anuppunaa?|vandhaa?|vanthaa?|பண்ண?ி?னா|பண்ணா|அனுப்பினா|வந்தா)"
+_THREAT = r"(?:complain|complaint|police|court|case|legal|report|शिकायत|पुलिस|கம்ப்ளைண்ட்|புகார்|போலீஸ்)"
 
 
 def _not_after(words: str) -> str:
@@ -50,7 +61,7 @@ ASKS_US_TO_STOP = [
     re.compile(
         _not_after("they boys guys rider riders courier couriers people team never wont cant i")
         + r" (?:please |pls |plz |kindly )?(?:stop|quit|cease|dont|do not|never|no need to|need not)"
-        r"(?: (?:ever|keep|even))?(?: (?:call|calling|phone|text|texting) (?:or|and|nor))?"
+        r"(?: (?:ever|keep|even|you dare|you dare to|you ever))?(?: (?:call|calling|phone|text|texting) (?:or|and|nor))?"
         rf" {_VERB}(?= )"
     ),
     # "stop calling me", but not "stop calling me, message instead"
@@ -93,10 +104,21 @@ ASKS_US_TO_STOP = [
     ),
     # "mera number hata do", "remove my number", "என் நம்பரை நீக்குங்க"
     re.compile(
-        r"(?<= )(?:my|mera|mere|this|hamara|en|ennoda|मेरा|मेरे|हमारा|என்|என்னோட|இந்த)(?: phone| mobile| contact)?"
-        r" (?:number|nambar|num|no|naam|name|contact|नंबर|नम्बर|नाम|நம்பர[^ |]*|நம்பர்|எண்ண?[^ |]*)"
-        rf"{_LIST_WORDS}"
-        r" (?:remove|delete|hata[^ |]*|nikal[^ |]*|हटा[^ |]*|डिलीट|रिमूव|निकाल[^ |]*|நீக்[^ |]*|எடுத்து[^ |]*|டெலிட்|eduthu[^ |]*|neek[^ |]*)"
+        rf"(?<= ){_MY_NUMBER}(?:{_SMALL} {_REMOVE}|{_OFF_THE_LIST} (?:{_REMOVE}|எடுத்து[^ |]*|eduthu[^ |]*))(?= )"
+    ),
+    re.compile(r"(?<= )(?:lose|loose|forget) (?:my|this) (?:number|contact)(?= )"),
+    # "bas karo ab, message band", "msg nirutunga"
+    re.compile(
+        rf"(?<= ){_MESSAGE} (?:band|bandh|बंद|बन्द|nirut[^ |]*|niruth[^ |]*)"
+        r"(?: (?:karo|kar do|kijiye|करो|कर दो|कीजिए))?(?= (?:\||$))"
+    ),
+    # "dobara msg kiya to complaint kar dunga", "if you message me again I will complain"
+    re.compile(
+        rf"(?<= )(?:{_AGAIN}{_NOT_US}{{0,3}} (?:{_MESSAGE}|{_VERB})|(?:{_MESSAGE}|{_VERB}){_NOT_US}{{0,3}} {_AGAIN})"
+        rf"{_NOT_US}{{0,3}} {_THEN}{_NOT_US}{{0,4}} {_THREAT}(?= )"
+    ),
+    re.compile(
+        rf"(?<= )(?:if|agar|अगर){_NOT_US}{{0,4}} (?:{_MESSAGE}|{_VERB}){_NOT_US}{{0,3}} {_AGAIN}{_NOT_US}{{0,5}} {_THREAT}(?= )"
     ),
     re.compile(
         r"(?<= )(?:remove|delete|erase|take)(?: off)? (?:me|us|(?:my|this|mera)(?: phone| mobile| contact)?"
@@ -105,15 +127,15 @@ ASKS_US_TO_STOP = [
 ]
 # "Message pe message, bas karo ab": close enough to ask, not to act on.
 CLOSE = re.compile(
-    rf"(?<= ){_MESSAGE}(?: [^ ]+){{0,5}} (?:{_FORBID}|bas kar[^ |]*|bas kro|बस कर[^ |]*|{phrases('stop_word')}|podhum|pothum|போதும்)(?= )"
+    rf"(?<= ){_MESSAGE}(?: (?!call|calls|phone|कॉल|फोन|फ़ोन|கால்|போன்)[^ ]+){{0,5}} (?:{_FORBID}|bas kar[^ |]*|bas kro|बस कर[^ |]*|{phrases('stop_word')}|podhum|pothum|போதும்)(?= )"
 )
 ABOUT_THE_PARCEL = re.compile(
     r" (?:parcel|order|delivery|package|item|product|courier|पार्सल|ऑर्डर|डिलीवरी|பார்சல்[^ |]*|ஆர்டர்[^ |]*|டெலிவரி[^ |]*) "
 )
 # "Pareshan mat karo" may be anger at a late parcel, so on its own it only makes us ask.
 BOTHER = re.compile(
-    rf"(?<= )(?:(?:stop|quit|dont|do not|never) (?:{phrases('bother_word')})(?: me| us)?"
-    rf"|(?:{phrases('bother_word')})(?: {_BETWEEN})* {_FORBID})(?= )"
+    rf"(?<= )(?:(?:stop|quit|dont|do not|never) (?:{phrases('bother_word')})(?: me| us)?(?! yourself)"
+    rf"|(?:{phrases('bother_word')})(?: {_BETWEEN})* {_FORBID})(?= )(?! ho | hoiye | हो )"
 )
 NO_MORE = re.compile(r" no more (?=please |pls |plz |\| |$)")
 # "Stop or I will complain", "please stop, I already told you"
