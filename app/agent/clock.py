@@ -123,7 +123,8 @@ AT_WORK = re.compile(
     r"|ऑफिस है|ऑफिस|ड्यूटी है|ड्यूटी|வேலை|velai)(?= )"
 )
 AFTER_THAT = re.compile(
-    r"(?<= )(?:(?:so |to )?(?:come |deliver |send )?after that|us ?ke baad|iske baad|उसके बाद|इसके बाद|அதுக்கு அப்புறம்|adhukku appuram)(?= )"
+    r"(?<= )(?:(?:so |to )?(?:come |deliver |send )?after that|(?:us ?ke|iske) (?:baad|bad)|उसके बाद|इसके बाद"
+    r"|(?:அதுக்கு|அதற்கு|அதுக்குப்) ?(?:அப்புறம்|அப்பறம்|பிறகு)|(?:adhukku|athukku|adhuku|athuku) (?:appuram|apparam|apram|aprom|piragu))(?= )"
 )
 
 
@@ -134,6 +135,12 @@ def _not_before(m: re.Match) -> str:
     return f"after {number} aana"
 
 
+# "Out of town from 23 to 24"
+TWO_DATES = re.compile(
+    r"(?<!\d)(?:1[3-9]|2\d|3[01]) (?:to|till|until|se) (?:1[3-9]|2\d|3[01])(?!\d)"
+)
+
+
 def plain_hours(t: str, day_in) -> str:
     """Rewrite hours said in a roundabout way, so that only the one they want is left.
 
@@ -141,7 +148,7 @@ def plain_hours(t: str, day_in) -> str:
     """
     t = OTHER_HOUR.sub(lambda m: m[1] or m[2], t)
     t = NOT_BEFORE.sub(_not_before, t)
-    if not (m := BUSY_HOURS.search(t)):
+    if not (m := BUSY_HOURS.search(t)) or TWO_DATES.search(m.group()):
         return t
     start, end = t.rfind("|", 0, m.start()) + 1, t.find("|", m.end())
     end = end if end >= 0 else len(t)
@@ -195,12 +202,19 @@ def find_clock(t: str, slot: str | None, loose: bool) -> Clock | None:
     return None
 
 
+WORKING = range(7, 22)  # hours. "11 baje" after "kal shaam" is the morning, not eleven at night
+
+
 def _on_the_clock(hour: int, unit: str, slot: str | None, *, ends: bool) -> int:
     early = 1 if ends else 0  # "before 12" is still the morning
     if hour < 12 and unit.startswith("p"):
         hour += 12
     elif hour < 12 and not unit.startswith("a"):
         # Nobody said am or pm: "before 8" next to an evening slot is 8 at night.
-        fits = [h for h in (hour, hour + 12) if slot and slot_for_hour(h - early) == slot]
+        fits = [
+            h
+            for h in (hour, hour + 12)
+            if slot and h in WORKING and slot_for_hour(h - early) == slot
+        ]
         hour = fits[0] if fits else hour + 12 if hour <= 7 else hour
     return hour - early

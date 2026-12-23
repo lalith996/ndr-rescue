@@ -337,6 +337,20 @@ async def test_a_long_outage_loses_no_part_of_the_plan(world):
     assert (c["status"], c["handoff_reason"]) == ("resolved", None)  # nobody has to step in now
 
 
+async def test_a_change_they_took_back_is_told_when_the_desk_has_left(world):
+    cid = await chat_ready_to_book(world)
+    world.tms.faults, world.tms.read_faults = ["lost"] * 5000, ["ok"] + ["500"] * 5000
+    await world.service.hear(cid, "yes")
+    await world.service.hear(cid, "no, send it back")
+    c = await world.service.load(cid)
+    assert (c["status"], c["handoff_reason"]) == ("human", "change_while_saving")
+    await world.service.release(cid, "ops")
+    world.tms.faults, world.tms.read_faults = [], []
+    await world.retries()
+    assert (await shipment(world, cid))["status"] == "REATTEMPT_SCHEDULED"
+    assert "booked for" in (await texts(cid))[-1]
+
+
 async def test_a_desk_booking_replaces_only_the_visit(world):
     cid = await three_parts_with_the_tms_down(world)
     world.tms.faults = []

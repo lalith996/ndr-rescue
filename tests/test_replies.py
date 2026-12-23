@@ -1,4 +1,4 @@
-"""About 1,650 customer messages, each in the situation it was sent in: tests/replies.tsv.
+"""About 1,780 customer messages, each in the situation it was sent in: tests/replies.tsv.
 
 The second column says what must happen:
   W:BOOK  exactly this write lands (BOOK, RTO, ADDR, PRE, STOP)     W0      nothing is written

@@ -39,9 +39,11 @@ def problem(day: date, slot: str, now: datetime) -> str | None:
     return "sunday" if day.weekday() == SUNDAY and day >= today else "past"
 
 
-def nearest(day: date, slot: str, now: datetime) -> date:
+def nearest(day: date, slot: str, now: datetime, avoid: set[date] = frozenset()) -> date:
     """Closest bookable day for the slot. On a tie the later day wins."""
-    return min(open_days(slot, now), key=lambda d: (abs((d - day).days), -d.toordinal()))
+    days = open_days(slot, now)
+    days = [d for d in days if d not in avoid] or days
+    return min(days, key=lambda d: (abs((d - day).days), -d.toordinal()))
 
 
 def suggest(

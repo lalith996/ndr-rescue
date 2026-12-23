@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from app.agent.clock import find_clock
+from app.agent.clock import AFTER_THAT, find_clock
 from app.agent.slots import IST, SLOTS, WINDOW_DAYS
 from app.agent.text import WORDS, phrases
 
@@ -75,10 +75,10 @@ DAY_ONLY = re.compile(
     r"(?<= )(\d{1,2})(?:st|nd|rd|th| ?ஆம்| ?ம்| aam)? (?:tarikh|tareekh|tareek|taarikh|date|तारीख|தேதி|thethi|thedhi|thedi)(?= )"
     r"|(?<= )(\d{1,2})(?:st|nd|rd|th)(?= )(?! (?:floor|flr|cross|crs|main|mn|block|blk|blck|street|road|phase|sector|stage|stg|avenue|ave|lane|gali|wing|time)\b)"
     r"|(?<= )(\d{1,2}) (?:ko|को|அன்று)(?= )"
-    rf"|(?<= ){_LATE_DAY}(?= (?:{_ANY_SLOT}|ke baad|tak|से|तक|के बाद|between|only) )"
+    rf"|(?<= ){_LATE_DAY}(?= (?:{_ANY_SLOT}|ke baad|tak|varai|varaikkum|varaikum|से|तक|के बाद|வரை|வரைக்கும்|between|only) )"
     rf"|(?:(?<=only )|(?<=free )|(?<=sirf )){_LATE_DAY}(?= )"
     # "Send it on 24", "make it 24 please", "24 bhej do"
-    rf"|(?:(?<= on )|(?<= by )|(?<= for )|(?<= make it )|(?<= date to )|(?<= send )|(?<= deliver )|(?<= come )){_LATE_DAY}"
+    rf"|(?:(?<= on )|(?<= by )|(?<= for )|(?<= till )|(?<= until )|(?<= after )|(?<= before )|(?<= make it )|(?<= date to )|(?<= send )|(?<= deliver )|(?<= come )){_LATE_DAY}"
     r"(?= (?:\||$|not |please |only |or |and |ok ))"
     rf"|(?<= ){_LATE_DAY}(?= (?:kar do|kardo|kar dena|bhej|bhejo|bhejna|bhejdo|aana|chalega|कर दो|भेज|भेजो|आना|चलेगा)(?: do| dena| dijiye| दो| देना)? )"
 )
@@ -148,9 +148,11 @@ WISH = re.compile(
     r"|(?<= )(?:kyu|kyun|kyon|why|y|क्यों|क्यूँ|ஏன்) (?:not|cant|nahi|नहीं)(?= )|(?<= )(?:cant|cannot|couldnt) (?:you|it be|it come|we)(?= )"
     r"|(?<= )(?:mudiyaa?dha|mudiyaa?tha|முடியாதா|வர மாட்டீங்களா)(?= )"
 )
+OF_THAT_WEEK = re.compile(r"(?:(?:ke|ka|ki|on|mein|me|में|के|की|\|) ?)*")
 NEXT = re.compile(r"(?<= )(?:next|agle|agli|अगले|अगली|அடுத்த) $")
 UNTIL = re.compile(
-    r"(?: till| until| til| upto| up to) $|^ (?:tak|तक|varaikkum|varaikum|வரைக்கும்|வரை)(?= )"
+    r"(?: till| until| til| upto| up to| through)(?: the)? $"
+    r"|^ (?:tak|तक|varai|varaikkum|varaikum|வரைக்கும்|வரை)(?= )"
 )
 BEFORE = re.compile(
     r"(?: before| prior to)(?: the)? $"
@@ -163,11 +165,24 @@ NOT_AFTER = re.compile(r" not after (?:the )?#|# (?:ke baad|k baad|के बा
 ANY_BUT = re.compile(
     r" any ?(?:day|time|slot|one|thing)? (?:but|except|other than)(?: for)?(?: the)? $"
 )
-AFTER = re.compile(r" after $|^ (?:ke baad|k baad|के बाद|kazhichu|க்கு அப்புறம்)(?= )")
-SINCE = re.compile(r"(?: from| starting) $|^ (?:se|से|onwards|onward|muthal|முதல்)(?= )")
+AFTER = re.compile(
+    r" after(?: the)? $|^ (?:ke baad|k baad|के बाद|(?:(?:ku|kku|க்கு) )?"
+    r"(?:kazhichu|kazhithu|appuram|appram|apparam|apram|aprom|piragu|அப்புறம்|அப்பறம்|பிறகு|கழிச்சு|கழித்து))(?= )"
+)
+# "Friday afternoon chalega" asks for Friday as much as "Friday afternoon bhej do".
+SUITS = re.compile(
+    r"(?<!nahi )(?<!not )(?<!नहीं )(?<= )(?:chalega|theek rahega|sahi rahega|चलेगा|ठीक रहेगा|सही रहेगा|சரியா இருக்கும்|சரியாக இருக்கும்|works for me|suits me|is fine|is good)(?= )"
+)
+SINCE = re.compile(r"(?: from| starting)(?: the)? $|^ (?:se|से|onwards|onward|muthal|முதல்)(?= )")
 BACK = re.compile(
     r"(?: back| return| returning| reach| reaching)(?: home| in town| on| by| only)* $"
     r"|^ (?:ko |को |ku )?(?:aaunga|aaungi|aa jaunga|lautunga|lautungi|laut|pahuchunga|आऊँगा|आऊंगा|आऊँगी|लौटूंगा|लौटूँगा|varuven|varven|வருவேன்|வந்துடுவேன்)(?= )"
+)
+# "Out of town from the 23rd to the 26th", "I am not home this week"
+RANGE = re.compile(r" (?:to|till|until|through|upto|se|से)(?: the)? ")
+FROM_TO = re.compile(rf"(?<= from ){_LATE_DAY} (?:to|till|until) {_LATE_DAY}(?= )")
+THIS_WEEK = re.compile(
+    r"(?<= )(?:this|is|iss|इस|இந்த|indha|intha) (?:whole |entire |full |poora |poore |pura |pure |पूरे )?(?:week|hafte|hafta|हफ्ते|हफ़्ते|vaaram|varam|வாரம்)(?= )"
 )
 SAID = re.compile(r"(?<= )(?:said|told|asked|bola|boli|kaha|कहा|बोला|சொன்னேன்|sonnen)(?= )")
 
@@ -203,6 +218,7 @@ class Mention:
     busy: bool = False  # "kal bahar hu", "kal exam hai"
     # until | after | since | back (free from that time on) | before (they need it by then)
     limit: str | None = None
+    since: date | None = None  # "from the 23rd to the 26th": the 23rd
 
     @property
     def out(self) -> bool:
@@ -227,7 +243,7 @@ def read_when(
     ]
     days, slots = days[:MOST_TIMES], sorted(slots)[:MOST_TIMES]
     out.spans = [(a, b) for a, b, _ in days + slots]
-    mentions = _mentions(t, days, slots)
+    mentions = _mentions(t, days, slots, today)
     _choose(out, mentions, [m.start() for m in WORDS.correction.finditer(t)], today)
 
     without_days = list(t)
@@ -251,7 +267,11 @@ def read_when(
     return out
 
 
-def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
+def _start(m: Mention) -> int:
+    return m.start
+
+
+def _mentions(t: str, days: list[tuple], slots: list[tuple], today: date) -> list[Mention]:
     found = [Mention(a, b, day=v) for a, b, v in days] + [
         Mention(a, b, slot=v) for a, b, v in slots
     ]
@@ -268,7 +288,8 @@ def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
 
     for i, m in enumerate(merged):
         before, after = _around(t, m, merged[i - 1] if i else None, merged[i + 1 : i + 2])
-        m.asked_for = _asks_us_to_come(_segment(t, m.start))
+        segment = _segment(t, m.start)
+        m.asked_for = _asks_us_to_come(segment) or bool(SUITS.search(segment))
         near = re.sub(r"(?: (?:in|on|at|the|for))+ $", " ", before)  # "not in the morning"
         m.ruled_out = bool(
             WORDS.not_before.search(f" {' '.join(near.split()[-2:])} ")
@@ -288,14 +309,39 @@ def _mentions(t: str, days: list[tuple], slots: list[tuple]) -> list[Mention]:
             m.day, m.limit = m.day + timedelta(days=1), "before"  # "not after Friday"
     for phrase in WORDS.unavailable.finditer(t):
         _mark_busy(t, phrase, merged)
+    if then := AFTER_THAT.search(t):
+        _count_from(t, then, merged)
+    if (week := THIS_WEEK.search(t)) and WORDS.unavailable.search(_segment(t, week.start())):
+        sunday = today + timedelta(days=6 - today.weekday())
+        merged = sorted([*merged, Mention(*week.span(), day=sunday, limit="until")], key=_start)
     if THERE.search(t):  # "Kal office mein rahunga, wahin bhej do"
         for m in merged:
             m.busy = False
+    for first, last in zip(merged, merged[1:], strict=False):
+        if not (first.day and last.day and RANGE.fullmatch(t[first.end : last.start])):
+            continue
+        # "To" is also a Hindi "so", which ends a segment. So look on both sides of it.
+        if any(WORDS.unavailable.search(_segment(t, m.start)) for m in (first, last)):
+            last.since = first.day if first.day <= last.day else None  # "Monday" is over
+            first.day, first.limit, last.limit = last.day, "until", "until"
+            first.since = last.since
+            first.busy = last.busy = first.ruled_out = last.ruled_out = False
     # A holiday only rules a day out next to another one: "aaj chhutti hai, kal lana".
     if sum(bool(m.day) for m in merged) > 1:
         for phrase in WORDS.day_off.finditer(t):
             _mark_busy(t, phrase, merged)
     return merged
+
+
+def _count_from(t: str, then: re.Match, mentions: list[Mention]) -> None:
+    """ "Salary on Wednesday, bring it after that": from Thursday on."""
+    before = [m for m in mentions if m.end <= then.start()]
+    if not before or any(m.day for m in mentions if m not in before):
+        return
+    last = before[-1]
+    # "Tomorrow I have a meeting till 5, come after that" is still tomorrow.
+    if last.day and not last.slot and not re.search(r"\d", t[last.end : then.start()]):
+        last.limit = "after"
 
 
 def _asks_us_to_come(segment: str) -> bool:
@@ -378,6 +424,10 @@ def _choose(out: When, mentions: list[Mention], corrections: list[int], today: d
         # "Who is home in the afternoon? Come in the evening": the clause that asks us to come wins.
         wanted.sort(key=lambda m: not m.asked_for)
     with_day = next((m for m in wanted if m.day), None)
+    if with_day and not with_day.slot and not corrected:
+        # "Thursday I am at the clinic, Friday afternoon": the day that comes with a time wins.
+        full = [m for m in wanted if m.day and m.slot and m.asked_for == with_day.asked_for]
+        with_day = next((m for m in full if m.start > with_day.end + 5), with_day)
     out.day = with_day and with_day.day
     slots = [m for m in wanted if m.slot]
     out.slot = slots[0].slot if slots else None
@@ -427,6 +477,7 @@ def _closed_by(m: Mention, today: date) -> set[date]:
     window = _window(today)
     if m.limit == "since":
         return {d for d in window if d >= m.day}
+    window = [d for d in window if not m.since or d >= m.since]
     return {d for d in window if d < m.day or (d == m.day and m.limit != "back")}
 
 
@@ -461,6 +512,18 @@ def _named_days(t: str, raw: str, today: date, asked: str, found: list) -> list:
         for m in pattern.finditer(t):
             n = NUMBER_WORDS.get(m[1]) or int(m[1])
             add(m, today + timedelta(days=n))
+    for m in FROM_TO.finditer(t):  # "from 23 to 29"
+        for i in (1, 2):
+            found.append((*m.span(i), _upcoming(today, int(m[i]))))
+    for m in WORDS.next_week.finditer(t):  # "next week Monday" is the coming Monday
+        for weekday, words in enumerate(WEEKDAYS):
+            named = words.search(t[m.end() :])
+            if named and OF_THAT_WEEK.fullmatch(t[m.end() :][: named.start()].strip()):
+                monday = today + timedelta(days=7 - today.weekday())
+                found.append((m.start(), m.end() + named.end(), monday + timedelta(days=weekday)))
+    if asked != "confirm" and not WORDS.prepaid.search(t):  # "send the link now"
+        for m in WORDS.right_now.finditer(t):
+            add(m, today)
     for words, offset in (
         (WORDS.day_after, 2), (WORDS.three_days, 3), (WORDS.next_week, 7), (WORDS.today, 0),
     ):  # fmt: skip

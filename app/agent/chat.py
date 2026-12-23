@@ -70,6 +70,11 @@ class Memory:
     turns: int = 0
     stuck: int = 0
     seen: list[int] = field(default_factory=list)  # points of the chat we have been at
+    waiting: bool = False  # we said "take your time", so an "ok" is not an answer yet
+    old_address: dict = field(default_factory=dict)  # read back, and they said no to it
+    link_sent: bool = False  # the payment link, in this chat
+    told_last_day: bool = False  # that the days they want are too far ahead
+    new_phone: bool = False  # they gave another number. The TMS cannot take it, a person has to
     refused_pincode: str = ""  # invalid | not_served: what was wrong with the last one
     asked_to_stop: bool = False  # we have told them how, because it sounded like it
     saving: bool = False  # the customer said yes and the TMS has not confirmed everything yet
@@ -138,6 +143,7 @@ class Chat:
         return self._message()
 
     def remind(self) -> str:
+        self.m.waiting = False
         self.say("reminder")
         self._ask_again()
         return self._message()
@@ -220,6 +226,7 @@ class Chat:
     async def _decide(self, r: Reading) -> None:
         m = self.m
         agreed = False
+        waiting, m.waiting = m.waiting, False
         if m.saving and "human" not in r.wants:
             if not self._changes_something(r):
                 return self._still_saving(r)
@@ -236,6 +243,13 @@ class Chat:
             return self.hand_off("wrong_or_damaged_item")
         if "already_paid" in r.wants and not self.case.prepaid:
             return self.hand_off("says_already_paid")
+        if m.link_sent and "cash" in r.wants:  # the agent cannot switch an order back
+            return self.hand_off("cash_after_link")
+        if "payment_trouble" in r.wants:
+            if self.case.prepaid:
+                return self.hand_off("payment_trouble")
+            if not r.usable:
+                r.wants.add("prepaid")
         if switched_off := self._not_allowed(r):
             return self.hand_off(f"{switched_off}_not_allowed")
         if r.abuse and not r.usable and not r.yes:
@@ -249,6 +263,8 @@ class Chat:
             # A second re-attempt would put the parcel on the courier's run twice.
             m.status, m.handoff_reason = "human", "change_after_booking"
             return self._say_visit("handoff_change", m.booked)
+        if m.booked and "new_phone" in r.wants:
+            return self.hand_off("new_phone_number")
         if m.booked and (r.note or (r.clock and r.clock != m.clock)):
             return self.hand_off("note_after_booking")
 
@@ -258,6 +274,11 @@ class Chat:
         if "rider_number" in r.wants:
             self.say("rider_number")
             r.note = r.note or "Please call the customer before coming"
+        if "new_phone" in r.wants and not m.new_phone:
+            m.new_phone = True
+            self.say("new_phone")
+        if "what_time" in r.wants:
+            self.say("no_exact_time")
         if r.note and r.note not in m.note:
             m.note = f"{m.note}; {r.note}".strip("; ")
 
@@ -282,6 +303,8 @@ class Chat:
             m.address, m.asked = {}, "address"
             return self.say("ask_address")
         if m.asked in ("confirm", "confirm_return") and m.plan and not changed:
+            if waiting and r.only_ok:  # "Take your time." "Ok thanks."
+                return self._ask_confirm()
             if (self._agrees(r) and not half_answer) or (agreed and not r.no):
                 return await self._carry_out()
             if "reschedule" in r.wants and "visit" in m.plan:
@@ -361,6 +384,10 @@ class Chat:
             m.plan = {}
             if not (r.day or r.slot):
                 self._offer_default()
+        if m.old_address and r.address:  # "No", then "C-17 not B-17": the rest of it was right
+            if r.swap or is_piece(r.address.get("line1", "")):
+                m.address = m.old_address
+            m.old_address = {}
         if r.swap and (line := self._corrected_line(*r.swap, r)):
             r.address = {k: v for k, v in r.address.items() if k == "pincode"} | {"line1": line}
             if r.day and str(r.day.day) == r.swap[1]:  # "23 nahi 25" was about the house
@@ -504,6 +531,8 @@ class Chat:
             return
         if visit := m.plan.get("visit"):
             self._make_bookable(visit)
+            if "visit" not in m.plan:
+                return
         elif m.day:
             day = date.fromisoformat(m.day)
             slots_open = [
@@ -515,6 +544,8 @@ class Chat:
                 m.plan["offered"] = True
                 m.day = None
                 self._make_bookable(m.plan["visit"])
+                if "visit" not in m.plan:
+                    return
             elif not m.plan:
                 m.asked = "slot"
                 return self.say("ask_slot", day=self._day(m.day))
@@ -526,11 +557,28 @@ class Chat:
         """Swap a day we cannot serve for the closest one we can, and say why."""
         day = date.fromisoformat(visit["date"])
         why = problem(day, visit["slot"], self.now)
+        away = {date.fromisoformat(d) for d in self.m.ruled_out}
+        if not why and day not in away:
+            return
+        days = open_days(visit["slot"], self.now)
+        if set(days) <= away:  # "I am out till Tuesday", and Monday is the last day we have
+            return self._no_day_fits(max(days), visit["slot"])
         if why:
-            last = max(open_days(visit["slot"], self.now))
-            self.say(f"no_{why}", last=self._day(last))
-            visit["date"] = nearest(day, visit["slot"], self.now).isoformat()
-            self.m.plan["offered"] = True
+            self.say(f"no_{why}", last=self._day(max(days)))
+        visit["date"] = nearest(day, visit["slot"], self.now, away).isoformat()
+        self.m.plan["offered"] = True
+
+    def _no_day_fits(self, last: date, slot: str) -> None:
+        """Ask once if any earlier day would do, somebody else may be home. Then it is the desk's."""
+        m = self.m
+        self.say("no_too_far", last=self._day(last))
+        if m.told_last_day:
+            return self.hand_off("no_day_fits")
+        m.told_last_day, m.ruled_out = True, []
+        for part in ("visit", "offered"):
+            m.plan.pop(part, None)
+        m.declined = {"date": last.isoformat(), "slot": slot}
+        self._ask_visit()
 
     async def _complete_address(self) -> bool:
         """Check the pincode first: it is wrong most often, and the TMS will reject it."""
@@ -581,7 +629,10 @@ class Chat:
     def _side_answer(self, r: Reading) -> None:
         """Nothing we can act on. Answer briefly, then steer back to the delivery."""
         m = self.m
-        if "about_order" in r.wants:
+        if "what_address" in r.wants:
+            place = " ".join(self.case.address.get(k, "") for k in ("city", "pincode"))
+            self.say("address_on_file", place=place.strip())
+        elif "about_order" in r.wants:
             self._introduce()
         elif "already_paid" in r.wants:
             self.say("payment_not_visible")
@@ -592,6 +643,7 @@ class Chat:
         elif "charges" in r.wants:
             self.say("charges")
         elif "later" in r.wants:
+            m.waiting = True
             return self.say("take_your_time")
         elif "where" in r.wants and not m.booked:
             self.say("where")
@@ -623,7 +675,7 @@ class Chat:
             self._offer_default()
             return self._ask_confirm() if m.plan else self._ask_visit()
         if "address" in m.plan:
-            m.plan.pop("address")
+            m.old_address = {k: v for k, v in m.plan.pop("address").items() if k != "city"}
             m.address = {}
             m.asked = "address"
             self.say("ask_change")
@@ -684,7 +736,8 @@ class Chat:
             if w.status == "skipped":
                 self._back_to_plan(w)
             elif w.status == "done":
-                self._landed(w)
+                # Somebody at the desk explains a change the customer had taken back.
+                self._landed(w, quietly=w.withdrawn and m.status == "human")
         for w in refused:
             self._refused(w)
         if m.saving or refused:
@@ -699,7 +752,7 @@ class Chat:
             return self.say("ask_slot", day=self._day(m.day))
         self._ask_visit()
 
-    def _landed(self, w: Written) -> None:
+    def _landed(self, w: Written, *, quietly: bool) -> None:
         m, body = self.m, w.body
         before = list(self.said)
         if w.action == "address":
@@ -708,6 +761,7 @@ class Chat:
             self.say("address_saved")
         elif w.action == "prepaid":
             m.outcome = m.outcome if m.is_settled else "prepaid"
+            m.link_sent = True
             self.say("prepaid_done", link=w.shipment.get("payment_link", ""))
         elif w.action == "rto":
             if m.outcome == "rto":
@@ -724,12 +778,14 @@ class Chat:
             self._say_visit("booked", m.booked)
             if not self.case.prepaid:
                 self.say("keep_cash")
-            if m.note and m.note not in body.get("note", ""):
+            if m.new_phone:
+                self.hand_off("new_phone_number")
+            elif m.note and m.note not in body.get("note", ""):
                 self.hand_off("note_after_booking")  # it came while we were saving
             elif (m.note or m.clock) and not w.by_desk:
                 self.say("note_added")
-        if w.withdrawn:
-            self.said = before  # they no longer want it, and a person is already on it
+        if quietly:
+            self.said = before
 
     def _settled(self, outcome: str) -> None:
         m = self.m
@@ -805,7 +861,7 @@ class Chat:
             if w.status == "skipped":
                 self._back_to_plan(w)
             elif w.status == "done":
-                self._landed(w)
+                self._landed(w, quietly=w.withdrawn)
         if m.outcome == "rto":
             self.said = []  # the answer to this message says so
         if m.plan:

@@ -47,7 +47,7 @@ HOW = re.compile(
 )
 
 
-def read_refusal(t: str, now: datetime) -> tuple[bool, bool]:
+def read_refusal(t: str, now: datetime, asked: str = "") -> tuple[bool, bool]:
     """Return (refuses, keeps). Both can be true, and then nobody should guess."""
     refuses = False
     t = SAID_NO_BEFORE.sub(" | ", t)
@@ -56,11 +56,11 @@ def read_refusal(t: str, now: datetime) -> tuple[bool, bool]:
         if WORDS.why.search(clause) or ABOUT_MESSAGES.search(clause):
             continue
         if LEAVE_IT.match(clause):
-            refuses = True
+            refuses = refuses or not _keeps_the_order(t.replace(clause.strip(), " "), now)
         elif UNDOES_RETURN.search(clause):
             keeps = True
         elif m := WORDS.send_back.search(clause):
-            if _is_negated(clause, m):
+            if _is_negated(clause, m, asked):
                 keeps = True
             else:
                 refuses = True
@@ -80,11 +80,19 @@ def read_refusal(t: str, now: datetime) -> tuple[bool, bool]:
     return refuses, keeps
 
 
-def _is_negated(clause: str, m: re.Match) -> bool:
+def _keeps_the_order(rest: str, now: datetime) -> bool:
+    """ "Rehne do, cash hi dunga" leaves the online payment, not the parcel."""
+    same = re.search(r" (?:wahi|wohi|same|time|वही|वहीं|टाइम|समय) ", rest)
+    return bool(same or WORDS.cash.search(rest) or has_time(rest, now))
+
+
+def _is_negated(clause: str, m: re.Match, asked: str) -> bool:
+    # "Do you still want it?" "No return it" refuses. "Shall I return it?" "No return" does not.
+    no = "|no" if asked == "confirm_return" else ""
     before = f" {' '.join(clause[: m.start()].split()[-2:])} "
     after = f" {' '.join(clause[m.end() :].split()[:3])} "
     return bool(
-        re.search(r" (?:dont|didnt|not|never|no) ", before)
+        re.search(rf" (?:dont|didnt|not|never{no}) ", before)
         or WORDS.dont_do.search(after)
         or TAMIL_DONT.search(after)
     )

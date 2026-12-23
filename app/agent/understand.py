@@ -78,7 +78,7 @@ _DIGIT = (
     "|பூஜ்ஜியம்|ஒன்று|ஒண்ணு|இரண்டு|ரெண்டு|மூன்று|மூணு|நான்கு|நாலு|ஐந்து|அஞ்சு|ஆறு|ஏழு|எட்டு|ஒன்பது|ஒம்பது|டபுள்"
 )
 SPELLED = re.compile(
-    rf"(?<![^\s,./:(])(?:(?:{_DIGIT})[\s,./:()-]+(?:(?:and|then|aur|और) )?)+(?:{_DIGIT})(?![^\s,.!?/:)])",
+    rf"(?<![\w\u0900-\u0dff])(?:(?:{_DIGIT})[^\w\u0900-\u0dff]+(?:(?:and|then|aur|और|n|plus|uh|மற்றும்)[^\w\u0900-\u0dff]+)?)+(?:{_DIGIT})(?![\w\u0900-\u0dff])",
     re.IGNORECASE,
 )
 ONE_DIGIT = re.compile(rf"(?<!\w)(?:{_DIGIT})(?![\w\u0900-\u0dff])", re.IGNORECASE)

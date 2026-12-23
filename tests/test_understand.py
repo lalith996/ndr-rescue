@@ -80,6 +80,7 @@ PRIVATE = [
     ("९८७६५४३२१० मेरे पति का है उनसे बात कर लीजिए", "९८७६५४३२१० 9876543210"),
     ("Kavyaa here, been waiting since morning for someone to show up", "Kavyaa"),
     ("nine eight seven, call six five four", "nine eight seven six five four"),
+    ("nine; eight; seven; six* five n four", "nine eight seven six five four"),
     ("call double nine eight seven triple six five four three", "double nine triple three"),
     ("ஒன்பது எட்டு ஏழு ஆறு ல கூப்பிடுங்க", "ஒன்பது எட்டு ஏழு"),
     ("5 மணிகண்டன் கிட்ட கேளுங்க", "மணிகண்டன்"),
@@ -216,15 +217,17 @@ FREEZE = [
     "message again " * 70,
     "யோசித்துவிட்டேன் " * 60,
     "बृहस्पतिवार " * 80,
+    "flat 302, rose villa" + " and" * 240,
 ]
 
 
 @pytest.mark.parametrize("text", FREEZE)
 async def test_no_message_can_freeze_the_server(text):
     """One process reads every chat, and stored messages are read again after a restart."""
-    memory = Memory(asked="confirm", plan={"prepaid": True})
     started = time.perf_counter()
-    await understand(text, CASE, memory, TUESDAY, None)
+    for asked in ("confirm", "address"):
+        memory = Memory(asked=asked, plan={"prepaid": True})
+        await understand(text, CASE, memory, TUESDAY, None)
     assert time.perf_counter() - started < 1
 
 

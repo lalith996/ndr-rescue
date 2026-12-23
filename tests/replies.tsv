@@ -1668,3 +1668,121 @@ conf_addr	W0;has:Flat 203	deliver at 203 not 302
 conf_addr	W0;has:Flat 302;has:4th floor;!has:3rd	4th floor not 3rd
 conf_addr	W0;has:tower A	tower A not tower B
 open	W0;!say:yes, i am	are you human?
+open_ref	!W:BOOK;R	no return it
+open_ref	!W:BOOK;R	no just send it back
+open_ref	R	no pls return it
+open	R	no thanks return it
+conf_ret	!R	no need to return
+open_ref	W0;R	return it || let me ask my husband || ok
+open_ref	W:RTO	return it || let me think || ok thanks || yes
+confirm	W0;V:23e	let me ask my wife || theek hai
+confirm	W:BOOK;V:23e	let me ask my wife || haan
+confirm	V:25m	somwar ko 11 baje
+confirm_m	V:24a	make it thursday 3 o clock
+confirm_m	V:23e	no come at 5
+confirm	V:23m	11 baje aana
+open	V:23e	tomorrow morning i have work so come at 5
+landmark	has:flat 12;has:green park;land:metro station;!has:302	flat 12 pocket C, green park, metro station ke paas
+landmark	has:h no 45;land:bhootnath market;!has:302	h no 45 indira nagar, bhootnath market ke paas
+landmark	has:302;land:shop no 12	near shop no 12, sharma sweets
+landmark	has:302;land:opposite house no 7	opposite house no 7
+open	V:25e	i am busy on thursday, come after that || evening
+open	V:24e	kal meri shift hai uske baad aana || shaam
+open_cod	V:24e	salary on wednesday, bring it after that || evening
+open	V:25e	வியாழக்கிழமைக்கு பிறகு வாங்க || சாயங்காலம்
+open	V:25e	viyazhan ku appuram vaanga || evening
+open	V:24m	naalaiku apram anuppunga || morning
+open	V:23e	naalaiku 5 mani ku appuram
+open	V:25a	गुरुवार को मैं दफ्तर में रहूंगा, शुक्रवार दोपहर में चलेगा
+open	V:24m	कल मेरी ड्यूटी है, परसों सुबह चलेगा
+open	V:24e	कल पापा का ऑपरेशन है, परसों शाम
+open	V:24e	நாளைக்கு யாரும் இருக்க மாட்டாங்க, வியாழன் சாயங்காலம் சரியா இருக்கும்
+open	V:24e	நாளைக்கு கோவிலுக்கு போறேன், வியாழக்கிழமை மாலை
+open	V:24m	naalaiku velila poren, thursday morning ok
+open	V:23e	कल ऑफिस में रहूंगा, वहीं शाम को भेज दो
+open	W:STOP	मैसज मत भेजो
+open	W:STOP	मेसज मत भेजो
+open	W:STOP	मैसेज़ मत भेजो
+open	W:STOP	மெசேஞ் அனுப்பாதீங்க
+open	W:STOP	மேசேஜ் அனுப்பாதீங்க
+open	W:STOP	plz msg mt bhejo
+open	W:STOP	msg mt kro
+open	W:STOP	mesg mat bhejo
+open	W:STOP	रोको ये मैसेज
+open_ref	!W:STOP;R	mt bhejo parcel
+open	W0;!st:opted_out	u keep msging me, enough
+open	W0;!st:opted_out	block
+address	W0;pin:226010;!has:सॉरी	सॉरी 226010
+address	has:45 इंदिरा नगर;!has:ओह;pin:226010	45 इंदिरा नगर, 226001 || नहीं || ओह 226010 है
+address	has:22 lake view;!has:house is	new house is 22 Lake View Road, 226010 || u can ask anyone
+address	has:c-17 lake road;!has:b-17	B-17 Lake Road, 226010 || none || no || C-17 not B-17
+landmark	land:मस्जिद;!land:मंदिर	मंदिर नहीं मस्जिद के पास
+open_cod	W0;st:human	online la kattiten already
+open_cod	W0;st:human	पेमेंट हो चुका है मेरा
+open_cod	W0;st:human	paise to pehle hi de chuka hu
+open_cod	W0;st:human	பணம் ஏற்கனவே கட்டிட்டேன்
+conf_pre	W:PRE;st:human	yes || link kaam nahi kar raha, cash dunga
+conf_pre	W:PRE;st:human	yes || payment failed
+conf_pre	W:PRE;st:human	yes || money got deducted twice
+conf_pre	W:PRE;st:human	yes || link khul nahi raha
+conf_pre	W:PRE;st:open	yes || paid
+conf_pre	W:PRE+BOOK	yes || tomorrow evening || yes
+open	W0;!unclear	ruko
+open	W0;!unclear	ek min bhai se puch leta hu
+open	W0;!unclear	give me 5 min, asking my husband
+open	st:human	कस्टमर केयर का नंबर दो
+open	D:22	send it right now
+open	D:22	abhi bhej do
+confirm	W0;V:23e	abhi bhej do
+open_ref	R	दूसरी जगह से खरीद लिया
+open_ref	R	vera edathula vaangiten
+open	W0;say:exact	what time will you come?
+open	W0;say:addressed to;!unclear	which address do you have?
+open	say:phone number;W0	my new number is 9876543210
+open	W:BOOK;st:human	my number changed, new one 9876543210 || tomorrow evening || yes
+open	W0;st:open;V:25e	i am away till the 29th || my flatmate will take it, any day
+open	W0;a:visit	i am away till the 29th
+open	V:23e	busy from 24th to 25th, tomorrow evening is fine
+open	V:25e	out of town from 23 to 24 || evening
+open	V:25e	i am away till the 24th || evening
+open	V:26e	busy this week, come saturday evening	now 2026-12-24 10:00
+open	W0;st:human	after 25 december || after the 28th
+open	V:23e;W:BOOK	The rider did not call me. Come tomorrow evening || yes
+confirm	W0;V:23e	yes, but dont come without calling me
+open	V:23e;!unclear	delivery wala call nahi karta hai, kal shaam ko bhejo
+open	V:23e	आप लोग कॉल नहीं करते, कल शाम को भेजो
+open	W0;!st:opted_out	I don't get any message from courier
+open	W0;!st:opted_out	i never get any message before delivery
+open	W0;!st:opted_out	we dont receive any sms from you
+open	W:STOP	I dont want to get messages
+open	W:STOP	please stop messaging me I don't know hindi
+open	W0;!st:opted_out	stop sending me messages in english
+open	W0;!st:opted_out	my number is wrong, remove this number and use 9876543210
+address	has:flat 302;has:rose villa;!has:kavya;pin:400021	Kavya Sharma, Flat 302, Rose Villa, Lake Road, 400021
+address	has:flat 302;!has:hlo	Hlo, flat 302, Rose Villa, near SBI ATM, 400021
+address	has:flat 302;!has:fernandes	Mrs Fernandes, flat 302, Rose Villa, near SBI ATM, 400021
+address	has:tcs	TCS, 5th floor, Embassy Park, near SBI ATM, 400021
+address	has:sharma medicals	Sharma Medicals, 12 Lake Road, near SBI ATM, 400021
+address	has:flat 12, rose villa	we shifted to Flat 12, Rose Villa, Lake Road, 400021
+pincode	has:1204;has:lake road;!has:302;!has:the number	flat 1204 is the number
+open_cod	!P;V:23e	there was no cash that day, cash is ready now
+open_cod	!P;V:23e	அன்னைக்கு காசு இல்ல, இப்போ இருக்கு
+open_cod	P	i dont have cash
+open_cod	W0;!P;!unclear	how can i pay, cash or card
+open_cod	!R;!P;a:visit	online pay karunga || rehne do, cash hi dunga
+confirm	!R;V:23e	nahi rehne dijiye, time wahi rakho
+open_ref	R	rehne do bhai
+open	W0;st:human	the phone is broken, take it back tomorrow evening
+open	W0;st:human	phone toota hua aaya hai, kal shaam aake le jao
+open	V:23e	my phone is broken, come tomorrow evening
+open_cod	V:23e	maine mummy ko paise de diye hain, kal shaam ko de dena
+open_cod	V:23e	அம்மா கிட்ட காசு கொடுத்துட்டேன் நாளைக்கு சாயங்காலம் வாங்க
+open_cod	W0;!st:human;!P	payment kar diya jayega jab aayega
+open	V:25e	I am in another city, come on friday evening
+open	V:23e	I moved my meeting, come tomorrow evening
+open	a:address	we have moved to another city
+open	V:23e	कल 6 बजे लौटूंगा
+open	V:23e	main gate 6 baje aana kal
+open	V:23e	come to gate 5 pm tomorrow
+confirm	R	don't change the date just cancel it
+confirm	!R;V:23e	don't change the date

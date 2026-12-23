@@ -75,10 +75,23 @@ WEEKDAY_SPELLINGS = [
 ]
 WEEKDAY_ENDING = ("day", "dy", "dey", "ar", "mai")
 
+# So is "message", and a STOP must not depend on how it is spelt: "mesg", मैसज, மெசெஞ்.
+MESSAGE_SPELLINGS = [
+    (re.compile(r"m[ae]?i?ss?[aei]?(?:d?g|j)e?(?=s?$)"), "message"),
+    (re.compile(r"म[ेैॅ]?(?:स्)?स[ेैि]?ज\u093c?(?=ेस$|$)"), "मैसेज"),
+    (re.compile(r"ம[ெேை]?(?:ஸ்|ச்)?[சஸ][ெேை]?[ஜஞ]"), "மெசேஜ"),
+]
+# "msg mt bhejo", but not "MT Nagar"
+MAT = re.compile(r"(?<= )mt(?= (?:bhej|kar|aa|de|la|le|do|call|phone|message)[a-z]* )")
+
 
 def _spell_word(word: str) -> str:
     if word in SPELLINGS:
         return SPELLINGS[word]
+    if word[:1] in ("m", "म", "ம"):
+        for pattern, stem in MESSAGE_SPELLINGS:
+            if m := pattern.match(word):
+                return stem + word[m.end() :]
     if word.endswith(WEEKDAY_ENDING) and word != "weekday":
         return next((day for p, day in WEEKDAY_SPELLINGS if p.fullmatch(word)), word)
     return word
@@ -105,7 +118,7 @@ def tokens(text: str) -> str:
     t = re.sub(r"([a-z])\1{2,}", r"\1", t)  # pleaseee -> please
     t = re.sub(r"[,.!?।;:\n()\-–—…/]+", " | ", t)
     t = re.sub(r"[\"'“”*_~](?!\d)", " ", t)
-    return " " + spell(re.sub(r"\s+", " ", t).strip()) + " "
+    return MAT.sub("mat", " " + spell(re.sub(r"\s+", " ", t).strip()) + " ")
 
 
 PHRASES = {
@@ -133,7 +146,6 @@ WORDS = SimpleNamespace(
 )
 
 
-# Tamil puts the "don't" into the ending: பண்ணாதீங்க, "pannadheenga".
 def _everyday_words() -> set[str]:
     """Words that are nobody's name: a list of common ones, and those in our phrases."""
     text = Path(__file__).with_name("common_words.txt").read_text()
@@ -145,6 +157,7 @@ def _everyday_words() -> set[str]:
 
 EVERYDAY = _everyday_words()
 
+# Tamil puts the "don't" into the ending: பண்ணாதீங்க, "pannadheenga".
 TAMIL_DONT = re.compile(
     r"(?<= )(?:[^ |]+ாத(?:[ீே][^ |]*|ிங்க[^ |]*|ிர்கள்|ு|ுங்க)?|[a-z]+(?:adhee|aadhee|adhi|aadhe|adhe|atheeng|adheng)[a-z]*)(?= )"
 )

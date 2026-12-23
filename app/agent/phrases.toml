@@ -288,18 +288,22 @@ wapas dukaan ko, wapas seller ko, wapasi kar do, wapasi karwa do, vapsi karo, va
 wapsi karo, wapsi kar do, wahin wapas*, to the company, jahan se aayi, enga irundhu vandhucho,
 wahin bhej do jahan se aaya, wahi bhej do jahan se aaya, wahin bhejo jahan se aaya,
 wapas wahin bhej do, thirumba eduthukonga, thirumba eduthukunga, thirumbi edunga, thirumba edunga,
-parcel stop kar*, delivery rok do, parcel rok do, order rok do,
+parcel stop kar*, delivery rok do, parcel rok do, order rok do, stop karo delivery,
+stop kar do delivery, band karo delivery, band kar do delivery, roko delivery, rok do delivery,
+already le liya, dusri jagah se le*, doosri jagah se le*, vera edathula vaang*,
+vera idathula vaang*, vera kadaila vaang*,
 वापस, वापिस, रद्द, कैंसल, कैंसिल, रिटर्न, लौटा*, ले जाइए, ले जाओ, मना कर दिया, मना किया, मन नहीं,
 डिलीवरी बंद कर*, डिलीवरी रोक*, ऑर्डर रोक*, वापस भेज*, वापस कर दो, वापस कर दीजिए, वापस ले जा*,
 जहाँ से आया*, जहां से आया*, सेलर को, वापसी, वापसी कर*, लौटवा*, कंपनी को वापस, दुकान को वापस,
 वापस कंपनी को, वापस दुकान को, वहीं वापस*, वहीं भेज दो जहाँ से आया, वहीं भेज दो जहां से आया,
 डिलीवरी stop कर*, पार्सल stop कर*, ऑर्डर stop कर*, डिलीवरी cancel कर*, पार्सल cancel कर*,
 ऑर्डर cancel कर*, डिलीवरी स्टॉप कर*, पार्सल स्टॉप कर*, ऑर्डर स्टॉप कर*, डिलीवरी रोक दो,
-पार्सल रोक दो, ऑर्डर रोक दो,
+पार्सल रोक दो, ऑर्डर रोक दो, दूसरी जगह से ले*, दूसरी जगह से खरीद*, दूसरी जगह से ख़रीद*, कहीं और से,
 மனம் மாறி*, திருப்பி*, திரும்ப எடு*, திரும்ப அனுப்ப*, ரத்து*, கேன்சல்*, ரிட்டர்ன்*,
 டெலிவரி நிறுத்து*, வாபஸ்*, திருப்பி அனுப்பு*, திருப்பி அனுப்பி*, திருப்பி எடு*, வாபஸ் அனுப்பு*,
 வாபஸ் எடு*, கம்பெனிக்கே*, கடைக்கே*, வந்த இடத்துக்கே*, ரிட்டர்ன் செய்*, ரிட்டன்*,
-கம்பெனிக்கு திருப்பி*, கம்பெனிக்கு திரும்ப*, டெலிவரி ஸ்டாப்*,
+கம்பெனிக்கு திருப்பி*, கம்பெனிக்கு திரும்ப*, டெலிவரி ஸ்டாப்*, வேற இடத்துல வாங்*, வேற இடத்தில வாங்*,
+வேற கடைல வாங்*, வேற கடையில வாங்*,
 """
 
 # A refusal, or the opposite when we just asked about sending it back.
@@ -474,9 +478,10 @@ a senior, any senior, koi senior, senior chahiye, senior venum, senior se, senio
 senior ko call, senior ko batao,
 बात करनी, बात करना, बात करवा*, बात करा*, इंसान, अधिकारी, मैनेजर, हेल्पलाइन, सीनियर से बात*,
 शिकायत करन*, शिकायत दर्ज*, शिकायत है, सीनियर को बुला*, सीनियर को फोन*, सीनियर चाहिए, सीनियर से,
-कोई सीनियर,
+कोई सीनियर, कस्टमर केयर, कस्टमर केअर, कस्टमर सर्विस,
 பேச வேண்டும், பேசணும், பேச வேணும், பேசவேண்டும், யாரிடமாவது, மேனேஜர், புகார் பண்ண*, புகார் செய்ய*,
 புகார் கொடுக்க*, கம்ப்ளைண்ட் பண்ண*, புகார் இருக்கு*, புகார் உள்ளது, சீனியர் கிட்ட*, சீனியர் வேணும்,
+கஸ்டமர் கேர்*, கஸ்டமர் சர்வீஸ்*,
 """
 
 # On its own this asks for a person. Next to a delivery request it is a note for the courier.
@@ -518,19 +523,21 @@ asli hai, fake, enna order, yaar neenga, evlo, evvalavu, what is in the parcel, 
 what is in it, whats in it, whats inside, what is inside, who sent it, who sent this,
 who is it from, which company, from which company, kisne bheja*, kahan se aaya, parcel mein kya hai,
 isme kya hai, andar kya hai, parcel la enna, enna irukku, kaun sa parcel, konsa parcel,
-kaunsa parcel,
+kaunsa parcel, enna product, enna item, enna parcel, total amount, whats the total,
+what is the total, amount to pay, how much to pay, how much do i pay, how much do i have to pay,
 कौन हैं, कौन है, कौन हो, कौन बोल*, कौन सा ऑर्डर, कौनसा ऑर्डर, क्या ऑर्डर, कितने का, कितने पैसे,
 कितने रुपये, कितना देना, यह क्या है, ये क्या है, किसने भेजा*, पार्सल में क्या है, इसमें क्या है,
 कौन सा पार्सल, कौनसा पार्सल, क्या मंगाया, क्या मँगाया, क्या मंगवाया, फ्रॉड, असली हो, असली है,
+क्या सामान, क्या आइटम, क्या प्रोडक्ट,
 எந்த ஆர்டர், என்ன ஆர்டர், யார் நீங்க*, நீங்கள் யார், எவ்வளவு, எவ்ளோ, என்ன பொருள், இது என்ன,
-யார் அனுப்பின*, என்ன இருக்கு,
+யார் அனுப்பின*, என்ன இருக்கு, என்ன ப்ராடக்ட்*, என்ன பார்சல்*,
 """
 
 where = """
 where is my, wheres my, where is the, where is it, when will, status, track*, kab aayega, kab ayega,
 kab aaega, kab milega, kab tak, kahan hai, kaha hai, eppo varum, enga irukku, where has my,
-track my, kab aayegi, kab ayegi, kitne baje aayega, kitne baje aaoge,
-कब आएगा, कब आयेगा, कब मिलेगा, कब तक, कहाँ है, कहां है, कितने बजे आएगा, कितने बजे आओगे,
+track my, kab aayegi, kab ayegi,
+कब आएगा, कब आयेगा, कब मिलेगा, कब तक, कहाँ है, कहां है,
 எப்போது வரும், எப்போ வரும், எப்ப வரும், எங்கே, எங்க இருக்கு,
 """
 
@@ -543,10 +550,14 @@ batati hoon, bataunga, bataungi, bata dunga, bata dungi, confirm karke, soch ke,
 sochta hoon, sochti hoon, puch ke, pooch ke, puchke, baat karke, dekh ke batata, thodi der mein,
 baad mein bata*, solren, yosichu, kettutu, ask my husband, ask my wife, ask my mother,
 ask my father, ask my son, ask my family, abhi nahi chahiye, not now, dont want it now,
-baad mein bhej*, baad me bhej*,
+baad mein bhej*, baad me bhej*, puchta hoon, puchti hoon, puch leta hoon, puch leti hoon, puch loon,
+puch lu, poochta hoon, poochti hoon, pooch leta hoon, pooch leti hoon, puch raha hoon,
+puch rahi hoon, asking my*, check with my*,
 बताता हूँ, बताता हूं, बताती हूँ, बताती हूं, बताऊँगा, बताऊंगा, बताऊँगी, बताऊंगी, सोचकर, सोच के,
-सोच कर, पूछकर, पूछ के, बाद में बता*, बाद में भेज*, अभी नहीं चाहिए,
-சொல்றேன், சொல்கிறேன், யோசிச்சு, கேட்டுட்டு, அப்புறம் சொல்*,
+सोच कर, पूछकर, पूछ के, बाद में बता*, बाद में भेज*, अभी नहीं चाहिए, पूछता हूँ, पूछता हूं, पूछती हूँ,
+पूछती हूं, पूछ लेता*, पूछ लेती*, पूछ लूँ, पूछ लूं, पूछ रहा*, पूछ रही*,
+சொல்றேன், சொல்கிறேன், யோசிச்சு, கேட்டுட்டு, அப்புறம் சொல்*, கேக்குறேன், கேட்கிறேன், கேட்டு சொல்*,
+கேட்டுக்கிட்டு,
 """
 
 concession = """
@@ -662,10 +673,11 @@ tomorrow, tomorrows, tmw, 2moro, kal, naalai, nalai, naalaikku,
 """
 
 day_after = """
-day after tomorrow, day after tom, day after, overmorrow, parso, kal ke baad, naalai marunaal,
-nalai marunal, nalanaiku, naalannaiku, marunaal, naalanniku, naalannikku, nalanniku, naalanikku,
-naalaikku marunaal, marunaalu, naalaniku, naalaanniku, naalaaniku, nalaniku, naalaanaiku,
-naalaikazhichu, naalai kazhichu, naalanaiku, naalanaikku, nalannaiku, naalaanaikku,
+day after tomorrow, day after tom, day following tomorrow, day following tom, day after, overmorrow,
+parso, kal ke baad, naalai marunaal, nalai marunal, nalanaiku, naalannaiku, marunaal, naalanniku,
+naalannikku, nalanniku, naalanikku, naalaikku marunaal, marunaalu, naalaniku, naalaanniku,
+naalaaniku, nalaniku, naalaanaiku, naalaikazhichu, naalai kazhichu, naalanaiku, naalanaikku,
+nalannaiku, naalaanaikku,
 परसों, परसो, कल के बाद,
 நாளை மறுநாள்*, நாளைக்கு மறுநாள்*, மறுநாள்*, நாளன்னை*, நாளான்னை*, நாளை மறு நாள், நாளன்னிக்கு,
 நாளை கழிச்சு, நாளை கழித்து, நாளான்னிக்கு, நாளானைக்கு, நாளாநைக்கு,
@@ -831,7 +843,7 @@ budhvar, guruvar, shukravar, shanivar, ravivar, toh, ya,
 """
 
 hinglish_weak = """
-aa, band, do, ha, han, ka, ke, ki, kar, le, lo, main, pass, se, ya,
+aa, band, do, ha, han, ka, ke, ki, kar, le, lo, main, pass, se, ya, bhai, yaar,
 """
 
 tanglish = """
@@ -869,16 +881,26 @@ shop is closed, office closed, dukan band, dukaan band, shop band, office band, 
 band rahega, band rahegi, kadai moodi*, closed ah, bad day, bad time, not a good day,
 not a good time, not possible, wont work, doesnt work, does not work, cant do, mushkil hai,
 possible nahi, mudiyathu, mudiyadhu, bank jaunga, bank jaungi, gym, have a call, have call,
-have calls, atm jaunga, atm jaungi, irukka maaten, irukka maattom, irukkamaattom,
+have calls, atm jaunga, atm jaungi, irukka maaten, irukka maattom, irukkamaattom, have work,
+have some work, got work, have office, have duty, have a shift, have shift, operation, mayke,
+maayke, duty hai, duty h, shift hai, shift h, dukaan pe rah*, dukan pe rah*, dukaan par rah*,
+dukan par rah*, kaam pe rah*, kaam par rah*, kaam pe ja*, gaon ja*, gaav ja*, shift iruk*,
+duty iruk*, velila po*, oorukku po*, ooruku po*, kovilukku po*, koviluku po*, yaarum irukka maa*,
+yaarum iruka ma*, yaarum illa, in another city, in a different city, dusre shehar me,
+dusre shehar mein, doosre shehar me, doosre shehar mein, vera oorla, vera oorula,
 बाहर, जाना है, काम है, शादी, नहीं रहूँगा, नहीं रहूंगा, नहीं रहूँगी, घर पर नहीं, व्यस्त, ऑफिस में,
 परीक्षा, इंटरव्यू, शादी है, फ्लाइट, ट्रेन, डॉक्टर, अस्पताल, पूजा, कैश आ जाएगा, पैसे आ जाएंगे,
 पैसे मिलेंगे, सैलरी, घर पर कोई नहीं, कॉलेज, स्कूल, फंक्शन, बंद है, बंद रहेगा, बंद रहेगी, दुकान बंद,
 ऑफिस बंद, मुश्किल है, मीटिंग, एग्जाम, एग्ज़ाम, बैंक जाऊँगा, बैंक जाऊंगा, बैंक जाना, जिम, बिजी,
-बिज़ी, एटीएम जाऊंगा, एटीएम जाऊँगा, एटीएम जाना, लौटूंगा, लौटूँगा, पैसे आ जाएँगे,
+बिज़ी, एटीएम जाऊंगा, एटीएम जाऊँगा, एटीएम जाना, पैसे आ जाएँगे, दफ्तर में, दफ़्तर में, ड्यूटी, शिफ्ट,
+शिफ़्ट, मायके, काम पर रह*, काम पर जा*, दुकान पर रह*, ऑपरेशन, हॉस्पिटल, गांव जा*, गाँव जा*,
+शहर से बाहर, दूसरे शहर में,
 வேலை இருக்கு, வேலை இருக்கிறது, வெளியூர்*, வெளியே, வெளில, ஊர்ல இல்ல, ஊரில் இல்லை, வீட்ல இருக்க மாட்*,
 வீட்டில் இருக்க மாட்*, கல்யாணம், கல்யாணத்து*, பரீட்சை, எக்ஸாம், ஆபீஸ்*, ஆஃபீஸ்*, ஆபிஸ்*, விசேஷம்,
 ஆஸ்பத்திரி*, டாக்டர், ஃப்ளைட், பணம் வரும், சம்பளம், வெளில போறேன், கடை மூடி*, மூடியிருக்*,
-மூடி இருக்*, முடியாது, பூஜை,
+மூடி இருக்*, முடியாது, பூஜை, யாரும் இருக்க மாட்ட*, யாரும் இருக்கமாட்ட*, யாரும் இல்ல*, ஊருக்கு போ*,
+ஊருக்குப் போ*, வெளியூர் போ*, கோவிலுக்கு போ*, கோவிலுக்குப் போ*, கோயிலுக்கு போ*, வெளிய போ*,
+வெளியே போ*, ஷிப்ட்*, ஷிஃப்ட்*, டூட்டி*, ட்யூட்டி*, ஆபரேஷன்*, ஹாஸ்பிடல்*, வேற ஊர்ல, வேற ஊருல,
 """
 
 wrong_address = """
@@ -888,14 +910,15 @@ address update, update address, address incorrect, incorrect address, address is
 address theek nahi, address sahi nahi, address maath*, address mathanum, address thappu,
 another address, different address, other address, office address, address has changed,
 address changed, to my office, at my office, moved to, shifted to, dusre address, doosre address,
-dusra address, dusre pate, office pe bhej*, doosre shehar, dusre shehar, dusre sheher,
-different city, another city, vera oor*, anga anuppa mudiyuma, i moved, we moved, i have moved,
+dusra address, dusre pate, office pe bhej*, anga anuppa mudiyuma, i moved, we moved, i have moved,
 we have moved, ive moved, weve moved, i shifted, we shifted, we have shifted, i have shifted,
-shift ho gaye, shift ho gaya, shift ho gayi, ghar badal*,
+shift ho gaye, shift ho gaya, shift ho gayi, ghar badal*, to another city, to a different city,
+dusre shehar bhej*, dusre shehar me bhej*, dusre shehar mein bhej*, dusre shehar ka address,
+moved city, changed city, vera oorukku*,
 पता गलत, गलत पता, पता बदल*, एड्रेस गलत, एड्रेस बदल*, पता सही नहीं, दूसरा पता, दूसरे पते,
-पता बदल गया, दूसरे शहर, घर बदल*, शिफ्ट हो*,
+पता बदल गया, घर बदल*, शिफ्ट हो*, दूसरे शहर भेज*, दूसरे शहर में भेज*,
 முகவரி தவறு, தவறான முகவரி, முகவரி மாற்ற*, முகவரி மாத்த*, அட்ரஸ் மாத்த*, அட்ரஸ் மாற்ற*, அட்ரஸ் தப்பு,
-அட்ரஸ் தவறு, வேற அட்ரஸ், வேறு முகவரி, வேற ஊர்*, அங்க அனுப்ப முடியுமா,
+அட்ரஸ் தவறு, வேற அட்ரஸ், வேறு முகவரி, அங்க அனுப்ப முடியுமா, வேற ஊருக்கு*,
 """
 
 right_address = """
@@ -912,9 +935,9 @@ same address dhaan, address correct dhaan,
 # See stop.py for how these are used.
 message_word = """
 message, messages, sms, text, texts, whatsapp, notification, notifications, spam, sandesh, sandes,
-mesej, whatsup, watsapp, pings, massages,
-मैसेज, मेसेज, मैसेजेस, संदेश, सन्देश, एसएमएस, व्हाट्सएप, मेसेजेस,
-மெசேஜ்*, செய்தி*, எஸ்எம்எஸ், குறுஞ்செய்தி*, வாட்ஸ்அப்*, மெஸேஜ்*,
+whatsup, watsapp, pings,
+मैसेज, मैसेजेस, संदेश, सन्देश, एसएमएस, व्हाट्सएप,
+மெசேஜ்*, செய்தி*, எஸ்எம்எஸ், குறுஞ்செய்தி*, வாட்ஸ்அப்*,
 """
 
 forbid = """
@@ -993,7 +1016,9 @@ charge aaguma,
 
 # Look like a discount word, but are not: "छूट गया" means left behind.
 not_concession = """
-phone chhoot*, offered, office, return offer*,
+phone chhoot*, offered, office, return offer*, cheaper from, cheaper at, cheaper in, cheaper on,
+cheaper elsewhere, cheaper outside, got it cheaper, sasta mil gaya, saste mein mil gaya,
+saste me mil gaya, sasta mila,
 छूट ग*,
 """
 
@@ -1169,9 +1194,60 @@ already paid, paid already, paid for already, i have paid, i paid online, i alre
 paid online already, payment done, payment is done, payment already done, payment completed,
 already debited, amount debited, money debited, amount already debited, money already debited,
 amount is debited, its prepaid order, it is a prepaid order, pay kar diya, payment kar diya,
-payment ho gaya, payment ho gayi, payment ho chuka, paise de diye, paise de chuka, paise kat gaye,
-paisa kat gaya, paise kat chuke, pay panniten, pay pannitten, payment panniten, payment pannitten,
-kaasu kattiten, panam katti*, already pay panniten,
-पेमेंट कर दिया, पेमेंट हो गया, पेमेंट हो गई, पैसे दे दिए, पैसे दे दिये, पैसे कट गए,
-பே பண்ணிட்டேன், பணம் கட்டிட்*, பணம் கொடுத்துட்*, காசு கொடுத்துட்*,
+payment ho gaya, payment ho gayi, payment ho chuka, paise de diye, paise kat gaye, paisa kat gaya,
+paise kat chuke, pay panniten, pay pannitten, payment panniten, payment pannitten, panam katti*,
+already pay panniten, kar diya payment, kar di payment, payment kar chuk*, payment ho chuki,
+paise de chuk*, pay panniyachu, pay panniyachi, kaasu katti*,
+पेमेंट कर दिया, पेमेंट हो गया, पेमेंट हो गई, पैसे दे दिए, पैसे दे दिये, पैसे कट गए, पेमेंट हो चुक*,
+पेमेंट कर चुक*, पैसे दे चुक*, भुगतान कर दिया, भुगतान हो गया, भुगतान हो चुका,
+பே பண்ணிட்டேன், பணம் கட்டிட்*, பணம் கொடுத்துட்*, காசு கொடுத்துட்*, கட்டியாச்சு, பே பண்ணியாச்சு,
+பேமெண்ட் பண்ணிட்*, பேமெண்ட் ஆயிடுச்சு,
+"""
+
+# The payment link or the payment itself did not work
+payment_trouble = """
+link not working, link not opening, link isnt opening, link isnt working, link doesnt work,
+link doesnt open, link didnt work, link wont open, link is not working, link is not opening,
+link is broken, link broken, link expired, link is expired, link failed, link kaam nahi*,
+link khul nahi*, link nahi khul*, link nahi chal*, link chal nahi*, link open nahi*, link nahi aaya,
+link nahi aayi, link nahi mila, link not received, didnt get the link, did not get the link,
+didnt get link, link not coming, payment fail*, payment is failing, payment not going,
+payment not working, payment is not going, payment is not working, payment nahi ho raha,
+payment nahi ho rahi, payment nahi ho pa*, payment nahi hua, payment ho nahi raha, payment atak*,
+payment stuck, payment is stuck, deducted twice, debited twice, charged twice, paid twice,
+double payment, double deduct*, do baar kat*, do baar paise kat*, paise do baar*, upi not working,
+upi failed, gpay not working, gpay failed, link open aagala, link work aagala, link velai seiyala,
+link varala, payment aagala,
+लिंक काम नहीं*, लिंक नहीं खुल*, लिंक खुल नहीं*, लिंक नहीं चल*, लिंक नहीं आया, लिंक नहीं मिला,
+पेमेंट फेल*, पेमेंट नहीं हो रहा, पेमेंट नहीं हो रही, पेमेंट नहीं हुआ, पैसे दो बार*, दो बार पैसे*,
+दो बार कट*,
+லிங்க் வேலை செய்ய*, லிங்க் ஓபன் ஆக*, லிங்க் திறக்க*, லிங்க் வரல*, பேமெண்ட் ஆகல*, பேமெண்ட் ஃபெயில்*,
+"""
+
+# Asks for an hour. We book a part of the day
+what_time = """
+kitne baje, kitne bje, what time, which time, exact time, when exactly, what hour, kis time,
+kis samay, ethana manikku, ethanai manikku, enna time, endha neram,
+कितने बजे, किस समय, किस टाइम,
+எத்தனை மணிக்கு, எத்தன மணிக்கு, எந்த நேரம், எந்த நேரத்துல,
+"""
+
+# Asks which address we have
+what_address = """
+which address, what address, what is my address, whats my address, address on file,
+address do you have, kaun sa address, konsa address, kaunsa address, kya address, address kya hai,
+address kya h, kaun sa pata, konsa pata, enna address, endha address,
+कौन सा पता, कौनसा पता, क्या पता है, पता क्या है, कौन सा एड्रेस, एड्रेस क्या है,
+எந்த அட்ரஸ், எந்த முகவரி, என்ன அட்ரஸ்,
+"""
+
+# Today, unless we have just offered a visit: then it is a yes
+right_now = """
+abhi bhej do, abhi bhejo, abhi bhejdo, abhi bhej dijiye, abhi bhejiye, abhi de do, abhi aa jao,
+abhi aao, abhi aaiye, abhi le aao, abhi lao, abhi aa sakte, abhi deliver kar*, send it right now,
+send it now, send right now, send now, deliver it now, deliver it right now, deliver now,
+deliver right now, come now, come right now, bring it now, bring it right now, ippave, ippove,
+ippo anuppunga, ippo vaanga, ippo kudunga, ippa vaanga, ippa anuppunga,
+अभी भेज दो, अभी भेजो, अभी भेज दीजिए, अभी भेजिए, अभी आ जाओ, अभी आओ, अभी ले आओ, अभी दे दो,
+இப்பவே, இப்போவே, இப்போ அனுப்புங்க, இப்ப அனுப்புங்க, இப்போ வாங்க, இப்ப வாங்க,
 """

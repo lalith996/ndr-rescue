@@ -25,6 +25,7 @@ export function Home() {
     try {
       const { id } = await api<{ id: string }>("/demo", "POST", { reason, language, lose_responses: lose });
       go(`/demo/${id}`);
+      window.scrollTo(0, 0); // the form is long, and the chat starts at the top
     } catch (e) {
       setFailed((e as Error).message);
       setBusy(false);

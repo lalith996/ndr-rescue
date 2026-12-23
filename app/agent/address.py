@@ -58,11 +58,11 @@ NUMBER_THEN_HOUSE = re.compile(
 
 BEFORE_PLACE = r"(?:near by|nearby|near to|near|nr\.?|opposite to|opposite|opp\.?|behind|beside|next to|in front of|close to|adjacent to|backside of)"
 JUST = r"(?:thik |theek |bilkul |just |ekdum |ठीक |बिल्कुल |एकदम )?"
-AFTER_PLACE = rf"(?:k[e]? {JUST}(?:paas|pas|pass|samne|saamne|piche|peeche|bagal|upar|uper|niche|neeche)(?: mein| me| hi)*|के {JUST}(?:पास|सामने|पीछे|बगल|नज़दीक|नजदीक|ऊपर|नीचे)(?: में| ही)*|அருகில்|அருகே|பக்கத்தில்|பக்கத்தில|பக்கத்துல|பக்கம்|எதிரில்|எதிரே|எதிர்ல|எதிர்புறம்|பின்னால்|பின்னாடி|மேல|மேலே|மேல்|கீழ|கீழே|kitta|pakkathula|pakkathila|pakkathil|pakathula|pakkam|arugil|edhire|ethire|edhirla|ethirla)"
+AFTER_PLACE = rf"(?:k[e]? {JUST}(?:paas|pas|pass|samne|saamne|piche|peeche|bagal|upar|uper|niche|neeche)(?: mein| me| hi)*|के {JUST}(?:पास|सामने|पीछे|बगल|नज़दीक|नजदीक|ऊपर|नीचे)(?: में| ही)*|அருகில்|அருகே|பக்கத்தில்|பக்கத்தில|பக்கத்துல|பக்கம்|எதிரில்|எதிரே|எதிர்ல|எதிர்புறம்|பின்னால்|பின்னாடி|(?:மேல|மேலே|மேல்|கீழ|கீழே)(?! வ)|kitta|pakkathula|pakkathila|pakkathil|pakathula|pakkam|arugil|edhire|ethire|edhirla|ethirla)"
 # "Bete ke paas" is near my son, not near a landmark.
 NOT_A_PLACE = re.compile(
     r"\b(?:missing|wrong|galat|nahi|not|chhuta|bete|beti|bhai|doctor|dr|mere|hamare|aapke|courier|uncle|aunty|dost|friend)\b"
-    r"|बेटे|बेटी|भाई|डॉक्टर|मेरे|हमारे|आपके|दोस्त|नहीं|गलत|என்|உங்க",
+    r"|बेटे|बेटी|भाई|डॉक्टर|मेरे|हमारे|आपके|दोस्त|नहीं|गलत|कूरियर|कुरियर|डिलीवरी|என்|உங்க|கூரியர்|டெலிவரி|delivery boy",
     re.IGNORECASE,
 )
 # "Appa kitta kekkanum", "guard ke paas de dena". But "Mother Dairy ke paas" is a place.
@@ -81,9 +81,10 @@ SENTENCE = re.compile(
     r"\b(?:is|are|was|were|since|because|cant|can't|cannot|pay|cheaper|wrong|correct|only|just add|add|tha|thi|hoon|karna|karni"
     r"|galat|baki|baaki|pincode|pin code|address|my|your|he|she|they|i|we|not working|\d+ days?|same (?:as|to|hai|thing|only)"
     r"|(?:by|in|give|paying) cash|cash (?:dunga|dungi|denge|de|on|ready)|(?:sahi|wahi|same|right|galat) (?:hai|h|tha)"
-    r"|likh (?:do|lo|dijiye|lijiye|dena|lena|diya|kar)|(?:kar|karo) (?:do|dijiye|dena|lo)|the rider|your rider)\b"
+    r"|likh (?:do|lo|dijiye|lijiye|dena|lena|diya|kar)|(?:kar|karo) (?:do|dijiye|dena|lo)|the rider|your rider"
+    r"|vandhu|vanthu|varanum|kudukk?anum|kodukk?anum)\b"
     r"|(?<!\S)(?:गलत|सही|वही|बाकी|पिन ?कोड|पता|एड्रेस|लिख(?:ो|ना|िए)?|जोड़(?:ो|ना)?|करना|था|थी|हूँ|பின் ?கோடு|அட்ரஸ்|முகவரி|சரி|தப்பு|தவறு"
-    r"|சேர்[^\s,.]*|சேத்து[^\s,.]*|[^\s,.]+(?:ங்க|ன்னு))(?=[\s,.]|$)",
+    r"|சேர்[^\s,.]*|சேத்து[^\s,.]*|வந்து|வரணும்|குடுக்கணும்|கொடுக்கணும்|[^\s,.]+(?:ங்க|ன்னு))(?=[\s,.]|$)",
     re.IGNORECASE,
 )
 # "landmark me X likh do", "landmark add karna tha - X", "लैंडमार्क के लिए X लिख लीजिए"
@@ -190,6 +191,17 @@ ENDS_IN_PLACE = re.compile(
     rf"^(?:\S+ ){{0,5}}(?:{NAMED}|{PLACES})$|^(?:hotel|cafe|cinema) (?:\S+ ?){{1,4}}$",
     re.IGNORECASE,
 )
+BUSINESS = re.compile(
+    r"(?<!\w)(?:stores?|shop|medicals?|pharmacy|chemists?|clinic|hospital|bank|school|college|academy|institute|hotel|restaurant|cafe|bakery|sweets|textiles?|silks|electronics|electricals|motors|garage"
+    r"|salon|parlou?r|boutique|studio|mart|supermarket|kirana|general|traders|trading|enterprises?|agenc(?:y|ies)|industries|tech|technologies|solutions|systems|software|services|consultancy|labs?"
+    r"|jewell?ers|furniture|hardware|opticals|tailors|library|gym|office|company|co|corp|inc|ltd|limited|pvt|llp|& sons|दुकान|स्टोर|मेडिकल|क्लिनिक|अस्पताल|स्कूल|कॉलेज|बैंक|होटल|कंपनी|ऑफिस"
+    r"|கடை|ஸ்டோர்\S*|மெடிக்கல்\S*|பேங்க்|வங்கி|ஹோட்டல்|ஸ்கூல்|பள்ளி|கம்பெனி|மருத்துவமனை|கிளினிக்)(?![\w\u0900-\u0dff])",
+    re.IGNORECASE,
+)
+OFFICE_FLOOR = re.compile(
+    r"(?:\d{1,2}(?:st|nd|rd|th)?|ground|first|second|third|fourth|fifth) floor|(?:office|suite|unit|level)\b",
+    re.IGNORECASE,
+)
 # Parts that can be corrected on their own: "3rd floor", "tower B", "sector 5", "street no 4".
 _NO = r"(?:(?: ?no| ?number| ?num| ?नंबर| ?नं)?[ .:]*)"
 _ID = r"(?:\d{1,3}[A-Za-z]?|[A-Za-z])"
@@ -209,10 +221,10 @@ SMALL_PARTS = {
     ),
 }  # fmt: skip
 AROUND_A_FLOOR = re.compile(
-    r"\b(?:lift (?:is )?(?:not working|broken|nahi|band|kharab)|no lift|i|im|i'm|am|we|we're|are|its|it's|is|my|our|the|on|in|at|to|live|lives|stay|deliver|come|there|please|flat|house|ghar|mera"
+    r"\b(?:lift (?:is )?(?:not working|broken|nahi|band|kharab|illa)|no lift|enga|en|veedu|naanga|i|im|i'm|am|we|we're|are|its|it's|is|my|our|the|on|in|at|to|live|lives|stay|deliver|come|there|please|flat|house|ghar|mera"
     r"|mere|hamara|main|mai|mein|me|pe|par|ko|ka|ke|hu|hun|hoon|hai|hain|rehta|rehte|rehti|rahta|rahte|rahti|dena|de|do|dijiye|aana|lana"
     r"|wala|wale|la|irukken|irukkom|irukku|vaanga|kudunga)\b|(?<!\S)(?:मैं|हम|में|पर|को|पे|हूँ|हूं|है|हैं|रहता|रहते|रहती|घर|मेरा|हमारा|देना|दो|आना|लिफ्ट नहीं"
-    r"|ல|நான்|இருக்கேன்|இருக்கோம்|இருக்கு|வாங்க|குடுங்க)(?!\S)",
+    r"|ல|எங்க|எங்கள்|என்|வீடு|வீட்டுல|நாங்க|நான்|இருக்கேன்|இருக்கோம்|இருக்கு|வாங்க|குடுங்க)(?!\S)",
     re.IGNORECASE,
 )
 STREET = re.compile(
@@ -226,6 +238,8 @@ INTRO = re.compile(
     r"|(?:my |the |full |correct |right |new |complete |actual )+(?:address|adress) (?:is|should be)\s+(?!wrong|not|incorrect|galat|missing|incomplete)"
     r"|(?:sahi|pura|poora|naya|mera) (?:address|pata)\s*(?:hai|ye hai|yeh hai)?\s+(?!galat|wrong)"
     r"|\b(?:road|street|building|society|colony|area|apartment|flat|house) name (?:is|hai)?\s+"
+    r"|\b(?:(?:my|our|the|new) )*(?:house|home|place) is (?:at |now )*(?=\d\S* [^\W\d])"
+    r"|\b(?:shifted|moved) (?:to|in|into) (?:at |a )?(?:(?:new|my|our) )*(?:(?:place|home|address|house)(?: at| is)?[,:]? )?(?=(?:flat|house|door|plot|room|shop|h\.? ?no|d\.? ?no)\b|\d+[a-z]?[,/-])"
     r"|\bit is\s+|\bits\s+|\bit's\s+|\bit should be\s+|(?:सही |पूरा |नया |मेरा )+(?:पता|एड्रेस)\s*(?:है|यह है|ये है|लिखिए|लिख लीजिए|लिखो|लिख लो|नोट कीजिए|नोट करें|नोट कर लो)?\s*[:\-,]?\s*(?!गलत)"
     r"|(?:சரியான |முழு |புதிய |புது |என் )+(?:முகவரி|அட்ரஸ்)(?: இது| இதுதான்)?\s*[:\-,]?\s*(?!தவறு))",
     re.IGNORECASE,
@@ -244,21 +258,22 @@ CHATTER = re.compile(
     r"|(?:full |correct |new |my |the )*(?:address|adress|pata|पता|முகவரி)(?: is| hai| है)?"
     r"|(?:wrong|galat|correct|right|sahi|use|instead of|earlier i gave|correct one is|new|old|likho|karo|change|to)(?: hai| है)?"
     r"|(?:(?:there is |there's )?(?:no|without) |the )?(?:lift|elevator|लिफ्ट|லிஃப்ட்)(?!\w).*"
-    r"|(?:sorry|ok|okay|yes|no|haan|nahi|ji|please|pls|hi|hello|thanks|हाँ|हां|जी|नहीं|माफ़ कीजिए|माफ कीजिए|ஆம்|சரி|இல்லை|மன்னிக்கவும்))$",
+    r"|(?:thappaa? pot\w*|தப்பா போட்\S*|galat (?:likh|daal|dal|de|bhej)\w*.*|(?:गलत|ग़लत) (?:लिख|डाल|दे|भेज)\S*.*|typo|my bad|my mistake|by mistake)"
+    r"|(?:oh+|oho+|ayyo|arre|are|सॉरी|सारी|ओह|ओहो|अरे|சாரி|ஸாரி|ஐயோ|அய்யோ|sorry|ok|okay|yes|no|haan|nahi|ji|please|pls|hi|hello|thanks|हाँ|हां|जी|नहीं|माफ़ कीजिए|माफ कीजिए|ஆம்|சரி|இல்லை|மன்னிக்கவும்))$",
     re.IGNORECASE,
 )
 # Trimmed from both ends of an address line.
 EDGE_NOISE = re.compile(
-    r"^(?:(?:but|lekin|add|also|bhi|then|wala|correct one|use|deliver|send|bring|come|bhej(?:o|na|do)?|to|at|it|is|its|the address|address|my|new|on|and|aur|please|pls|sorry|no|yes"
+    r"^(?:(?:but|lekin|add|also|bhi|then|wala|correct one|use|deliver|send|bring|come|bhej(?:o|na|do)?|to|at|it|is|its|the address|address|my|new|on|and|aur|please|pls|sorry|no|yes|oh+|oho+|ayyo|are|सॉरी|सारी|ओह|ओहो|अरे|சாரி|ஸாரி|ஐயோ|அய்யோ|thappaa? pottu?t?en|தப்பா போட்டுட்டேன்"
     r"|nahi|nhi|नहीं|illa|இல்ல|arre|haan|kindly|in|par|pe|ko|mein|main|i live|i stay|i am|we are|full|correct|sahi|ye|yeh|hai|है|और|कृपया|now|ab|अब|ippo|இப்போ|இப்ப|இப்போது)[\s:,\-]+)+"
-    r"|(?:[\s,\-]+(?:also|too|sir|ji|madam|bhai|bhaiya|सर|जी|भैया|சார்|bhi|likho|likh do|hai|है|par|pe|ko|mein|please|pls|and|aur|bhej|do|bhejo|deliver|kar|karo|में|पर|को|भेजो|भेज|दीजिए|and|with|la|le|ku|dhaan|thaan|ஆகும்))+$",
+    r"|(?:[\s,\-]+(?:also|too|sir|ji|madam|bhai|bhaiya|सर|जी|भैया|சார்|bhi|likho|likh do|hai|है|par|pe|ko|mein|please|pls|and|aur|bhej|do|bhejo|deliver|kar|karo|में|पर|को|भेजो|भेज|दीजिए|with|la|le|ku|dhaan|thaan|ஆகும்))+$",
     re.IGNORECASE,
 )
 # "Flat number is 203" on its own changes the number and keeps the street.
 HOUSE_ONLY = re.compile(
     r"^(?:(?:my|the|its?|new|correct|sahi|mera|naya) )*(flat|house|door|plot|room|unit|shop|makan|ghar|veetu|veettu|qr|qtr|quarter|फ्लैट|मकान|घर|प्लॉट|வீடு|வீட்டு|கதவு|பிளாட்)?"
     r"[ .]*(?:(?:ka|का) )?(?:(?:number|num|nambar|no|नंबर|எண்)(?![a-z])[ .]*)?(?:is|hai|है|:|-)?\s*"
-    r"((?:[A-Za-z][-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]{1,3})?)(?: (?:hai|है|thaan|dhaan|தான்))?$",
+    r"((?:[A-Za-z][-/ ]?)?\d{1,4}(?:[-/]?[A-Za-z0-9]{1,3})?)(?: (?:hai|है|thaan|dhaan|தான்|is (?:the |my )?(?:right |correct |new )?(?:number|no|one)|is (?:right|correct)))?$",
     re.IGNORECASE,
 )
 # "Flat 302, 400021, landmark nahi hai"
@@ -283,9 +298,20 @@ MEET_THERE = re.compile(
     r"^\s*(?:vandhu|vanthu|vandhutu|aakar|aake|aa kar|aa ke|pahunch kar|pahuch kar|and call|then call|வந்து|வந்துட்டு|आकर|आके|आ कर|पहुँच कर|पहुंचकर)(?![\w\u0900-\u0dff])",
     re.IGNORECASE,
 )
+# "Flat 12 pocket C, Green Park, metro station ke paas": they send all of it once more.
+WHOLE_ADDRESS = re.compile(
+    r"^(?:(?:my|the|its|it's|new|full|address|is|sorry|no|mera|meri) )*(?:flat|house|h\.? ?no|d\.? ?no|door|plot|makan|ghar|room|qtr|quarter|फ्लैट|मकान|घर|प्लॉट|வீடு|வீட்டு|பிளாட்|கதவு)"
+    r"\.?(?: ?(?:no|number|num|नंबर|எண்)\b)?[ .:#-]*\d[\w/-]*,? "
+    rf"(?!{AFTER_PLACE})\S+ \S",
+    re.IGNORECASE,
+)
+# "Mandir nahi masjid ke paas"
+OTHER_PLACE = re.compile(rf"^[^,]*\S\s+{_NOT},?\s+(?=\S)", re.IGNORECASE)
 NO_LANDMARK = re.compile(
     rf"^(?:no|none|nil|na|n/a|nothing|not needed|not required|no need|skip|leave it|dont know|don't know|do not know|not sure"
     rf"|no idea|(?:there is |there's |theres )?(?:no|not any) (?:{LANDMARK_WORD}|such).*|nahi+n?(?: hai)?(?: koi)?(?: {LANDMARK_WORD})?"
+    r"|(?:(?:you |u )?(?:can |just )?ask any(?:one|body)|any(?:one|body) (?:will|can) (?:tell|show|guide)|every(?:one|body) knows|kisi se bhi (?:puch|pooch)|koi bhi bata"
+    r"|किसी से भी पूछ|कोई भी बता|யாரை கேட்டாலும்|யார்கிட்ட கேட்டாலும்|yaara? kettalum).*"
     rf"|(?:pata|malum|maloom) nahi.*|(?:koi |kuch )?(?:{LANDMARK_WORD} )?(?:koi |kuch )?nahi+n?(?: hai| h)?|नहीं.*|(?:कोई |कुछ )?(?:{LANDMARK_WORD} )?नहीं.*|पता नहीं.*"
     rf"|(?:{LANDMARK_WORD} )?(?:எதுவும் )?(?:இல்லை|இல்ல|தெரியாது|வேண்டாம்).*|(?:{LANDMARK_WORD} )?(?:ethuvum )?(?:illa|illai|theriyathu|theriyala|venam)(?: .*)?)$",
     re.IGNORECASE,
@@ -300,7 +326,7 @@ LANDMARK_LEAD = re.compile(
     re.IGNORECASE,
 )
 LANDMARK_TAIL = re.compile(
-    r"(?:\s+(?:hai|h|है|there|nearby|near by|irukku|இருக்கு|(?:k[e]? |के )?(?:paas|pas|पास)(?: mein| me| में| hi)?|is there|only|padta|milega|dikhega|dekhiye|पड़ता|मिलेगा|दिखेगा|देखिए|paarunga|பாருங்க|இருக்குங்க|தான்|thaan))+$",
+    r"(?:\s+(?:(?:you |u )?can ask any(?:one|body)|kisi se bhi (?:puch|pooch)\w*(?: lo| lena| lijiye)?|hai|h|है|there|nearby|near by|irukku|இருக்கு|(?:k[e]? |के )?(?:paas|pas|पास)(?: mein| me| में| hi)?|is there|only|padta|milega|dikhega|dekhiye|पड़ता|मिलेगा|दिखेगा|देखिए|paarunga|பாருங்க|இருக்குங்க|தான்|thaan))+$",
     re.IGNORECASE,
 )
 
@@ -366,6 +392,8 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
         return not HOUSE_ONLY.match(chunk) and talks_of_other(NAMED_PLACE.sub(" ", chunk))
 
     text = AT_SIGN.sub("[NUMBER]", clean(text))
+    if asked == "landmark" and WHOLE_ADDRESS.match(text):
+        asked = "address"
     text = PHONE.sub("[NUMBER]", text)
     parts: dict[str, str] = {}
     text, same = REST_IS_SAME.subn("", NOT_STREET.sub(r"it is \2", text))
@@ -389,7 +417,7 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
         if place and not _asks_us(text) and ENDS_IN_PLACE.match(place):
             is_place = not talks_of_other(re.sub(r"\S+(?: \S+){0,3}$", "", place))
         if is_place and not any(p.search(text) for p in LANDMARKS[:1] + LANDMARKS[2:3]):
-            place = re.sub(rf"\s+{AFTER_PLACE}.*$", "", place, flags=re.IGNORECASE)
+            place = re.sub(rf"\s+{AFTER_PLACE}.*$", "", OTHER_PLACE.sub("", place), flags=re.I)
             if len(place) > 1:
                 return {**parts, "landmark": place}, "[ADDRESS]"
 
@@ -486,7 +514,9 @@ def _change_house(old: str, new: str) -> str:
     hidden = old
     for pattern in SMALL_PARTS.values():  # the 3 in "3rd floor" is not the house number
         hidden = pattern.sub(lambda m: "_" * len(m.group()), hidden)
-    current = re.search(rf"(?:(\w+)\s+(?:(?:no|number)\.?\s*)?)?{HOUSE_NUMBER.pattern}", hidden)
+    # Not \w+, which stops at the vowel signs of Hindi and Tamil.
+    label = r"([^\s,]+)\s+(?:(?:no|number|नंबर|எண்)\.?\s*)?"
+    current = re.search(rf"(?:{label})?{HOUSE_NUMBER.pattern}", hidden)
     if not current:
         return f"{number}, {old}"
     label = current[1] if current[1] and HOUSE_ONLY.match(f"{current[1]} 1") else None
@@ -511,7 +541,8 @@ def _find_landmark(text: str, asked: str, is_other_talk) -> tuple[str, tuple[int
     for i, pattern in enumerate(LANDMARKS):
         for m in reversed(list(pattern.finditer(text))):
             place = re.split(r"\s+(?:not|and not)\s", m[1].strip(), flags=re.IGNORECASE)[0]
-            place = _trim(AROUND_LANDMARK.sub("", AROUND_LANDMARK.sub("", place)))
+            place = OTHER_PLACE.sub("", AROUND_LANDMARK.sub("", AROUND_LANDMARK.sub("", place)))
+            place = _trim(place)
             place = re.sub(rf"\s+{AFTER_PLACE}$", "", LANDMARK_TAIL.sub("", place), flags=re.I)
             if len(place) < 3 or "[" in place or NOT_A_PLACE.search(place) or PERSON.match(place):
                 continue
@@ -579,7 +610,7 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
             line.append(_just_the_floor(kept))
             # "Kal shaam 2nd floor pe dena": the day has to stay readable.
             chunks[i] = chunks[i].replace(kept, " [ADDRESS] ") if other and kept else " [ADDRESS] "
-    if line and has_parts and (at := _name_before(chunks, is_other_talk)) is not None:
+    if line and has_parts and (at := _name_before(chunks, line[0], is_other_talk)) is not None:
         line.insert(0, _trim(chunks[at]))  # "WeWork, 5th floor, Embassy Park, 560038"
         chunks[at] = " [ADDRESS] "
     if not line and expecting and has_parts:  # "Shanti Niketan, near SBI ATM, 400021"
@@ -607,8 +638,12 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
     return found, head + "".join(chunks)
 
 
-def _name_before(chunks: list[str], is_other_talk) -> int | None:
-    """Where the name of a building, a shop or a company stands, right in front of the address."""
+def _name_before(chunks: list[str], line: str, is_other_talk) -> int | None:
+    """Where the name of a building, a shop or a company stands, right in front of the address.
+
+    People put their own name there too, and that has no place in an address. So a name has to
+    look like a business, or an office floor has to follow it.
+    """
     first = next(i for i in range(0, len(chunks), 2) if "[ADDRESS]" in chunks[i])
     if first < 2:
         return None
@@ -617,8 +652,12 @@ def _name_before(chunks: list[str], is_other_talk) -> int | None:
         return None
     if CHATTER.match(name) or SENTENCE.search(name) or is_other_talk(name):
         return None
-    is_name = not set(tokens(name).split()) & EVERYDAY
-    return first - 2 if is_name or ENDS_IN_PLACE.match(name) else None
+    if ENDS_IN_PLACE.match(name) or BUSINESS.search(name):
+        return first - 2
+    if set(tokens(name).split()) & EVERYDAY:
+        return None
+    is_firm = re.fullmatch(r"[A-Z&]{2,6}|[A-Z][a-z]+[A-Z]\w*", name) or OFFICE_FLOOR.match(line)
+    return first - 2 if is_firm else None
 
 
 def _just_the_floor(chunk: str) -> str:

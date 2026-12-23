@@ -432,3 +432,21 @@ en = "I do not have the courier's number, but I will ask them to call you before
 hinglish = "Mere paas courier ka number nahi hai, par main note kar deta hoon ki aane se pehle aapko call karein."
 hi = "मेरे पास कूरियर का नंबर नहीं है, पर मैं लिख देता हूँ कि आने से पहले आपको कॉल करें।"
 ta = "கூரியர் எண் என்னிடம் இல்லை. வருவதற்கு முன் உங்களை அழைக்குமாறு குறிப்பு எழுதுகிறேன்."
+
+[new_phone]
+en = "I cannot change the phone number myself, so I will pass it to our team."
+hinglish = "Phone number main khud nahi badal sakta, isliye team ko bata dunga."
+hi = "फ़ोन नंबर मैं खुद नहीं बदल सकता, इसलिए टीम को बता दूँगा।"
+ta = "தொலைபேசி எண்ணை என்னால் மாற்ற முடியாது, எங்கள் குழுவிடம் சொல்கிறேன்."
+
+[no_exact_time]
+en = "I can book the morning, afternoon or evening, but not an exact time."
+hinglish = "Main subah, dopahar ya shaam book kar sakta hoon, exact time nahi."
+hi = "मैं सुबह, दोपहर या शाम बुक कर सकता हूँ, ठीक-ठीक समय नहीं।"
+ta = "காலை, மதியம் அல்லது மாலை என்று பதிவு செய்ய முடியும், சரியான மணி நேரம் சொல்ல முடியாது."
+
+[address_on_file]
+en = "The parcel is addressed to {place}. I do not show the full address here, but you can send me the right one any time."
+hinglish = "Parcel {place} ke address par hai. Poora address main yahan nahi dikhata, par sahi address aap kabhi bhi bhej sakte hain."
+hi = "पार्सल {place} के पते पर है। पूरा पता मैं यहाँ नहीं दिखाता, पर सही पता आप कभी भी भेज सकते हैं।"
+ta = "பார்சல் {place} முகவரிக்கு உள்ளது. முழு முகவரியை இங்கே காட்டுவதில்லை, ஆனால் சரியான முகவரியை எப்போது வேண்டுமானாலும் அனுப்பலாம்."
