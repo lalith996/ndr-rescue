@@ -1,6 +1,6 @@
 # Everyday words that may be sent to Gemini, besides the ones in phrases.toml.
 # Anything not listed is replaced by [WORD], so a name, a street or a shop never leaves our
-# servers. Do not add words that are also names or places.
+# servers. Do not add words that are also names, or that streets are named after.
 
 able about above accept across actually after again against ago all allow almost alone already also always
 am among and angry another any anybody anymore anyone anything anyway are arrange arrive arrived as asked
@@ -28,9 +28,9 @@ reached reaching ready real really reason receive received refuse regarding rela
 returning right ring rush sad safe said same saw say saying school second see seen send sending sent service
 seven several shall she shift shop short should shouldnt show sick side since sir sister sit six size sleep
 sleeping slow small so some somebody someone something sometimes son soon sorry speak spoke staff stand start
-started station stay staying still stuck study such sure surgery switch take taken takes taking talk talking
-tell temple ten than thank that thats the their them then there these they thing things think thinking third
-this those though three through ticket till time tired to today together told tomorrow tonight too took town
+started stay staying still stuck study such sure surgery switch take taken takes taking talk talking
+tell ten than thank that thats the their them then there these they thing things think thinking third
+this those though three through ticket till time tired to today together told tomorrow tonight too took
 train travel travelling tried trip trouble true try trying twenty two uncle under understand unfortunately
 until up upset urgent us use used useful usual vacation very village visit visiting wait waited waiting wake
 walk want wanted wants was wasnt watch way we wear wedding week weekend weeks well went were werent what
@@ -47,9 +47,9 @@ isko isse itna jaana jaane jaata jab jaise jaldi jana jao jaroorat jarurat ja ja
 kahan kahin kal kam kar karke karna karne karo karta karte karwa kaun kaise ke khaali khana kharab khatam khud
 ki kisi kisne kitna kitne ko koi kuch kya kyon kyu kyun lagta le lekin lena lene liya log maa main manga mat
 matlab maine mein mera mere meri mila milega milna mujhe mummy na nahi naya ne neend neeche nikal paas paise
-paisa papa par parso parivaar pasand pata pe pehla pehle phir phone pooch puri pura purana raat raha rahe rahi
+paisa papa par parso parivaar pasand pata pe pehla pehle phir phone pooch pura purana raat raha rahe rahi
 rakh rakho ruk ruko sab sabhi sahi sakta sakte sakti samaan samajh samay saman sath se shaadi shaam shayad
-shuru sirf soch sona subah suna tab tabiyat tak tarah tatha tha the theek thi thoda thodi time to tu tum
+shuru sirf soch sona subah suna tab tabiyat tak tarah tatha teen tha the theek thi thoda thodi time to tu tum
 tumhara upar us uska uske usko usne waapas wahan wahi wajah wala wale wali waqt woh ya yaad yahan yahi ye yeh
 
 अकेला अकेले अगर अगला अगले अच्छा अच्छी अपना अपनी अपने अब अभी अलग आगे आज आता आती आते आना आप आपका आपकी आपके आपको

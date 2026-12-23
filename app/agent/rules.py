@@ -71,7 +71,7 @@ CHANGE_NOTHING = re.compile(
 NEVER_MIND = re.compile(r"(?<= )(?:koi baat nahi|कोई बात नहीं)(?= )")
 # "Mummy ne bola theek hai", after "let me ask my mother": now it is settled.
 THEY_SAID_OK = re.compile(
-    r"(?<= )(?:[^ |]+ (?:ne|ने) )?(?:bola|boli|kaha|बोला|बोली|कहा|said|says) (?:hai |है |ki |कि |it is |its |thats )?(?:theek|thik|ok|okay|yes|haan|fine|ठीक|हाँ|हां|ओके)(?: hai| है)?(?= )"
+    r"(?<= )(?:[^ |]+ (?:ne|ने) )?(?:bola|boli|kaha|बोला|बोली|कहा|said|says) (?:hai |है |ki |कि |it is |its |thats )?(?:theek|ok|okay|yes|haan|fine|ठीक|हाँ|हां|ओके)(?: hai| है)?(?= )"
     r"|(?<= )(?:ok|okay|seri|sari|சரி|ஓகே)(?: ?nu| ?nnu|ன்னு|னு)? (?:sonn[a-z]*|solliy?a+[a-z]*|solliten|சொன்ன[^ |]*|சொல்லிட்ட[^ |]*)(?= )"
 )
 FIRMLY = re.compile(  # "I am telling you for sure" is no "I will tell you"
@@ -81,13 +81,13 @@ PERCENT = re.compile(r"(?<!\d)(?!100)\d{1,3} ?(?:%|percent)")  # "100% sure" is 
 FIRST_NAME = " [name] "
 # "Ok, I will wait", but not "I will wait for my husband" or "paise aane tak wait karunga"
 WAITING_FOR = re.compile(
-    r" (?:tak|till|until|तक|varai[a-z]*|வரை[^ |]*) | for (?!it |you |u |delivery |(?:the |my )?(?:parcel|order|courier|delivery) )"
+    r" (?:tak|till|until|तक|varai[a-z]*|வரை[^ |]*) | for (?!it |you |delivery |(?:the |my )?(?:parcel|order|courier|delivery) )"
 )
 NOT_THE_CUSTOMER = re.compile(
     r" (?:im|am|i am|this is|its|there is|theres) (?:not|no) \[name\] (?!at )| no \[name\] (?:here|lives|at this)"
-    r"| \[name\] (?:nahi|nhi|nahin|नहीं) (?:hu|hoon|hun|bol[^ ]*|हूँ|हूं|हु|बोल[^ ]*) "
-    r"| \[name\] (?:ka|का) (?:number )?(?:nahi|nhi|नहीं) | (?:naan|நான்) \[name\] (?:illa|illai|இல்ல|இல்லை|இல்லைங்க) "
-    r"| (?:number|नंबर) (?:[^ |]+ )?(?:ka|का) (?:nahi|nhi|नहीं) "
+    r"| \[name\] (?:nahi|नहीं) (?:hoon|bol[^ ]*|हूँ|हूं|हु|बोल[^ ]*) "
+    r"| \[name\] (?:ka|का) (?:number )?(?:nahi|नहीं) | (?:naan|நான்) \[name\] (?:illa|illai|இல்ல|இல்லை|இல்லைங்க) "
+    r"| (?:number|नंबर) (?:[^ |]+ )?(?:ka|का) (?:nahi|नहीं) "
 )
 
 # Anything outside these lists counts as a word we did not understand.

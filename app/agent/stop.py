@@ -11,19 +11,19 @@ import re
 from app.agent.text import TAMIL_DONT, WORDS, clauses, phrases, tokens
 
 EMOJI = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
-SPELLINGS = re.compile(r"(?<= )(?:s[ |]*t[ |]*o+[ |]*p+(?: \|)?|stpo|sotp|stp|satop)(?= )")
+STOP_TYPED = re.compile(r"(?<= )(?:s[ |]*t[ |]*o+[ |]*p+(?: \|)?|stpo|sotp|stp|satop)(?= )")
 
 _MESSAGE = rf"(?:{phrases('message_word')})"
 _FORBID = rf"(?:{phrases('forbid')}|{TAMIL_DONT.pattern[len('(?<= )') : -len('(?= )')]})"
 _VERB = (
-    r"(?:messag(?:e|ing)|text(?:ing)?|msg(?:ing)?|sms|whatsapp(?:ing)?|contact(?:ing)?|"
+    r"(?:messag(?:e|ing)|text(?:ing)?|msging|sms|whatsapp(?:ing)?|contact(?:ing)?|"
     r"spam(?:ming)?|writ(?:e|ing)(?: to)?|ping(?:ing)?|disturb me)"
 )
 # Words that may stand between "message" and "mat bhejo".
 _BETWEEN = (
-    r"(?:ko|aur|ab|abhi|mujhe|hume|bhi|sab|ye|yeh|please|plz|pls|karna|kar|bhejna|bhej|bhejne|aana|karne|"
+    r"(?:ko|aur|ab|abhi|mujhe|hume|bhi|sab|ye|yeh|please|karna|kar|bhejna|bhej|bhejne|aana|karne|"
     r"को|अब|और|मुझे|भी|भेजना|भेज|करना|आना|करने|भेजने|எனக்கு|இனி|இனிமேல்|இனிமே|பண்ண|பண்றத|அனுப்ப[^ |]*|"
-    r"anuppa|panna|anupparatha|inimel|inime|enakku|enaku|um|edhuvum|எதுவும்|உம்|எந்த|ஒரு|வேற|எல்லாம்)"
+    r"anuppa|panna|anupparatha|inimel|inime|enakku|um|edhuvum|எதுவும்|உம்|எந்த|ஒரு|வேற|எல்லாம்)"
 )
 _THESE = (
     r"(?:ye|yeh|ये|यह|aur|और|mujhe|मुझे|koi|कोई|kuch|कुछ|this|these|the|your|sab|all|such|any|more)"
@@ -35,7 +35,7 @@ _MY_NUMBER = (
     r" (?:number|nambar|num|no|naam|name|contact|नंबर|नम्बर|नाम|நம்பர[^ |]*|நம்பர்|எண்ண?[^ |]*)"
 )
 _REMOVE = r"(?:eduthud[^ |]*|eduthuvid[^ |]*|எடுத்துடு[^ |]*|எடுத்துவிடு[^ |]*|remove|delete|hata[^ |]*|nikal[^ |]*|हटा[^ |]*|डिलीट|रिमूव|निकाल[^ |]*|நீக்[^ |]*|டெலிட்|neek[^ |]*)"
-_SMALL = r"(?: (?:ko|se|ah|a|ai|abhi|please|now|jaldi|turant|yahan|bhi|को|से|अभी|यहाँ|உடனே)){0,3}"
+_SOON = r"(?: (?:ko|se|ah|a|ai|abhi|please|now|jaldi|turant|yahan|bhi|को|से|अभी|यहाँ|உடனே)){0,3}"
 # "mera number apni list se", "en number ah list la irundhu"
 _OFF_THE_LIST = (
     r"(?: [^ |]+){0,3} (?:list|database|system|records?|group|contacts|लिस्ट|सूची|सिस्टम|லிஸ்ட்[^ |]*|பட்டியல[^ |]*)"
@@ -65,7 +65,7 @@ ASKS_US_TO_STOP = [
     # "quit messaging me", "don't call or message me", but not "they don't contact me"
     re.compile(
         _not_after("they boys guys rider riders courier couriers people team never wont cant i")
-        + r" (?:please |pls |plz |kindly )?(?:stop|quit|cease|dont|do not|never|no need to|need not)"
+        + r" (?:please |kindly )?(?:stop|quit|cease|dont|do not|never|no need to|need not)"
         r"(?: (?:ever|keep|even|you dare|you dare to|you ever))?(?: (?:call|calling|phone|text|texting) (?:or|and|nor))?"
         rf" {_VERB}(?= )"
     ),
@@ -82,19 +82,19 @@ ASKS_US_TO_STOP = [
     # "no messages please", but not "I got no message" or "no message, no call"
     re.compile(
         _not_after("got had was were there received get saw see koi is") + r" (?:no|not)"
-        rf" (?:more |any |further )?{_MESSAGE}(?= (?:\| )?(?:please|pls|plz|thanks|anymore|again|now)|(?: \|)? $)"
+        rf" (?:more |any |further )?{_MESSAGE}(?= (?:\| )?(?:please|thanks|anymore|again|now)|(?: \|)? $)"
     ),
     # "message mat bhejo", "aage se message nahi aana chahiye", "மெசேஜ் அனுப்பாதீங்க"
     re.compile(rf"(?<= ){_MESSAGE}(?: {_BETWEEN})* {_FORBID}(?= )(?! bh[ou]+l)(?!{_HAPPENED})"),
     # "mat bhejo message", "bas karo ye messages"
     re.compile(
-        rf"(?<= )(?:(?:mat|na|मत|न|ना) (?:bhej|kar|kr|भेज|कर)[^ |]*|bas kar[^ |]*|bas kro|बस कर[^ |]*|"
-        rf"{phrases('stop_word')})(?: {_THESE})* {_MESSAGE}(?= )(?! (?:kar|kr|bhej|do |de |कर|भेज|दो|pann|பண்|அனு))"
+        rf"(?<= )(?:(?:mat|na|मत|न|ना) (?:bhej|kar|भेज|कर)[^ |]*|bas kar[^ |]*|बस कर[^ |]*|"
+        rf"{phrases('stop_word')})(?: {_THESE})* {_MESSAGE}(?= )(?! (?:kar|bhej|do |de |कर|भेज|दो|pann|பண்|அனு))"
     ),
     # "ab aur message nahi"
     re.compile(
         rf"(?<= )(?:ab|aur|aage se|अब|और|आगे से|இனி|இனிமேல்|இனிமே)(?: {_THESE})* {_MESSAGE}"
-        r" (?:nahi|nhi|nahin|नहीं|नही)(?=(?: please| plz| pls| ji)?(?: \|)? $)"
+        r" (?:nahi|नहीं|नही)(?=(?: please| ji)?(?: \|)? $)"
     ),
     # "contact na karo"
     re.compile(
@@ -102,14 +102,14 @@ ASKS_US_TO_STOP = [
     ),
     # "I don't wish to receive anything from you", "enough msgs, dont send more"
     re.compile(
-        r"(?<= )(?:dont|do not|never) (?:want|wish|like|need)(?: to)? (?:get|receive|have|hear) (?:anything|something|stuff) from (?:you|u|dellivery)(?= )"
+        r"(?<= )(?:dont|do not|never) (?:want|wish|like|need)(?: to)? (?:get|receive|have|hear) (?:anything|something|stuff) from (?:you|dellivery)(?= )"
     ),
     re.compile(
-        rf"(?<= ){_MESSAGE} (?:\| )?(?:please |pls |plz )?(?:dont|do not|stop) (?:send|sending)(?: me| us)?(?: any)? ?(?:more|again|anymore|these|them)(?= )"
+        rf"(?<= ){_MESSAGE} (?:\| )?(?:please )?(?:dont|do not|stop) (?:send|sending)(?: me| us)?(?: any)? ?(?:more|again|anymore|these|them)(?= )"
     ),
     # "mera number hata do", "remove my number", "என் நம்பரை நீக்குங்க"
     re.compile(
-        rf"(?<= ){_MY_NUMBER}(?:{_SMALL} {_REMOVE}|{_OFF_THE_LIST} (?:{_REMOVE}|எடுத்து[^ |]*|eduthu[^ |]*))(?= )"
+        rf"(?<= ){_MY_NUMBER}(?:{_SOON} {_REMOVE}|{_OFF_THE_LIST} (?:{_REMOVE}|எடுத்து[^ |]*|eduthu[^ |]*))(?= )"
     ),
     re.compile(r"(?<= )நம்பர[^ |]* நீக்[^ |]*"),
     re.compile(
@@ -141,7 +141,7 @@ SENDING = re.compile(
     r"|भेजना|भेजने|भेजो|भेज|दो|देना|करना|करने|करो|कर|आना|आने|होना|होने|चाहिए|(?:pan|anup)[a-z]*(?:ra|re|ri)[a-z]*|anuppa|panna|varadha?|varradhu"
     r"|பண்[^ |]*|அனுப்[^ |]*|வர்ற[^ |]*|வர|in|on|to|from|of|the|these|this|those|your|any|all|such|more|further|me|us|please|now"
     r"|ye|yeh|ab|aur|mujhe|hume|sab|saare|koi|pe|par|yaar|yar|faltu|bekar|roz|baar|bar|bhi|ji|bhai|tum|aap|apne|apna|आप|ये|यह|अब|और|मुझे|हमें|सब"
-    r"|सारे|कोई|पर|पे|यार|फालतू|रोज़?|बार|भी|जी|enakku|enaku|inimel|inime|indha|intha|la|ku|எனக்கு|இனிமேல்|இனிமே|இந்த|ல)(?= )"
+    r"|सारे|कोई|पर|पे|यार|फालतू|रोज़?|बार|भी|जी|enakku|inimel|inime|indha|intha|la|ku|எனக்கு|இனிமேல்|இனிமே|இந்த|ல)(?= )"
 )
 # "Bas message kar dena", "call mat karo, message karo": they want one.
 PLEASE_MESSAGE = re.compile(
@@ -150,7 +150,7 @@ PLEASE_MESSAGE = re.compile(
 )
 # "Message pe message, bas karo ab": close enough to ask, not to act on.
 CLOSE = re.compile(
-    rf"(?<= ){_MESSAGE}(?: (?!call|calls|phone|कॉल|फोन|फ़ोन|கால்|போன்)[^ ]+){{0,5}} (?:{_FORBID}|bas kar[^ |]*|bas kro|बस कर[^ |]*|{phrases('stop_word')}|podhum|pothum|போதும்)(?= )"
+    rf"(?<= ){_MESSAGE}(?: (?!call|calls|phone|कॉल|फोन|फ़ोन|கால்|போன்)[^ ]+){{0,5}} (?:{_FORBID}|bas kar[^ |]*|बस कर[^ |]*|{phrases('stop_word')}|podhum|pothum|போதும்)(?= )"
 )
 # "Mera whatsapp band ho gaya tha" says why they were silent.
 IT_BROKE = re.compile(
@@ -164,10 +164,10 @@ BOTHER = re.compile(
     rf"(?<= )(?:(?:stop|quit|dont|do not|never) (?:{phrases('bother_word')})(?: me| us)?(?! yourself)"
     rf"|(?:{phrases('bother_word')})(?: {_BETWEEN})* {_FORBID})(?= )(?! ho | hoiye | हो )"
 )
-NO_MORE = re.compile(r" no more (?=please |pls |plz |\| |$)")
+NO_MORE = re.compile(r" no more (?=please |\| |$)")
 # "Stop or I will complain", "please stop, I already told you"
 GOES_ON = re.compile(
-    r"^(?:or|and|i|please|pls|plz|now|it|this|immediately|already|else|ya|varna|nahi to|seriously|here)$"
+    r"^(?:or|and|i|please|now|it|this|immediately|already|else|ya|varna|nahi to|seriously|here)$"
 )
 
 
@@ -188,7 +188,7 @@ def _only_about_messages(clause: str) -> bool:
 
 def wants_silence(text: str, asked: str) -> tuple[str | None, str]:
     """Return "yes", "maybe" or None, and whatever else the message says."""
-    t = SPELLINGS.sub("stop", tokens(EMOJI.sub(" ", text)))
+    t = STOP_TYPED.sub("stop", tokens(EMOJI.sub(" ", text)))
     for pattern in ASKS_US_TO_STOP:
         if m := pattern.search(t):
             return "yes", WORDS.from_now.sub(" ", f"{t[: m.start()]} | {t[m.end() :]} ")

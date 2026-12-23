@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from app import llm
+from app.agent.address import NAMED
 from app.agent.chat import Case, Memory
 from app.agent.reading import Reading
 from app.agent.rules import read
@@ -29,6 +30,7 @@ NAMES_IN_CAPITALS = {
     "mann",
     "badal",
 }
+SURNAMES = {"de", "kar", "seri", "court"}  # "ask Mr De", but "De do" at the start is Hindi
 AGREEING = {"deliver", "prepaid", "cash", "thanks"}  # what people say along with a yes
 # "Is this address right?" "Yes, change it": change it to that one. Next to a visit it is a no.
 _YES = (
@@ -67,15 +69,27 @@ def _known_words() -> tuple[set[str], tuple[str, ...]]:
 
 KNOWN, STEMS = _known_words()
 CLOCK = re.compile(
-    r"\d{1,2}(?::\d\d)?\s?(?:am|pm|baje|bje|बजे|மணி\S*|o'?clock)(?!\w)", re.IGNORECASE
+    r"\d{1,2}(?::\d\d)?\s?(?:am|pm|baje|bje|बजे|o'?clock"
+    r"|மணி(?:க்கு|க்குள்ள?|க்குள்|வரை|வரைக்கும்|யில்|யிலிருந்து|ல|லிருந்து|தான்)?)(?![\w\u0900-\u0dff])",
+    re.IGNORECASE,
 )
 # Phone numbers get spelled out too: "nine eight seven six ..."
 _DIGIT = (
     "zero|one|two|three|four|five|six|seven|eight|nine|shunya|ek|do|teen|char|chaar|paanch|panch"
-    "|che|chhe|chhah|saat|aath|nau|शून्य|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ"
+    "|che|chhe|chhah|saat|aath|nau|onnu|rendu|moonu|naalu|anju|aaru|ezhu|ettu|ombadhu|double|triple|dabal|oh"
+    "|शून्य|ज़ीरो|जीरो|एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|डबल|ट्रिपल"
+    "|பூஜ்ஜியம்|ஒன்று|ஒண்ணு|இரண்டு|ரெண்டு|மூன்று|மூணு|நான்கு|நாலு|ஐந்து|அஞ்சு|ஆறு|ஏழு|எட்டு|ஒன்பது|ஒம்பது|டபுள்"
 )
-SPELLED = re.compile(rf"(?<!\S)(?:(?:{_DIGIT})[\s,-]+){{3,}}(?:{_DIGIT})(?!\S)", re.IGNORECASE)
-PIECES = re.compile(r"(\[[A-Z]+\]|[\s,.!?।;:()\-–—…/\"]+)")
+SPELLED = re.compile(
+    rf"(?<![^\s,])(?:(?:{_DIGIT})[\s,-]+)+(?:{_DIGIT})(?![^\s,.!?])", re.IGNORECASE
+)
+# "Temple Road" is made of everyday words and still says where somebody lives.
+STREET = re.compile(
+    r"(?<!\S)(?:(?!(?:the|my|main|a|ye|yeh|is|on|in|at|near|to|ke|ki|ka)\s)[^\s,.\[\]]+\s+){1,2}"
+    rf"(?:{NAMED}|town)(?![\w\u0900-\u0dff])",
+    re.IGNORECASE,
+)
+WORD_BREAKS = re.compile(r"(\[[A-Z]+\]|[\s,.!?।;:()\-–—…/\"]+)")
 
 
 async def understand(
@@ -120,8 +134,11 @@ def mask(text: str, case: Case) -> str:
         clocks.append(m.group())
         return " [CLOCK] "
 
-    out = []
-    for piece in PIECES.split(CLOCK.sub(keep_clock, SPELLED.sub("[NUMBER]", text))):
+    digits = [word for run in SPELLED.findall(text) for word in re.split(r"[\s,-]+", run)]
+    if len(digits) > 2:  # "nine eight seven, call six five four"
+        text = SPELLED.sub("[NUMBER]", text)
+    out: list[str] = []
+    for piece in WORD_BREAKS.split(CLOCK.sub(keep_clock, STREET.sub("[WORD]", text))):
         word = tokens(piece).strip(" |")
         if piece == "[CLOCK]":
             out.append(clocks.pop(0))
@@ -133,13 +150,19 @@ def mask(text: str, case: Case) -> str:
             word in names
             or _bare(piece) in BARE_NAMES
             or (word in NAMES_IN_CAPITALS and piece.lstrip("*_~'\"")[:1].isupper())
+            or (word in SURNAMES and piece[:1].isupper() and _in_mid_sentence(out))
         ):
             out.append("[WORD]")
         elif word in KNOWN or _has_known_stem(word):
-            out.append(piece)
+            # Vanga is a name, "vanga" a way to spell "vaanga": only our own spelling goes out.
+            out.append(piece if piece.lower() in KNOWN or " " in word else word)
         else:
             out.append("[WORD]")
     return re.sub(r"\s+", " ", "".join(out)).strip()
+
+
+def _in_mid_sentence(before: list[str]) -> bool:
+    return bool(re.search(r"[^.!?।\n]\s*$", "".join(before)))
 
 
 def _bare(word: str) -> str:
@@ -157,7 +180,7 @@ def _has_known_stem(word: str) -> bool:
 
 def says_enough(masked: str) -> bool:
     """A message that is mostly blanks tells Gemini nothing, so do not ask."""
-    words = [w for w in PIECES.split(masked) if tokens(w).strip(" |") and w not in OUR_TAGS]
+    words = [w for w in WORD_BREAKS.split(masked) if tokens(w).strip(" |") and w not in OUR_TAGS]
     return len(words) >= 2 and len(words) >= len(re.findall(r"\[(?:WORD|NUMBER)\]", masked))
 
 

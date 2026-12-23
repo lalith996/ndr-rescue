@@ -290,7 +290,8 @@ class Chat:
                 return self._declined()
         elif changed or self._answers_our_question(r):
             return await self._next_step()
-        self._side_answer(r)
+        if m.status != "human":
+            self._side_answer(r)
 
     def _settle_meaning(self, r: Reading) -> None:
         """Some words mean opposite things, depending on what we asked."""

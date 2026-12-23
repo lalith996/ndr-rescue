@@ -10,8 +10,8 @@ from datetime import datetime
 from app.agent.text import TAMIL_DONT, WORDS, clauses, phrases
 from app.agent.when import read_when
 
-_RETURN = r"(?:return|returning|wapas|wapis|वापस|रिटर्न|ரிட்டர்ன்|திருப்பி|thiruppi)"
-_CANCEL = r"(?:cancel|cancle|stop|रद्द|कैंसल|कैंसिल|बंद|கேன்சல்|ரத்து|நிறுத்து[^ |]*|band)"
+_RETURN = r"(?:return|returning|wapas|वापस|रिटर्न|ரிட்டர்ன்|திருப்பி|thiruppi)"
+_CANCEL = r"(?:cancel|stop|रद्द|कैंसल|कैंसिल|बंद|கேன்சல்|ரத்து|நிறுத்து[^ |]*|band)"
 # "Abhi nahi chahiye, baad me bhejna" puts it off. "Ab nahi chahiye" means no.
 NOT_NOW = re.compile(r"(?<= )(?:abhi|now|right now|today|अभी|इस समय|இப்போ|இப்ப|ippo|ippa)(?= )")
 SOME_DAY = re.compile(

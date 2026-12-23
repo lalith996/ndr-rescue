@@ -172,7 +172,7 @@ ENDS_IN_PLACE = re.compile(
 # Parts that can be corrected on their own: "3rd floor", "tower B", "sector 5", "street no 4".
 _NO = r"(?:(?: ?no| ?number| ?num| ?नंबर| ?नं)?[ .:]*)"
 _ID = r"(?:\d{1,3}[A-Za-z]?|[A-Za-z])"
-PIECES = {
+SMALL_PARTS = {
     "floor": re.compile(
         r"(?<!\S)(?:\d{1,2}(?:वीं|वी|री|ली)? ?|(?:पहली|दूसरी|तीसरी|चौथी|पाँचवीं|पांचवीं) )(?:मंज़िल|मंजिल)(?![^\s,.])"
         r"|(?<!\S)(?:\d{1,2}(?:வது|ஆவது)? ?|(?:முதல்|இரண்டாவது|ரெண்டாவது|மூன்றாவது|மூணாவது) )மாடி(?![^\s,.])|"
@@ -310,7 +310,7 @@ POINTS_BACK = re.compile(
 
 def is_piece(line: str) -> bool:
     """Only a house number, a floor, a tower: it changes an address but is not one."""
-    for pattern in PIECES.values():
+    for pattern in SMALL_PARTS.values():
         line = pattern.sub(" ", line)
     line = _trim(re.sub(r"\s+", " ", line).strip(" ,"))
     return not line or bool(HOUSE_ONLY.match(line))
@@ -431,7 +431,7 @@ def merge_line(old: str, new: str) -> str:
     if HOUSE_ONLY.match(new):
         return _change_house(old, new)
     if is_piece(new):
-        for kind, pattern in PIECES.items():
+        for kind, pattern in SMALL_PARTS.items():
             if piece := pattern.search(new):
                 old = _change_piece(old, piece.group(), kind)
                 new = pattern.sub(" ", new)
@@ -452,7 +452,7 @@ def _change_house(old: str, new: str) -> str:
     house = HOUSE_ONLY.match(new)
     number = " ".join(p for p in ((house[1] or "").capitalize(), house[2]) if p)
     hidden = old
-    for pattern in PIECES.values():  # the 3 in "3rd floor" is not the house number
+    for pattern in SMALL_PARTS.values():  # the 3 in "3rd floor" is not the house number
         hidden = pattern.sub(lambda m: "_" * len(m.group()), hidden)
     current = re.search(rf"(?:(\w+)\s+(?:(?:no|number)\.?\s*)?)?{HOUSE_NUMBER.pattern}", hidden)
     if not current:
@@ -465,8 +465,8 @@ def _change_house(old: str, new: str) -> str:
 
 
 def _change_piece(old: str, piece: str, kind: str) -> str:
-    if PIECES[kind].search(old):
-        return PIECES[kind].sub(lambda _: piece, old, count=1)
+    if SMALL_PARTS[kind].search(old):
+        return SMALL_PARTS[kind].sub(lambda _: piece, old, count=1)
     house, *rest = old.split(", ")
     if kind in ("floor", "tower") and HOUSE_NUMBER.search(house):
         return ", ".join([house, piece, *rest])
@@ -528,7 +528,7 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
         strong = (
             (number and word)
             or (labelled and labelled[1])
-            or any(p.search(chunk) for p in PIECES.values())
+            or any(p.search(chunk) for p in SMALL_PARTS.values())
             or ((number or word) and not other and (has_parts or expecting or intro or line))
         )
         continues = line and not other
@@ -562,7 +562,7 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
         return "", text
     # One loose number or word is not an address unless we asked for one.
     house = HOUSE_ONLY.match(found)
-    piece = is_piece(found) and any(p.search(found) for p in PIECES.values())
+    piece = is_piece(found) and any(p.search(found) for p in SMALL_PARTS.values())
     enough = len(line) > 1 or _is_full_line(found) or piece or (house and house[1])
     if not (has_parts or expecting or intro) and not enough:
         return "", text
@@ -571,7 +571,7 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
 
 def _just_the_floor(chunk: str) -> str:
     """ "Im on the 3rd floor", "3rd floor pe hu lift nahi hai": the sentence is not the address."""
-    piece = next((m for p in PIECES.values() if (m := p.search(chunk))), None)
+    piece = next((m for p in SMALL_PARTS.values() if (m := p.search(chunk))), None)
     if not piece:
         return chunk
     rest = AROUND_A_FLOOR.sub(" ", f"{chunk[: piece.start()]} {chunk[piece.end() :]}")

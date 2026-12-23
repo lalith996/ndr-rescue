@@ -1,285 +1,389 @@
 # Phrases the agent understands, by meaning. Plain text so the NDR desk can extend it.
 # One entry covers a whole word or phrase; a trailing * also matches any ending, which Hindi
-# and Tamil need. Apostrophes are dropped before matching, so write "dont".
+# and Tamil need. Apostrophes are dropped before matching, so write "dont". Other spellings of a
+# word ("nhi", "pls") belong in text.py, once, and then count everywhere.
 
 yes = """
-yes, yeah, yep, yup, yea, yess, ya, yes please, do it, ok, okay, okey, okk, k, kk, sure, correct, right, exactly,
-same, confirm, confirmed, done, fine, perfect, great, sounds good, sounds great, looks good, thats good,
-thats it, thats right, thats correct, all good, go ahead, please do, alright, absolutely, book it, confirm
-it, works, that works, works for me, fine with me, haan, han, haa, ha, hn, hnji, hanji, haanji, ji, sahi,
-sahi hai, theek, thik, thk, theek hai, thik hai, bilkul, ekdum, pakka, chalega, yahi, yehi, wahi, vahi,
-done hai, kar do, kardo, krdo, kr do, kar dijiye, ho jayega, aama, aam, aamaa, aamam, seri, sari, seringa,
-ok thaan, adhe, irukkattum,
+yes, yeah, yep, yup, yea, yess, ya, yes please, do it, ok, okay, okey, okk, k, kk, sure, correct,
+right, exactly, same, confirm, confirmed, done, fine, perfect, great, sounds good, sounds great,
+looks good, thats good, thats it, thats right, thats correct, all good, go ahead, please do,
+alright, absolutely, book it, confirm it, works, that works, works for me, fine with me, haan, han,
+ha, ji, sahi, sahi hai, theek, theek hai, bilkul, ekdum, pakka, chalega, yahi, yehi, wahi, vahi,
+done hai, kar do, kardo, kar dijiye, ho jayega, aama, aam, aamaa, aamam, seri, sari, seringa,
+ok thaan, adhe, irukkattum, will be home, will be at home, ill be home, ill be at home,
+ill be there, be waiting, see you, noted, proceed, please proceed, go ahead and book, agreed,
+ghar pe hoon, ghar pe hi hoon, ghar par hoon, ghar pe rahunga, ghar pe rahungi, ghar pe hi rahunga,
+ghar pe hi rahungi, ghar par rahunga, ghar par rahungi, ghar pe honge, ghar pe hongi, y, yo, okie,
+thats fine, that is right, that is fine, haan haan, theek h, sahi h, rahega, theek rahega,
+veetla iruppen, correct thaan, jee haan, jee, good, very good, all right, thats perfect,
+that is perfect, thats great, ithuthan, idhu dhaan, adhu dhaan, go for it, done deal, its a deal,
+everything is right, everything is correct, everything is fine, everything is ok,
+everything looks right, all correct, sab sahi hai, sab theek hai, ellam correct*, ellam sari,
+ellam seri, ellam ok, aang, aam pa, aama pa, confirmed from my side, from my side ok, aamanga,
+aamaanga, amam, aamaam, ama, podunga, pannidunga, book pannunga, book pannidunga, confirm pannunga,
+confirm pannidunga, aagattum, okeynga,
 हाँ, हां, हा, हाँजी, जी, जी हाँ, जी हां, सही, ठीक, एकदम, यही, वही, बिल्कुल, बिलकुल, पक्का, चलेगा,
-कर दो, कर दीजिए, ओके, यस, कन्फर्म,
-ஆம், ஆமாம், ஆமா, ஆமாங்க, சரி, சரிங்க, சரிதான், ஓகே, ஓக்கே, உறுதி, பண்ணுங்க, செய்யுங்கள், கரெக்ட், எஸ்,
-இருக்கட்டும், இதுவே, அதே, அப்படியே,
+कर दो, कर दीजिए, ओके, यस, कन्फर्म, घर पर रहूँगा, घर पर रहूंगा, घर पर रहूँगी, घर पर रहूंगी,
+ठीक रहेगा, सब सही है, सब ठीक है, ओके डन, डन, येस, जी बिल्कुल,
+ஆம், ஆமாம், ஆமா, ஆமாங்க, சரி, சரிங்க, சரிதான், ஓகே, ஓக்கே, உறுதி, பண்ணுங்க, செய்யுங்கள், கரெக்ட்,
+எஸ், இருக்கட்டும், இதுவே, அதே, அப்படியே, வீட்டில் இருப்பேன், வீட்ல இருப்பேன், வீட்டில் இருப்போம்,
+வீட்டுல இருப்பேன், இதுதான், அதுதான், அது சரி, எல்லாம் சரி, எல்லாம் சரியா இருக்கு,
+எல்லாம் சரியாக இருக்கு, எல்லாம் சரியாக உள்ளது, எல்லாம் சரிதான், எல்லாம் கரெக்ட*, எல்லாம் ஓகே,
+சரியா இருக்கு, சரியாக இருக்கிறது, சரியாக உள்ளது, கரெக்டா இருக்கு, ஆங், ம்ம், யெஸ், ஆமா பா, ஆமாப்பா,
+டன், ஓகே டன், ஓகேங்க, ஆகட்டும்,
 👍, ✅, 👌,
-will be home, will be at home, ill be home, ill be at home, ill be there, be waiting, see you, noted, proceed, please proceed, go ahead and book, agreed,
-ghar pe hu, ghar pe hi hu, ghar par hu, ghar pe rahunga, ghar pe rahungi, ghar pe hi rahunga, ghar pe hi rahungi, ghar par rahunga, ghar par rahungi, ghar pe honge, ghar pe hongi,
-yes please, y, yo, okie, thats fine, that is right, that is fine, thats it, haanji haan, thik h, theek h, sahi h, rahega, thik rahega, theek rahega,
-घर पर रहूँगा, घर पर रहूंगा, घर पर रहूँगी, घर पर रहूंगी, ठीक रहेगा, வீட்டில் இருப்பேன், வீட்ல இருப்பேன், வீட்டில் இருப்போம், வீட்டுல இருப்பேன், veetla iruppen, correct thaan,
-jee haan, jee, good, very good, all right, thats perfect, that is perfect, thats great, இதுதான், அதுதான், அது சரி, ithuthan, idhu dhaan, adhu dhaan,
-go for it, done deal, its a deal,
-everything is right, everything is correct, everything is fine, everything is ok, everything looks right, all correct, sab sahi hai, sab theek hai, sab thik hai, सब सही है, सब ठीक है, எல்லாம் சரி, எல்லாம் சரியா இருக்கு, எல்லாம் சரியாக இருக்கு, எல்லாம் சரியாக உள்ளது, எல்லாம் சரிதான், எல்லாம் கரெக்ட*, எல்லாம் ஓகே, ellam correct*, ellam sari, ellam seri, ellam ok, சரியா இருக்கு, சரியாக இருக்கிறது, சரியாக உள்ளது, கரெக்டா இருக்கு,
-ஆங், ம்ம், யெஸ், எஸ், ஆமாங்க, ஆமா பா, ஆமாப்பா, டன், aang, aam pa, aama pa, ஓகே டன், ओके डन, डन, यस, येस, जी बिल्कुल, confirmed from my side, from my side ok,
-aamanga, aamaanga, amam, aamaam, ama, podunga, pannidunga, book pannunga, book pannidunga, confirm pannunga, confirm pannidunga,
-ஓகேங்க, ஆகட்டும், aagattum, okeynga,
 """
 
 # Real yes words. "Confirm" and "kar do" are left out: "confirm karke batata hu" is not a yes.
 firm_yes = """
-yes, yeah, yep, yup, yess, ya, ok, okay, sure, correct, exactly, perfect, absolutely, haan, han, haa, hnji, hanji, haanji, hn, bilkul, pakka,
-theek hai, thik hai, ji, aama, aamaa, aamam, seri, हाँ, हां, जी, ठीक है, बिल्कुल, पक्का, ஆம், ஆமாம், ஆமா, ஆமாங்க, சரி, சரிங்க, 👍, ✅,
+yes, yeah, yep, yup, yess, ya, ok, okay, sure, correct, exactly, perfect, absolutely, haan, han,
+bilkul, pakka, theek hai, ji, aama, aamaa, aamam, seri,
+हाँ, हां, जी, ठीक है, बिल्कुल, पक्का,
+ஆம், ஆமாம், ஆமா, ஆமாங்க, சரி, சரிங்க,
+👍, ✅,
 """
 
 no = """
 no, nope, nah, not correct, not right, not ok, not okay, not fine, not this, wrong, incorrect,
-change, wait, nahi, nahin, nhi, nai, nahi ji, galat, galat hai, sahi
-nahi, theek nahi, thik nahi, badal do, badlo, badal, ruko, illa, illai, thappu,
-नहीं, नही, गलत, ग़लत, सही नहीं, ठीक नहीं, बदल*, रुको,
-இல்லை, இல்ல, இல்லைங்க, தவறு, தப்பு, சரியில்லை, சரி இல்லை, மாத்து*, மாற்று*,
+change, wait, nahi, nai, nahi ji, galat, galat hai, sahi nahi, theek nahi, badal do, badlo, badal,
+ruko, illa, illai, thappu, none of these, none of them, none of those, neither, inme se koi nahi,
+in mein se koi nahi,
+नहीं, नही, गलत, ग़लत, सही नहीं, ठीक नहीं, बदल*, रुको, इनमें से कोई नहीं,
+இல்லை, இல்ல, இல்லைங்க, தவறு, தப்பு, சரியில்லை, சரி இல்லை, மாத்து*, மாற்று*, எதுவும் வேண்டாம்,
 👎, ❌,
-none of these, none of them, none of those, neither, inme se koi nahi, in mein se koi nahi, इनमें से कोई नहीं, எதுவும் வேண்டாம்,
 """
 
 # These contain a "no" or a "nahi" but do not answer our question with a no.
 filler = """
-wrong address, address wrong, address is wrong, address galat, galat address, galat pata, pata galat,
-cash nahi, cash nahin, no cash, phone nahi, ghar pe nahi, ghar par nahi, ghar nahi, i want you to,
+wrong address, address wrong, address is wrong, address galat, galat address, galat pata,
+pata galat, cash nahi, no cash, phone nahi, ghar pe nahi, ghar par nahi, ghar nahi, i want you to,
+sir ji, madam ji, maam ji, bhai ji, anna ji, akka ji, not only, nothing else, no doubt,
+no more questions, no need to worry, my sari, the sari, a sari, meri sari, sari order, sari parcel,
+sari delivery, sari ka, sari wala, right now, right here, right there, right side, right hand,
+right in front, right behind, right next to, right after, right before,
 पता गलत, गलत पता, नकद नहीं, कैश नहीं, घर पर नहीं,
 முகவரி தவறு, தவறான முகவரி, வீட்டில் இல்லை, வீட்ல இல்ல, பணம் இல்லை, காசு இல்ல,
-sir ji, madam ji, maam ji, bhai ji, anna ji, akka ji, not only, nothing else, no doubt, no more questions, no need to worry,
-my sari, the sari, a sari, meri sari, sari order, sari parcel, sari delivery, sari ka, sari wala,
-right now, right here, right there, right side, right hand, right in front, right behind, right next to, right after, right before,
 """
 
 # And these mean that everything is fine.
 no_problem = """
-no problem, no problems, no issue, no issues, no worries, not a problem, not an issue, why not, all right,
-koi baat nahi, koi problem nahi, koi dikkat nahi, koi issue nahi, koi nahi, dikkat nahi, paravala, paravalla,
-कोई बात नहीं, कोई दिक्कत नहीं, कोई समस्या नहीं, दिक्कत नहीं,
-பரவாயில்லை, பிரச்சனை இல்லை, பிரச்சினை இல்லை,
-no prob, no probs, koi tension nahi, tension nahi, no need to call, no need to call me, call karne ki zarurat nahi, call ki zarurat nahi, फ़ोन करने की ज़रूरत नहीं, फोन करने की जरूरत नहीं, कॉल करने की ज़रूरत नहीं, போன் பண்ண வேண்டாம், கால் பண்ண வேண்டாம், call panna vendam, phone panna vendam, call mat karna, phone mat karna,
-soch liya hai, soch liya, soch samajh ke, i have decided, already decided, made up my mind, thought about it, सोच लिया है, सोच लिया, सोच समझकर, யோசித்துவிட்டேன், யோசிச்சுட்டேன், யோசிச்சிட்டேன், முடிவு பண்ணிட்டேன், yosichuten, yosichitten,
-bas itna hi change, itna hi change tha, itna hi change hai, yahi change tha, bas yahi change, only this change, only that change, the only change, thats the only change, no other change, no other changes, no more changes, aur koi change nahi, aur kuch change nahi, बस इतना ही बदलना था, इतना ही बदलना था, और कुछ नहीं बदलना, வேற மாத்தம் இல்ல*, வேற எதுவும் மாத்த வேண்டாம்,
-bas itna hi change tha, bas itna hi change hai,
-pareshan mat ho, pareshan mat hoiye, tension mat lo, परेशान मत हो, परेशान मत होइए, dont trouble yourself, dont bother yourself,
+no problem, no problems, no issue, no issues, no worries, not a problem, not an issue, why not,
+all right, koi baat nahi, koi problem nahi, koi dikkat nahi, koi issue nahi, koi nahi, dikkat nahi,
+paravala, paravalla, no prob, no probs, koi tension nahi, tension nahi, no need to call,
+no need to call me, call karne ki zarurat nahi, call ki zarurat nahi, call panna vendam,
+phone panna vendam, call mat karna, phone mat karna, soch liya hai, soch liya, soch samajh ke,
+i have decided, already decided, made up my mind, thought about it, yosichuten, yosichitten,
+bas itna hi change, itna hi change tha, itna hi change hai, yahi change tha, bas yahi change,
+only this change, only that change, the only change, thats the only change, no other change,
+no other changes, no more changes, aur koi change nahi, aur kuch change nahi,
+bas itna hi change tha, bas itna hi change hai, pareshan mat ho, pareshan mat hoiye, tension mat lo,
+dont trouble yourself, dont bother yourself,
+कोई बात नहीं, कोई दिक्कत नहीं, कोई समस्या नहीं, दिक्कत नहीं, फ़ोन करने की ज़रूरत नहीं,
+फोन करने की जरूरत नहीं, कॉल करने की ज़रूरत नहीं, सोच लिया है, सोच लिया, सोच समझकर,
+बस इतना ही बदलना था, इतना ही बदलना था, और कुछ नहीं बदलना, परेशान मत हो, परेशान मत होइए,
+பரவாயில்லை, பிரச்சனை இல்லை, பிரச்சினை இல்லை, போன் பண்ண வேண்டாம், கால் பண்ண வேண்டாம்,
+யோசித்துவிட்டேன், யோசிச்சுட்டேன், யோசிச்சிட்டேன், முடிவு பண்ணிட்டேன், வேற மாத்தம் இல்ல*,
+வேற எதுவும் மாத்த வேண்டாம்,
 """
 
 # Said next to a real answer, and changes nothing about it.
 grumble = """
-how many times, dont screw*, dont mess*, dont be late, dont miss, dont forget, kitni baar, kitni bar, der mat karna, bhoolna mat,
-bhulna mat, mat bhoolna, mat bhulna, कितनी बार, भूलना मत, मत भूलना, देर मत करना, எத்தனை தடவ*, எத்தனை முறை, மறக்காதீ*,
-dont come late, late mat aana, late mat karna, der se mat aana, time pe aana, time par aana, on time, be on time, iss baar, is baar, this time, தாமதம் பண்ணாதீ*, லேட் பண்ணாதீ*, लेट मत*, समय पर आना,
+how many times, dont screw*, dont mess*, dont be late, dont miss, dont forget, kitni baar,
+kitni bar, der mat karna, bhoolna mat, bhulna mat, mat bhoolna, mat bhulna, dont come late,
+late mat aana, late mat karna, der se mat aana, time pe aana, time par aana, on time, be on time,
+iss baar, is baar, this time,
+कितनी बार, भूलना मत, मत भूलना, देर मत करना, लेट मत*, समय पर आना,
+எத்தனை தடவ*, எத்தனை முறை, மறக்காதீ*, தாமதம் பண்ணாதீ*, லேட் பண்ணாதீ*,
 """
 
 # Next to a yes, any of these turns it into something we have to ask again.
 negation = """
-not, dont, do not, cant, cannot, wont, never, no, nope, nah, nahi, nahin, nhi, nai, mat, na, without,
+not, dont, do not, cant, cannot, wont, never, no, nope, nah, nahi, nai, mat, na, without, illa,
+illai, vendam, mudiyathu,
 नहीं, नही, मत, न, ना,
-இல்ல, இல்லை, இல்லங்க, வேண்டாம், வேணாம், கூடாது, முடியாது, illa, illai, vendam, venam, venaam, mudiyathu,
+இல்ல, இல்லை, இல்லங்க, வேண்டாம், வேணாம், கூடாது, முடியாது,
 """
 
 condition = """
-but, if, only if, unless, provided, except, maybe, perhaps, might, probably, depends, let me, let you know,
-think, thinking, check, ask, not yet, yet, wait, hold on, hold, agar, lekin, magar, shayad, haan par,
-ok par, theek hai par, thik hai par, bhejo par, baad mein, baad me, ruk*, soch*, puch*, pooch*, dekhta, dekhte,
-dekhenge, dekh ke, aanaal,
+but, if, only if, unless, provided, except, maybe, perhaps, might, probably, depends, let me,
+let you know, think, thinking, check, ask, not yet, yet, wait, hold on, hold, agar, lekin, magar,
+shayad, haan par, ok par, theek hai par, bhejo par, baad mein, baad me, ruk*, soch*, puch*, pooch*,
+dekhta, dekhte, dekhenge, dekh ke, aanaal, driving, busy, in a meeting, bolo, boliye, kahiye,
+bataiye, before that, pehle, abhi nahi, once, until, as long as, assuming, whenever i, not now,
+will see, lets see, let me see, get back, inform you, update you, will update, will tell, tell you,
+tell me, give me time, in a while, will confirm, ill confirm, confirm later, confirm karke,
+confirm karta, confirm karti, confirm karunga, confirm karungi, confirm by, to confirm with,
+confirm with, call you back, batata, batati, bataunga, bataungi, batate, bata dunga, bata dungi,
+jab, tab, dekhte hain, dekhta hoon, dekhti hoon, ek min, ek minute, one min, one minute, thodi der,
+later, first tell, solren, solluven, solluren, paakkalam, pakkalam, paathutu, apram, aprom, appuram,
+yosichu, kettu, no need, nothing needed, yes or no, haan ya na, ha ya na, haan ya nahi, ya nahi,
+ya na, ho sakta, ho sakti, lagta, lagti, guess, possibly, hopefully, whatever, its me, it is me,
+main hi hoon, naan thaan, naan dhaan, pata hai mujhe, mujhe pata hai, malum hai mujhe,
+mujhe malum hai, one doubt, a doubt, have doubt, doubt hai, doubt h, ek doubt, sandhegam,
 लेकिन, मगर, परंतु, अगर, शायद, सोच*, पूछ*, बाद में, रुक*, हाँ पर, ठीक है पर, देखता, देखते, देखेंगे,
-ஆனால், ஆனா, யோசி*, யோசனை, கேட்டு*, அப்புறம், பார்க்கலாம், பாக்கலாம், ஒருவேளை,
-driving, busy, in a meeting, bolo, boliye, kahiye, bataiye, before that, pehle, abhi nahi,
-बोलो, बोलिए, कहिए, पहले, சொல்லுங்க, முதல்ல,
-once, until, unless, as long as, assuming, whenever i, not now, will see, lets see, let me see, get back, inform you, update you, will update, will tell, tell you, tell me, give me time, in a while,
-will confirm, ill confirm, confirm later, confirm karke, confirm karta, confirm karti, confirm karunga, confirm karungi, confirm by, to confirm with, confirm with, call you back,
-batata, batati, bataunga, bataungi, batate, bata dunga, bata dungi, jab, tab, dekhte hain, dekhta hu, dekhti hu, ek min, ek minute, one min, one minute, thodi der, later, first tell, baad mein,
-बताता, बताती, बताऊँगा, बताऊंगा, बताऊँगी, बताऊंगी, बताते, जब, देखकर, देखता हूँ, थोड़ी देर, एक मिनट,
-சொல்றேன், சொல்கிறேன், சொல்லுவேன், சொல்லுறேன், பாத்துட்டு, solren, solluven, solluren, paakkalam, pakkalam, paathutu, apram, aprom, appuram, yosichu, kettu, யாரு,
-no need, nothing needed,
-yes or no, haan ya na, ha ya na, haan ya nahi, ya nahi, ya na, या नहीं, या ना, ஆமா இல்ல,
-ho sakta, ho sakti, lagta, lagti, guess, possibly, hopefully, whatever, its me, it is me, main hi hu, main hi hun, main hi hoon, naan thaan, naan dhaan, हो सकता, हो सकती, लगता, लगती, मैं ही हूँ, मैं ही हूं, நான் தான், நான்தான், இருக்கலாம், இருக்கும்னு,
-pata hai mujhe, mujhe pata hai, malum hai mujhe, mujhe malum hai, मुझे पता है, पता है मुझे, मालूम है,
-one doubt, a doubt, have doubt, doubt hai, doubt h, ek doubt, डाउट, சந்தேகம், sandhegam,
+बोलो, बोलिए, कहिए, पहले, बताता, बताती, बताऊँगा, बताऊंगा, बताऊँगी, बताऊंगी, बताते, जब, देखकर,
+देखता हूँ, थोड़ी देर, एक मिनट, या नहीं, या ना, हो सकता, हो सकती, लगता, लगती, मैं ही हूँ, मैं ही हूं,
+मुझे पता है, पता है मुझे, मालूम है, डाउट,
+ஆனால், ஆனா, யோசி*, யோசனை, கேட்டு*, அப்புறம், பார்க்கலாம், பாக்கலாம், ஒருவேளை, சொல்லுங்க, முதல்ல,
+சொல்றேன், சொல்கிறேன், சொல்லுவேன், சொல்லுறேன், பாத்துட்டு, யாரு, ஆமா இல்ல, நான் தான், நான்தான்,
+இருக்கலாம், இருக்கும்னு, சந்தேகம்,
 """
 
 question_word = """
-why, what, whats, when, how, who, whose, which, where, is it, is this, is that, is there, are you, are they,
-will you, will it, will they, would you, can i, can you, could you, do i, do you, does it, should i, may i,
-kya, kyu, kyun, kyon, kab, kaise, kaisa, kaun, kitna, kitne, kitni, kahan, kaha, kidhar, konsa, kaunsa, kisne,
-yen, yaen, eppo, eppadi, enna, evlo, evvalavu, yaaru, enga,
-क्या, क्यों, क्यूँ, कब, कैसे, कैसा, कौन, कितना, कितने, कितनी, कहाँ, कहां, किसने,
+why, what, whats, when, how, who, whose, which, where, is it, is this, is that, is there, are you,
+are they, will you, will it, will they, would you, can i, can you, could you, do i, do you, does it,
+should i, may i, kya, kyu, kyun, kyon, kab, kaise, kaisa, kaun, kitna, kitne, kitni, kahan, kaha,
+kidhar, konsa, kaunsa, kisne, yen, yaen, eppo, eppadi, enna, evlo, evvalavu, yaaru, enga, how come,
+who will, kaisi, kisko, kiska, evvalo, ethukku,
+क्या, क्यों, क्यूँ, कब, कैसे, कैसा, कौन, कितना, कितने, कितनी, कहाँ, कहां, किसने, किसको, किसका,
 ஏன், எப்போ, எப்ப, எப்போது, எப்படி, யார், யாரு, என்ன, எவ்வளவு, எவ்ளோ, எங்க, எங்கே,
-whose, how come, who will, kaisi, kisko, kisne, kiska, किसको, किसका, yaaru, evvalo, ethukku,
 """
 
 # "Why are you sending it back?" does not ask for a return.
 why = """
-why, kyu, kyun, kyon, kis liye, kisliye, yen, yaen, क्यों, क्यूँ, किसलिए, ஏன், எதுக்கு,
+why, kyu, kyun, kyon, kis liye, kisliye, yen, yaen,
+क्यों, क्यूँ, किसलिए,
+ஏன், எதுக்கு,
 """
 
 # Harmless next to a yes. A yes with any word outside this list, the plan and the lists above is
 # asked again: "yes, my cat approves" costs one more question, a wrong booking costs a trip.
 courtesy = """
-please, pls, plz, plis, kindly, sir, madam, maam, bhai, bhaiya, bro, yaar, yar, anna, dear, i, ill, im, me, my, we, you, your, it, its,
-is, am, are, be, will, would, can, the, that, thats, this, a, an, to, of, in, at, on, for, by, and, so, then, also,
-just, with, there, home, house, available, waiting, ready, parcel, order, item, package, delivery, courier, time,
-timing, slot, day, date, book, booking, very, much, all, let, us, know, have, has, been, as, discussed, said,
-new, address, address is, payment, link, cash, do, go, get,
-main, mein, mai, mujhe, mera, meri, mere, hum, hame, aap, aapka, ye, yeh, wo, woh, isko, ise, hai, hain, hoon, hu,
-hun, ho, ka, ki, ke, ko, se, pe, par, aur, to, toh, bhi, hi, bas, kar, karo, karna, kare, karen, kijiye, krna, do,
-dijiye, dena, de, ghar, rahunga, rahungi, rahenge, rakhunga, rakhungi, samay, wala, waala, intezaar, pata, naya,
-naan, enakku, enaku, veetla, veettula, iruppen, irukken, unga, antha, andha, indha, la, ku, nga, pannunga, panna,
-pannidunga, pannalam, book pannunga, thaan, dhaan,
-कृपया, प्लीज, प्लीज़, सर, भैया, मैं, मुझे, मेरा, मेरी, मेरे, हम, आप, आपका, ये, यह, वो, वह, इसे, इसको, है, हैं, हूँ, हूं, हो,
-का, की, के, को, से, पर, में, और, तो, भी, ही, बस, कर, करो, करना, करें, कीजिए, कीजिये, दीजिए, दीजिये, देना, दे, घर,
-रहूँगा, रहूंगा, रहूँगी, रहूंगी, रहेंगे, रखूँगा, रखूंगा, रखूँगी, समय, बुक, तैयार, पार्सल, ऑर्डर, डिलीवरी, पता, नया, पैसे, कैश, नकद,
-தயவுசெய்து, ப்ளீஸ், சார், நான், எனக்கு, என், எங்க, வீட்டில், வீட்ல, வீட்டுல, இருப்பேன், இருக்கேன், இருப்போம், நீங்க, நீங்கள்,
-அது, இது, அந்த, இந்த, அதை, இதை, நேரம், நேரத்தில், நேரத்துல, டெலிவரி, பார்சல், ஆர்டர், புக், பண்ணிடுங்க, பண்ணலாம், செய்யலாம்,
-முகவரி, அட்ரஸ், புது, புதிய, பணம், ரெடி, தயாரா, தான், ங்க, மாத்திடுங்க,
-oh, hmm, mm, now, only, final, make, save, update, h, ab, sab, phir, isi, usi, din, rahega, likha, achha, accha, acha, dhan,
-idhu, adhu, podunga, aas paas, अब, उसी, इसी, दिन, वाला, वाले, अच्छा, लिखा, रहेगा, सब, ம்ம், நேரத்துக்கு, சரியான, இருக்கும்,
-yaar, haanji, from, up, off, our, mine, here, these, his, her, their, they, he, she, someone, somebody, myself, always, really, surely, definitely, certainly, again, itself, same, details, proceed, thing,
-mother, father, wife, husband, brother, sister, son, daughter, mom, dad, family, mummy, papa, mom will, maa, bhabhi, didi, bete, beti, biwi, pati, amma, appa, akka, thambi, mami,
-right time, good time, convenient, comfortable, suits, suitable, happy, glad, awesome, nice, cool, great, super, wonderful, lovely, excellent, that would be, would be, should, must, be there, reach, reaching, arrive, arrives, hand over, handover, pick up, receive it, receiving,
-free, work, works, fine, okay, prefer, expecting, looking forward, forward, looking, appreciate, helping, help, quick, response, reply, support, sorting, everything, account, name,
-kardena, kar dena, karwa do, karwa dijiye, karwao, lagta, rakhiye, rakhna, rahiye, honge, hongi, hoga, hogi, jaye, jaaye, jayega, jaiye, milte, milenge, barabar, badhiya, mast, bohot, bahut, zaroor, jaroor, zarur, pukka, final kar do, lock kar do, lock,
-par hi, wahin, yahin, udhar, idhar, usko, unko, unhe, usse, uss, us, iss, is, hamare, hamara, apna, apne, sabhi, log, koi, sakte, sakta, sakti, chalta, chalti, chalo, chaliye,
-iruppom, irupom, irukkom, irukum, irukkum, nalla, nallathu, romba, sariya, sariyaa, correcta, kandippa, kandipa, vandhudunga, vandhuruga, eduthukkaren, eduthukuren, vaangikkaren, vaangikiren, vaangikuren,
-ज़रूर, जरूर, बहुत, अच्छे, बढ़िया, हमारा, हमारे, अपना, अपने, उसे, उसको, रहना, रहूँगा, होगा, होगी, होंगे, जाए, जाएगा, चलेगी, मम्मी, पापा, पत्नी, भाई, यहाँ, वहाँ, आराम, लूँगा, रिसीव,
-கண்டிப்பா, நல்லது, நல்ல, ரொம்ப, அம்மா, அப்பா, இருப்பாங்க, வாங்கிக்கிறேன், வாங்கிக்குறேன், எடுத்துக்கிறேன், சரியா, சரியாக, இருக்கு, என்னோட, நம்ம,
-दो, देंगे, करेंगे, करूँगा, करूंगा, करूँगी, kar dunga, kar dungi, kar denge, karunga, karungi, karenge, karta hu, karti hu, pay, paying, pay by, through, via, using, sending, done, both, everything, அட்ரஸ், பண்றேன், பண்ணுறேன், panren, pannuren, tharen, dunga, dungi, denge,
-collect, collects, pick, u, n, ur, flatmate, roommate, roomie, friend, neighbour, neighbor, guard, uncle, aunty, daal, daal do, ghr, sabse, kr, kro, le legi, le lega, le lenge, le lungi, bahu, बहू, बेटा, बेटी, माँ, मां, बीवी, दोस्त, ले लेगी, ले लेगा, ले लेंगे, लेगी, लेगा, भर देगा, भर देगी, भर दूँगा, भर दूंगा, मोबाइल, समझे, मेहरबानी, बा, बोला, बोलूँ, बोल दिया, नंबर, ही सही,
-வசதியாக, வசதி, சரியான*, sariyana, க்கே, ஒழுங்கா, வந்து சேருங்க, சேருங்க, பையன், பொண்ணு, புருஷன், மனைவி, கணவர், அக்கா, தம்பி,
-side, from my side, beta, beti ji, boss, pa, da, machan, thambi, dost, yaar, maam, sirji, didi ji, chacha, uncle, uncle ji, aunty ji, बेटा, बेटी, सर, सर जी, मैडम, मैडम जी, भैया जी, भाई साहब, यार, चाचा, अंकल, दीदी, பா, டா, தம்பி, அண்ணே, சார், மேடம், ப்ரோ, மச்சி, அக்கா, மா, தாங்க, தான்,
+please, plis, kindly, sir, madam, maam, bhai, bhaiya, bro, yaar, yar, anna, dear, i, ill, im, me,
+my, we, you, your, it, its, is, am, are, be, will, would, can, the, that, thats, this, a, an, to,
+of, in, at, on, for, by, and, so, then, also, just, with, there, home, house, available, waiting,
+ready, parcel, order, item, package, delivery, courier, time, timing, slot, day, date, book,
+booking, very, much, all, let, us, know, have, has, been, as, discussed, said, new, address,
+address is, payment, link, cash, do, go, get, main, mein, mai, mujhe, mera, meri, mere, hum, hame,
+aap, aapka, ye, yeh, wo, woh, isko, ise, hai, hain, hoon, ho, ka, ki, ke, ko, se, pe, par, aur, toh,
+bhi, hi, bas, kar, karo, karna, kare, karen, kijiye, dijiye, dena, de, ghar, rahunga, rahungi,
+rahenge, rakhunga, rakhungi, samay, wala, waala, intezaar, pata, naya, naan, enakku, veetla,
+veettula, iruppen, irukken, unga, antha, andha, indha, la, ku, nga, pannunga, panna, pannidunga,
+pannalam, book pannunga, thaan, dhaan, oh, hmm, mm, now, only, final, make, save, update, h, ab,
+sab, phir, isi, usi, din, rahega, likha, achha, accha, acha, dhan, idhu, adhu, podunga, aas paas,
+haan, from, up, off, our, mine, here, these, his, her, their, they, he, she, someone, somebody,
+myself, always, really, surely, definitely, certainly, again, itself, same, details, proceed, thing,
+mother, father, wife, husband, brother, sister, son, daughter, mom, dad, family, mummy, papa,
+mom will, maa, bhabhi, didi, bete, beti, biwi, pati, amma, appa, akka, thambi, mami, right time,
+good time, convenient, comfortable, suits, suitable, happy, glad, awesome, nice, cool, great, super,
+wonderful, lovely, excellent, that would be, would be, should, must, be there, reach, reaching,
+arrive, arrives, hand over, handover, pick up, receive it, receiving, free, work, works, fine, okay,
+prefer, expecting, looking forward, forward, looking, appreciate, helping, help, quick, response,
+reply, support, sorting, everything, account, name, kardena, kar dena, karwa do, karwa dijiye,
+karwao, lagta, rakhiye, rakhna, rahiye, honge, hongi, hoga, hogi, jaye, jaaye, jayega, jaiye, milte,
+milenge, barabar, badhiya, mast, bohot, bahut, zaroor, jaroor, zarur, pukka, final kar do,
+lock kar do, lock, par hi, wahin, yahin, udhar, idhar, usko, unko, unhe, usse, uss, iss, hamare,
+hamara, apna, apne, sabhi, log, koi, sakte, sakta, sakti, chalta, chalti, chalo, chaliye, iruppom,
+irupom, irukkom, irukum, irukkum, nalla, nallathu, romba, sariya, sariyaa, correcta, kandippa,
+kandipa, vandhudunga, vandhuruga, eduthukkaren, eduthukuren, vaangikkaren, vaangikiren, vaangikuren,
+kar dunga, kar dungi, kar denge, karunga, karungi, karenge, karta hoon, karti hoon, pay, paying,
+pay by, through, via, using, sending, done, both, panren, pannuren, tharen, dunga, dungi, denge,
+collect, collects, pick, n, flatmate, roommate, roomie, friend, neighbour, neighbor, guard, uncle,
+aunty, daal, daal do, ghr, sabse, le legi, le lega, le lenge, le lungi, bahu, sariyana, side,
+from my side, beta, beti ji, boss, pa, da, machan, dost, sirji, didi ji, chacha, uncle ji, aunty ji,
+कृपया, प्लीज, प्लीज़, सर, भैया, मैं, मुझे, मेरा, मेरी, मेरे, हम, आप, आपका, ये, यह, वो, वह, इसे,
+इसको, है, हैं, हूँ, हूं, हो, का, की, के, को, से, पर, में, और, तो, भी, ही, बस, कर, करो, करना, करें,
+कीजिए, कीजिये, दीजिए, दीजिये, देना, दे, घर, रहूँगा, रहूंगा, रहूँगी, रहूंगी, रहेंगे, रखूँगा, रखूंगा,
+रखूँगी, समय, बुक, तैयार, पार्सल, ऑर्डर, डिलीवरी, पता, नया, पैसे, कैश, नकद, अब, उसी, इसी, दिन, वाला,
+वाले, अच्छा, लिखा, रहेगा, सब, ज़रूर, जरूर, बहुत, अच्छे, बढ़िया, हमारा, हमारे, अपना, अपने, उसे, उसको,
+रहना, होगा, होगी, होंगे, जाए, जाएगा, चलेगी, मम्मी, पापा, पत्नी, भाई, यहाँ, वहाँ, आराम, लूँगा, रिसीव,
+दो, देंगे, करेंगे, करूँगा, करूंगा, करूँगी, बहू, बेटा, बेटी, माँ, मां, बीवी, दोस्त, ले लेगी, ले लेगा,
+ले लेंगे, लेगी, लेगा, भर देगा, भर देगी, भर दूँगा, भर दूंगा, मोबाइल, समझे, मेहरबानी, बा, बोला, बोलूँ,
+बोल दिया, नंबर, ही सही, सर जी, मैडम, मैडम जी, भैया जी, भाई साहब, यार, चाचा, अंकल, दीदी,
+தயவுசெய்து, ப்ளீஸ், சார், நான், எனக்கு, என், எங்க, வீட்டில், வீட்ல, வீட்டுல, இருப்பேன், இருக்கேன்,
+இருப்போம், நீங்க, நீங்கள், அது, இது, அந்த, இந்த, அதை, இதை, நேரம், நேரத்தில், நேரத்துல, டெலிவரி,
+பார்சல், ஆர்டர், புக், பண்ணிடுங்க, பண்ணலாம், செய்யலாம், முகவரி, அட்ரஸ், புது, புதிய, பணம், ரெடி,
+தயாரா, தான், ங்க, மாத்திடுங்க, ம்ம், நேரத்துக்கு, இருக்கும், கண்டிப்பா, நல்லது, நல்ல, ரொம்ப, அம்மா,
+அப்பா, இருப்பாங்க, வாங்கிக்கிறேன், வாங்கிக்குறேன், எடுத்துக்கிறேன், சரியா, சரியாக, இருக்கு, என்னோட,
+நம்ம, பண்றேன், பண்ணுறேன், வசதியாக, வசதி, சரியான*, க்கே, ஒழுங்கா, வந்து சேருங்க, சேருங்க, பையன்,
+பொண்ணு, புருஷன், மனைவி, கணவர், அக்கா, தம்பி, பா, டா, அண்ணே, மேடம், ப்ரோ, மச்சி, மா, தாங்க,
 """
 
 # The same for sending a parcel back, which nobody can undo. "Yes, I need it" and "yes, my wife
 # ordered it" are answers to that question too, so these words say nothing about the parcel.
 courtesy_return = """
-please, pls, plz, kindly, sir, madam, maam, bhai, bhaiya, yaar, anna, ji, it, this, that, the, my, order, parcel, item, package, delivery, now, just, then, so, back, to, seller, and, is, i, im,
-do that, go ahead, ye, yeh, wo, isko, ise, usko, mera, meri, mujhe, to, toh, hai, h, kar, karo, karna, kr, kro, do, dijiye, kijiye, bhej, bhejo, bhejiye, le, lo, jao, jaiye, ka, ko, hi, bas, aap, unga, indha, antha, enakku, enaku, pannunga, panunga, pannidunga, eduthukonga, anuppunga, anuppidunga,
-कृपया, प्लीज, प्लीज़, सर, भैया, मुझे, मेरा, मेरी, ये, यह, वो, वह, इसे, इसको, है, को, का, तो, ही, बस, कर, करो, करें, करिए, कीजिए, कीजिये, दो, दीजिए, दीजिये, दें, भेज, भेजो, भेजिए, ले, जाओ, जाइए, पार्सल, ऑर्डर, सामान,
-தயவுசெய்து, ப்ளீஸ், சார், எனக்கு, இதை, அதை, இந்த, அந்த, இது, அது, பார்சல், பார்சலை, ஆர்டர், ஆர்டரை, அனுப்புங்க, அனுப்பிடுங்க, அனுப்புங்கள், பண்ணுங்க, பண்ணிடுங்க, செய்யுங்கள், எடுத்துக்கோங்க,
-final, sure,
+please, kindly, sir, madam, maam, bhai, bhaiya, yaar, anna, ji, it, this, that, the, my, order,
+parcel, item, package, delivery, now, just, then, so, back, to, seller, and, is, i, im, do that,
+go ahead, ye, yeh, wo, isko, ise, usko, mera, meri, mujhe, toh, hai, h, kar, karo, karna, do,
+dijiye, kijiye, bhej, bhejo, bhejiye, le, lo, jao, jaiye, ka, ko, hi, bas, aap, unga, indha, antha,
+enakku, pannunga, pannidunga, eduthukonga, anuppunga, anuppidunga, final, sure,
+कृपया, प्लीज, प्लीज़, सर, भैया, मुझे, मेरा, मेरी, ये, यह, वो, वह, इसे, इसको, है, को, का, तो, ही, बस,
+कर, करो, करें, करिए, कीजिए, कीजिये, दो, दीजिए, दीजिये, दें, भेज, भेजो, भेजिए, ले, जाओ, जाइए, पार्सल,
+ऑर्डर, सामान,
+தயவுசெய்து, ப்ளீஸ், சார், எனக்கு, இதை, அதை, இந்த, அந்த, இது, அது, பார்சல், பார்சலை, ஆர்டர், ஆர்டரை,
+அனுப்புங்க, அனுப்பிடுங்க, அனுப்புங்கள், பண்ணுங்க, பண்ணிடுங்க, செய்யுங்கள், எடுத்துக்கோங்க,
 """
 
 deliver = """
-rakho, rakh do, rakh dijiye, la do, laa do, le aana,
-भिजवा*, ले आना, लाइए, ला दीजिए, ला दो, रख दीजिए, रख दो, रखिए,
-அனுப்பிட*, வந்து, வந்துட*, மாத்திக்*, வைங்க, வெச்சுக்*,
-send, send it, bring, come, visit, reattempt, re attempt, try again, attempt again, resend, i want, want it, need it, i need, still want, do want, will take, will accept, will receive, will collect, reschedule, schedule, bhej, bhejo, bhejna, bhejiye, bhejdo, bhej do,
-bhijwa*, le aao, le aana, aa jao, aajao, aa jana, aana, aaiye, aao, aa jaiye, aa sakte, ajao,
-pahucha*, pohcha*, chahiye, chaiye, chahie, chahiye hai, lunga, le lunga, lungi, le lungi, lenge,
-dobara, dubara, phir se, fir se, de do, dedo, de dena, de jana, de jao, venum, vennum, anuppunga,
-anupunga, anuppu, vaanga, vanga, kondu, konduvaanga, kudunga, kodunga, marubadi,
-भेज*, आ जा*, आ सक*, आइए, आना, ले आ*, चाहिए, लूँगा, लूंगा, लूँगी, लूंगी, लेंगे, डिलिवर*,
-दोबारा, दुबारा, फिर से, पहुँचा*, पहुंचा*, दे दो, दे दीजिए, दे जाइए,
-வேண்டும், வேணும், வேனும், அனுப்பு*, அனுப்பி*, வாருங்கள், வாங்க, வாங்கிக்*, வாங்குகிறேன்,
-வாங்குவேன், வரலாம், வந்தால், வரச்*, வர சொல்*, கொண்டு*, கொண்டுவா*, டெலிவர்*, மீண்டும்,
-மறுபடி*, கொடுங்க*, குடுங்க*,
-need it, need this, i need, i still need, required, zarurat hai, zaroorat hai, jarurat hai, chahta hu, chahti hu, mangwana hai, rakh lunga, rakh lungi, rakhna hai, keep it, keep the parcel, ill keep, will keep it, wants it, mujhe do, vaangikuren, vaangikiren, vaangikkaren, vaangikren, thevai, vangikuren, laiye, lao, lana, leke aao, leke aana, i will take, ill take, ज़रूरत है, जरूरत है, मंगवाना है, रख लूँगा, रख लूंगा, लाइये, தேவை, வாங்கிக்கிறேன், வாங்கிக்கறேன், kaondu vaanga, kondu vaanga, get it delivered, want my, want the, have it delivered,
-deliver, deliver it, delivered, redeliver, redeliver it, redelivery, do delivery, need delivery, want delivery, delivery karo, delivery kar do, delivery kardo, delivery kar dijiye, delivery de do, delivery de dena, delivery chahiye, delivery karna, delivery karwa do, delivery bhejo,
-डिलीवर, डिलीवर कर*, डिलीवरी कर*, डिलीवरी दे*, डिलीवरी चाहिए, டெலிவரி பண்ணு*, டெலிவரி பண்ணி*, டெலிவரி செய்*, டெலிவரி கொடு*, டெலிவரி வேண்டும், டெலிவரி வேணும், delivery pannunga, delivery panunga, delivery pannidunga, delivery venum,
-bhejwa*, भेजवा*,
-aaiyega, aiyega, aaiega, aayega, आइएगा, आईएगा, आइयेगा,
+rakho, rakh do, rakh dijiye, la do, laa do, le aana, send, send it, bring, come, visit, reattempt,
+re attempt, try again, attempt again, resend, i want, want it, need it, i need, still want, do want,
+will take, will accept, will receive, will collect, reschedule, schedule, bhej, bhejo, bhejna,
+bhejiye, bhejdo, bhej do, bhijwa*, le aao, aa jao, aajao, aa jana, aana, aaiye, aao, aa jaiye,
+aa sakte, ajao, pahucha*, pohcha*, chahiye, chahiye hai, lunga, le lunga, lungi, le lungi, lenge,
+dobara, dubara, phir se, fir se, de do, dedo, de dena, de jana, de jao, venum, anuppunga, anuppu,
+vaanga, kondu, konduvaanga, kudunga, kodunga, marubadi, need this, i still need, required,
+zarurat hai, zaroorat hai, jarurat hai, chahta hoon, chahti hoon, mangwana hai, rakh lunga,
+rakh lungi, rakhna hai, keep it, keep the parcel, ill keep, will keep it, wants it, mujhe do,
+vaangikuren, vaangikiren, vaangikkaren, vaangikren, thevai, vangikuren, laiye, lao, lana, leke aao,
+leke aana, i will take, ill take, kaondu vaanga, kondu vaanga, get it delivered, want my, want the,
+have it delivered, deliver, deliver it, delivered, redeliver, redeliver it, redelivery, do delivery,
+need delivery, want delivery, delivery karo, delivery kar do, delivery kardo, delivery kar dijiye,
+delivery de do, delivery de dena, delivery chahiye, delivery karna, delivery karwa do,
+delivery bhejo, delivery pannunga, delivery pannidunga, delivery venum, bhejwa*, aaiyega, aiyega,
+aaiega, aayega,
+भिजवा*, लाइए, ला दीजिए, ला दो, रख दीजिए, रख दो, रखिए, भेज*, आ जा*, आ सक*, आइए, आना, ले आ*, चाहिए,
+लूँगा, लूंगा, लूँगी, लूंगी, लेंगे, डिलिवर*, दोबारा, दुबारा, फिर से, पहुँचा*, पहुंचा*, दे दो,
+दे दीजिए, दे जाइए, ज़रूरत है, जरूरत है, मंगवाना है, रख लूँगा, रख लूंगा, लाइये, डिलीवर, डिलीवर कर*,
+डिलीवरी कर*, डिलीवरी दे*, डिलीवरी चाहिए, आइएगा, आईएगा, आइयेगा,
+வந்து, வந்துட*, மாத்திக்*, வைங்க, வெச்சுக்*, வேண்டும், வேணும், வேனும், அனுப்பு*, அனுப்பி*,
+வாருங்கள், வாங்க, வாங்கிக்*, வாங்குகிறேன், வாங்குவேன், வரலாம், வந்தால், வரச்*, வர சொல்*, கொண்டு*,
+டெலிவர்*, மீண்டும், மறுபடி*, கொடுங்க*, குடுங்க*, தேவை, டெலிவரி பண்ணு*, டெலிவரி பண்ணி*,
+டெலிவரி செய்*, டெலிவரி கொடு*, டெலிவரி வேண்டும், டெலிவரி வேணும்,
 """
 
 # "I will return home by 6" is not a request to return the parcel.
 not_return = """
-return home, i return, i will return, ill return, return from, returned from, returning, returning from, will be back,
-wapas aa*, wapis aa*, wapas ghar, waapas aa*, वापस आ*, திரும்பி வ*, திரும்ப வ*,
-back on, be back, im back, i am back, back in, lautunga, lautungi, laut aa*, लौटूंगा, लौटूँगा, लौट आ*, i return on, i return thursday, i return friday, i return monday, i return tomorrow, return policy, return ho*,
+i return, i will return, ill return, return from, returned from, returning, returning from,
+will be back, wapas aa*, wapas ghar, back on, be back, im back, i am back, back in, lautunga,
+lautungi, laut aa*, i return on, i return thursday, i return friday, i return monday,
+i return tomorrow, return policy, return ho*,
+वापस आ*, लौटूंगा, लौटूँगा, लौट आ*,
+திரும்பி வ*, திரும்ப வ*,
 """
 
 # The customer asks us not to return or cancel.
 keep_it = """
-dont take it back, stop the return, stop return*, stop the cancel*, never return, not return, wapas lena hai, wapas lena h, wapas chahiye, wapas mangwa*, wapas la do, wapas lao, wapas le aao, wapas le aana,
-refused by mistake, cancelled by mistake, canceled by mistake, galti se cancel*, galti se mana*, galti se refuse*, galti se return*, mana nahi kiya, mana nhi kiya, मना नहीं किया, गलती से मना*, गलती से कैंसल*, वापस लेना है, வேண்டாம்னு சொல்லல, vendamnu sollala,
-mere ghar wapas, wapas mere ghar, wapas bhej do mere ghar, wapas bhejo mere ghar, wapas mere paas, wapas mujhe, dobara mere ghar, send it back to me, send back to me, send it back to my*, back to my house, back to my home, bring it back to me, take away the return, remove the return, drop the return, forget the return, return hata*, वापस मेरे घर, वापस मेरे पास, वापस मुझे, மறுபடி எங்க வீட்டுக்கு,
+dont take it back, stop the return, stop return*, stop the cancel*, never return, not return,
+wapas lena hai, wapas lena h, wapas chahiye, wapas mangwa*, wapas la do, wapas lao, wapas le aao,
+wapas le aana, refused by mistake, cancelled by mistake, canceled by mistake, galti se cancel*,
+galti se mana*, galti se refuse*, galti se return*, mana nahi kiya, vendamnu sollala,
+mere ghar wapas, wapas mere ghar, wapas bhej do mere ghar, wapas bhejo mere ghar, wapas mere paas,
+wapas mujhe, dobara mere ghar, send it back to me, send back to me, send it back to my*,
+back to my house, back to my home, bring it back to me, take away the return, remove the return,
+drop the return, forget the return, return hata*,
+मना नहीं किया, गलती से मना*, गलती से कैंसल*, वापस लेना है, वापस मेरे घर, वापस मेरे पास, वापस मुझे,
+வேண்டாம்னு சொல்லல, மறுபடி எங்க வீட்டுக்கு,
 """
 
 # Words for sending the parcel back. refusal.py checks who does what: "cancel the return" keeps it.
 send_back = """
-return, returned, return it, returning it, take it back, take back, send it back, send back, sent back, cancel, cancel it, cancle, cancelled, canceled, cancelling, refuse, refused, refusing, reject*, not interested, no longer need, no longer want, no longer required,
-dont need it anymore, already bought, bought elsewhere, bought it elsewhere, no one wants it, nobody wants it, kahin aur se, mana kiya, mana kar diya, mana kar do, mann nahi, mood nahi, lauta do, lauta dijiye, lautado, lauta de, wapas, wapis, waapas, vapas, le jao, le jaiye, le jaao, thiruppi, thirumba anuppa*, thirumbi anuppa*, thirupi, delivery rok*, order rok*, stop the delivery, stop delivery, stop my delivery, stop the order, stop my order, delivery band kar*, delivery stop kar*, order stop kar*, order band kar*, delivery stop pann*,
-वापस, वापिस, रद्द, कैंसल, कैंसिल, रिटर्न, लौटा*, ले जाइए, ले जाओ, मना कर दिया, मना किया, मन नहीं, डिलीवरी बंद कर*, डिलीवरी रोक*, ऑर्डर रोक*,
-மனம் மாறி*, திருப்பி*, திரும்ப எடு*, திரும்ப அனுப்ப*, ரத்து*, கேன்சல்*, ரிட்டர்ன்*, டெலிவரி நிறுத்து*,
-wapas bhej*, wapis bhej*, return bhej*, wapas kar do, wapas kar dijiye, wapas le lo, wapas le jao, wapas le jaiye, wapas le ja*, return karo, return kar do, return kar dijiye, वापस भेज*, वापस कर दो, वापस कर दीजिए, वापस ले जा*, வாபஸ்*,
-திருப்பி அனுப்பு*, திருப்பி அனுப்பி*, திருப்பி எடு*, வாபஸ் அனுப்பு*, வாபஸ் எடு*,
-where it came from, to the seller,jahan se aaya*, jaha se aaya*, jahan se aya*, jaha se aya*,wahi wapas,seller ko,जहाँ से आया*, जहां से आया*,सेलर को,கம்பெனிக்கே*,கடைக்கே*, வந்த இடத்துக்கே*,
-take this back, take this one back, take that back, take the parcel back, take it away, take this away, take away, send this back, send this one back, send the parcel back, pick it back,wapsi, wapasi kar*, वापसी, वापसी कर*, लौटवा*, திரும்ப எடுத்து*, திருப்பி எடுத்து*, ரிட்டர்ன் செய்*, ரிட்டன்*, return pannunga, return pannidunga, return panni*, thirupi eduthu*, thiruppi eduthu*,
-back to the shop, back to the company, back to shop, back to company, return to the shop, return to the company, company ko wapas, dukaan ko wapas, seller ko wapas, wapas company ko, wapas dukaan ko, wapas seller ko, कंपनी को वापस, दुकान को वापस, वापस कंपनी को, वापस दुकान को, wapasi karo, wapasi kar do, wapasi karwa do, vapsi karo, vapsi kar do, wapsi karo, wapsi kar do,
-wahin wapas*, वहीं वापस*, to the company, கம்பெனிக்கு திருப்பி*, கம்பெனிக்கு திரும்ப*,
-jahan se aaya, jahan se aayi, jahan se aya, जहाँ से आया, जहां से आया, enga irundhu vandhucho,
-wahin bhej do jahan se aaya, wahi bhej do jahan se aaya, wahin bhejo jahan se aaya, wapas wahin bhej do, वहीं भेज दो जहाँ से आया, वहीं भेज दो जहां से आया,
+return, returned, return it, returning it, take it back, take back, send it back, send back,
+sent back, cancel, cancel it, cancelled, canceled, cancelling, refuse, refused, refusing, reject*,
+not interested, no longer need, no longer want, no longer required, dont need it anymore,
+already bought, bought elsewhere, bought it elsewhere, no one wants it, nobody wants it,
+kahin aur se, mana kiya, mana kar diya, mana kar do, mann nahi, mood nahi, lauta do, lauta dijiye,
+lautado, lauta de, wapas, le jao, le jaiye, le jaao, thiruppi, thirumba anuppa*, thirumbi anuppa*,
+thirupi, delivery rok*, order rok*, stop the delivery, stop delivery, stop my delivery,
+stop the order, stop my order, delivery band kar*, delivery stop kar*, order stop kar*,
+order band kar*, delivery stop pann*, wapas bhej*, return bhej*, wapas kar do, wapas kar dijiye,
+wapas le lo, wapas le ja*, return karo, return kar do, return kar dijiye, where it came from,
+to the seller, jahan se aaya*, jaha se aaya*, jahan se aya*, jaha se aya*, wahi wapas, seller ko,
+take this back, take this one back, take that back, take the parcel back, take it away,
+take this away, take away, send this back, send this one back, send the parcel back, pick it back,
+wapsi, wapasi kar*, return pannunga, return panni*, thirupi eduthu*, thiruppi eduthu*,
+back to the shop, back to the company, back to shop, back to company, return to the shop,
+return to the company, company ko wapas, dukaan ko wapas, seller ko wapas, wapas company ko,
+wapas dukaan ko, wapas seller ko, wapasi kar do, wapasi karwa do, vapsi karo, vapsi kar do,
+wapsi karo, wapsi kar do, wahin wapas*, to the company, jahan se aayi, enga irundhu vandhucho,
+wahin bhej do jahan se aaya, wahi bhej do jahan se aaya, wahin bhejo jahan se aaya,
+wapas wahin bhej do,
+वापस, वापिस, रद्द, कैंसल, कैंसिल, रिटर्न, लौटा*, ले जाइए, ले जाओ, मना कर दिया, मना किया, मन नहीं,
+डिलीवरी बंद कर*, डिलीवरी रोक*, ऑर्डर रोक*, वापस भेज*, वापस कर दो, वापस कर दीजिए, वापस ले जा*,
+जहाँ से आया*, जहां से आया*, सेलर को, वापसी, वापसी कर*, लौटवा*, कंपनी को वापस, दुकान को वापस,
+वापस कंपनी को, वापस दुकान को, वहीं वापस*, वहीं भेज दो जहाँ से आया, वहीं भेज दो जहां से आया,
+மனம் மாறி*, திருப்பி*, திரும்ப எடு*, திரும்ப அனுப்ப*, ரத்து*, கேன்சல்*, ரிட்டர்ன்*,
+டெலிவரி நிறுத்து*, வாபஸ்*, திருப்பி அனுப்பு*, திருப்பி அனுப்பி*, திருப்பி எடு*, வாபஸ் அனுப்பு*,
+வாபஸ் எடு*, கம்பெனிக்கே*, கடைக்கே*, வந்த இடத்துக்கே*, ரிட்டர்ன் செய்*, ரிட்டன்*,
+கம்பெனிக்கு திருப்பி*, கம்பெனிக்கு திரும்ப*,
 """
 
 # A refusal, or the opposite when we just asked about sending it back.
 changed_mind = """
-changed my mind, change my mind, changed mind, mann badal gaya, man badal gaya, mind change ho gaya, irada badal gaya, मन बदल गया, इरादा बदल गया, மனசு மாறி*, manasu maari*,
+changed my mind, change my mind, changed mind, mann badal gaya, man badal gaya, mind change ho gaya,
+irada badal gaya, manasu maari*,
+मन बदल गया, इरादा बदल गया,
+மனசு மாறி*,
 """
 
 # With a day or "late" next to it this is about when to come, on its own it refuses the parcel.
 dont_come = """
-dont deliver, do not deliver, dont send, dont send it, do not send, dont come, do not come, dont bring, never send, never come, mat bhej*, mat lao, mat lana, mat aana, mat aao, mat aaiye, mat do, mat dena, na bhej*, na aana, nahi bhejna, nahi aana,
-मत भेज*, मत ला*, मत आ*, न भेज*, ना भेज*, मत दो, मत देना, anuppa vendam, anuppadh*, anupaadh*, vara vendam,kudukka vendam,
+dont deliver, do not deliver, dont send, dont send it, do not send, dont come, do not come,
+dont bring, never send, never come, mat bhej*, mat lao, mat lana, mat aana, mat aao, mat aaiye,
+mat do, mat dena, na bhej*, na aana, nahi bhejna, nahi aana, anuppa vendam, anuppadh*, anupaadh*,
+vara vendam, kudukka vendam, varadheen*, varadhin*, varaadheen*, varaadhin*, varatheen*, varathin*,
+varaatheen*, varaathin*, varadhe, varaadhe,
+मत भेज*, मत ला*, मत आ*, न भेज*, ना भेज*, मत दो, मत देना,
 அனுப்பாதீ*, அனுப்பாதே, அனுப்ப வேண்டாம், வராதீ*, வராதே, வர வேண்டாம், கொடுக்க வேண்டாம், கொண்டு வராதீ*,
-varadheen*, varadhin*, varaadheen*, varaadhin*, varatheen*, varathin*, varaatheen*, varaathin*, varadhe, varaadhe, vara venam,
 """
 
 # "I don't want" on its own refuses the parcel, but next to a day it only rules out the day.
 dont_want = """
-dont want, do not want, didnt want, no need, dont need, not needed, not required, not want, nahi
-chahiye, nhi chahiye, nahi chaiye, nhi chaiye, nahi chahie, nahin chahiye, chahiye hi nahi,
-chahiye nahi, nahi mangta, vendam, venam, venaam, vendaam, thevai illa, thevaiyillai,
-नहीं चाहिए, नही चाहिए, नहीं चाहिये, चाहिए ही नहीं, ज़रूरत नहीं, जरूरत नहीं,
-வேண்டாம், வேணாம், வேண்டா, தேவையில்லை, தேவை இல்லை,
-dont wish, no use, zarurat nahi, zaroorat nahi, jarurat nahi, nahi lena, nhi lena, nahi lunga, nhi lunga, nahi lungi, nahi lenge, nahi mangta, thevai illai, thevaillai, வேணா, नहीं लेना, नहीं लूँगा, नहीं लूंगा, नहीं लूँगी, नहीं लूंगी, नहीं लेंगे,
+dont want, do not want, didnt want, no need, dont need, not needed, not required, not want,
+nahi chahiye, chahiye hi nahi, chahiye nahi, nahi mangta, vendam, thevai illa, thevaiyillai,
+dont wish, no use, zarurat nahi, zaroorat nahi, jarurat nahi, nahi lena, nahi lunga, nahi lungi,
+nahi lenge, thevai illai, thevaillai,
+नहीं चाहिए, नही चाहिए, नहीं चाहिये, चाहिए ही नहीं, ज़रूरत नहीं, जरूरत नहीं, नहीं लेना, नहीं लूँगा,
+नहीं लूंगा, नहीं लूँगी, नहीं लूंगी, नहीं लेंगे,
+வேண்டாம், வேணாம், வேண்டா, தேவையில்லை, தேவை இல்லை, வேணா,
 """
 
 # "I don't need a call" does not refuse the parcel.
 other_things = """
-call, calls, phone, otp, sms, message, messages, link, receipt, bill, invoice, refund, replacement, exchange, delay, delays, drama, tension, issue, issues, problem, problems, trouble, bag, box, help, assistance, wait, worry, excuse, excuses, him, that guy, same guy, same person,
-to come, to go, to visit, lift, change, changes, call karne, phone karne, कॉल, फोन, फ़ोन, लिंक, रिफंड, देरी, कॉल करने, போன், கால், லிங்க், ஓடிபி,
-bot, robot, machine, automated, automatic, auto reply, computer, रोबोट, मशीन, बॉट, தானியங்கி, ரோபோ, மெஷின், பாட்,
+call, calls, phone, otp, sms, message, messages, link, receipt, bill, invoice, refund, replacement,
+exchange, delay, delays, drama, tension, issue, issues, problem, problems, trouble, bag, box, help,
+assistance, wait, worry, excuse, excuses, him, that guy, same guy, same person, to come, to go,
+to visit, lift, change, changes, call karne, phone karne, bot, robot, machine, automated, automatic,
+auto reply, computer,
+कॉल, फोन, फ़ोन, लिंक, रिफंड, देरी, कॉल करने, रोबोट, मशीन, बॉट,
+போன், கால், லிங்க், ஓடிபி, தானியங்கி, ரோபோ, மெஷின், பாட்,
 """
 
 not_ordered = """
-never ordered, didnt order, did not order, havent ordered, have not ordered, not ordered, dint
-order, no one ordered, nobody ordered, not my order, not my parcel, isnt mine, not mine, who
-ordered, never placed, didnt place, did not place, never bought, order nahi ki*, order nhi ki*,
-order nai ki*, order hi nahi, order hi nhi, order kiya hi nahi, order kiya nahi, order nahi diya,
-nahi mangaya, nhi mangaya, nahi mangwaya, mangaya hi nahi, mangwaya hi nahi, order kisne, kisne
-order, mera order nahi, mera nahi hai, koi order nahi, order pannala, order pannale, order
-pannave*, order seyyav*, order seiyav*, order podala, naan order pannala,
+never ordered, didnt order, did not order, havent ordered, have not ordered, not ordered,
+dint order, no one ordered, nobody ordered, not my order, not my parcel, isnt mine, not mine,
+who ordered, never placed, didnt place, did not place, never bought, order nahi ki*, order nai ki*,
+order hi nahi, order kiya hi nahi, order kiya nahi, order nahi diya, nahi mangaya, nahi mangwaya,
+mangaya hi nahi, mangwaya hi nahi, order kisne, kisne order, mera order nahi, mera nahi hai,
+koi order nahi, order pannala, order pannale, order pannave*, order seyyav*, order seiyav*,
+order podala, naan order pannala,
 ऑर्डर नहीं कि*, ऑर्डर नही कि*, ऑर्डर ही नहीं, आर्डर नहीं कि*, आर्डर ही नहीं, ऑर्डर किया ही नहीं,
-ऑर्डर नहीं दिया, नहीं मंगाया, नहीं मँगाया, नहीं मंगवाया, नहीं मँगवाया, मंगाया ही नहीं, मेरा ऑर्डर
-नहीं, कोई ऑर्डर नहीं,
-ஆர்டர் செய்யவில்லை, ஆர்டர் செய்யவே*, ஆர்டர் பண்ணவில்லை, ஆர்டர் பண்ணல*, ஆர்டர் பண்ணவே*, ஆர்டர்
-செய்யல*, ஆர்டர் பண்ணலை, ஆர்டர் போடவில்லை, ஆர்டர் போடல*, என் ஆர்டர் இல்லை, என்னுடையது இல்லை,
+ऑर्डर नहीं दिया, नहीं मंगाया, नहीं मँगाया, नहीं मंगवाया, नहीं मँगवाया, मंगाया ही नहीं,
+मेरा ऑर्डर नहीं, कोई ऑर्डर नहीं,
+ஆர்டர் செய்யவில்லை, ஆர்டர் செய்யவே*, ஆர்டர் பண்ணவில்லை, ஆர்டர் பண்ணல*, ஆர்டர் பண்ணவே*,
+ஆர்டர் செய்யல*, ஆர்டர் போடவில்லை, ஆர்டர் போடல*, என் ஆர்டர் இல்லை, என்னுடையது இல்லை,
 """
 
 wrong_number = """
 wrong number, wrong person, not the right person, galat number, galat aadmi, wrong no,
-गलत नंबर, ग़लत नंबर, रॉन्ग नंबर,
-தவறான எண், ராங் நம்பர், தப்பான நம்பர்,
-someone elses number, somebody elses number, not my number i, different person, kisi aur ka number, kisi aur ka phone, dusre ka number, doosre ka number, galat vyakti, galat jagah, wrong contact,
-किसी और का नंबर, किसी और का फोन, दूसरे का नंबर, गलत आदमी, गलत व्यक्ति, வேற ஒருத்தர் நம்பர், வேறு ஒருவர், தப்பான ஆள், தப்பு நம்பர், தவறான நம்பர், thappana number, thappu number, vera aalu number, wrong number ku, not the customer, i am not the customer, dont know this person, no such person, no one by that name, nobody by that name,
+someone elses number, somebody elses number, not my number i, different person, kisi aur ka number,
+kisi aur ka phone, dusre ka number, doosre ka number, galat vyakti, galat jagah, wrong contact,
+thappana number, thappu number, vera aalu number, wrong number ku, not the customer,
+i am not the customer, dont know this person, no such person, no one by that name,
+nobody by that name,
+गलत नंबर, ग़लत नंबर, रॉन्ग नंबर, किसी और का नंबर, किसी और का फोन, दूसरे का नंबर, गलत आदमी,
+गलत व्यक्ति,
+தவறான எண், ராங் நம்பர், தப்பான நம்பர், வேற ஒருத்தர் நம்பர், வேறு ஒருவர், தப்பான ஆள், தப்பு நம்பர்,
+தவறான நம்பர்,
 """
 
 received = """
-already received, already got, already delivered, received it already, got it already, i received
-the parcel, i got the parcel, mil gaya, mil chuka, mil gya, mil chuka hai,
-kidachiduchu, vandhuduchu,
+already received, already got, already delivered, received it already, got it already,
+i received the parcel, i got the parcel, mil gaya, mil chuka, mil gya, mil chuka hai, kidachiduchu,
+vandhuduchu, i have received it, i have received the parcel, have already received,
 मिल गया, मिल चुका,
 மிகவும் கிடைத்து*, கிடைத்துவிட்டது, கிடைச்சிடுச்சு, வந்துவிட்டது, வந்துடுச்சு,
-i have received it, i have received the parcel, have already received,
 """
 
 # We cannot arrange a replacement, so a person takes over.
 bad_item = """
-damaged, damage, broken, defective, wrong product, wrong item, wrong size, wrong colour, wrong color, different product, different item, replacement, replace it, replace, exchange, not what i ordered, product damage, item damage, galat product, galat item, galat saman, galat samaan, galat cheez, size galat, galat size, colour galat, tuta, toota, tuta hua, toota hua, fata hua, phata hua, product kharab, saman kharab, samaan kharab, item kharab, badal ke do, dusra piece, doosra piece, vera piece, odanju*, udanj*, damage aagi, kizhinj*,
-टूटा, टूटी, फटा, डैमेज, गलत सामान, ग़लत सामान, गलत प्रोडक्ट, गलत साइज़, गलत साइज, साइज़ गलत, साइज गलत, खराब सामान, सामान खराब, दूसरा पीस, बदलकर, एक्सचेंज, रिप्लेस*,
+damaged, damage, broken, defective, wrong product, wrong item, wrong size, wrong colour,
+wrong color, different product, different item, replacement, replace it, replace, exchange,
+not what i ordered, product damage, item damage, galat product, galat item, galat saman,
+galat samaan, galat cheez, size galat, galat size, colour galat, tuta, toota, tuta hua, toota hua,
+fata hua, phata hua, product kharab, saman kharab, samaan kharab, item kharab, badal ke do,
+dusra piece, doosra piece, vera piece, odanju*, udanj*, damage aagi, kizhinj*,
+टूटा, टूटी, फटा, डैमेज, गलत सामान, ग़लत सामान, गलत प्रोडक्ट, गलत साइज़, गलत साइज, साइज़ गलत,
+साइज गलत, खराब सामान, सामान खराब, दूसरा पीस, बदलकर, एक्सचेंज, रिप्लेस*,
 உடைஞ்ச*, உடைந்த*, டேமேஜ்*, தப்பான பொருள், தவறான பொருள், வேற பீஸ், கிழிஞ்ச*, மாற்றி கொடு*,
 """
 
@@ -294,15 +398,21 @@ call hi nahi, yaarum varala, yarum varala, yaarum varale,
 
 # The courier wrote "customer refused", and the customer says otherwise.
 not_refused = """
-did not refuse, didnt refuse, never refused, not refused, havent refused, have not refused, not true, thats not true, thats false, false, that is a lie, a lie, jhooth, jhoot, jhuth, mana nahi kiya, mana nhi kiya, refuse nahi kiya, cancel nahi kiya, didnt cancel, did not cancel, never cancelled,
-मना नहीं किया, झूठ, कैंसल नहीं किया, நான் மறுக்கல*, மறுக்கவில்லை, பொய், poi, marukkala, cancel pannala, refuse pannala,
+did not refuse, didnt refuse, never refused, not refused, havent refused, have not refused,
+not true, thats not true, thats false, false, that is a lie, a lie, jhooth, jhoot, jhuth,
+mana nahi kiya, refuse nahi kiya, cancel nahi kiya, didnt cancel, did not cancel, never cancelled,
+poi, marukkala, cancel pannala, refuse pannala,
+मना नहीं किया, झूठ, कैंसल नहीं किया,
+நான் மறுக்கல*, மறுக்கவில்லை, பொய்,
 """
 
 prepaid = """
-pay online, paying online, pay it online, online pay, online payment, prepaid, upi, gpay, g pay, google pay, googlepay, phonepe, phone pe, paytm, payment link, pay link, link, credit card, debit card, card, net banking, netbanking, online, qr, qr code, pay now, abhi pay, onlinela, onlinla,
+pay online, paying online, pay it online, online pay, online payment, prepaid, upi, gpay, g pay,
+google pay, googlepay, phonepe, phone pe, paytm, payment link, pay link, link, credit card,
+debit card, card, net banking, netbanking, online, qr, qr code, pay now, abhi pay, onlinela,
+onlinla,
 ऑनलाइन, यूपीआई, यूपीआइ, लिंक, गूगल पे, जीपे, फोनपे, फोन पे, पेटीएम, कार्ड, प्रीपेड, अभी भुगतान,
-ஆன்லைன்*, யுபிஐ*, லிங்க்*, ஜிபே*, கூகுள் பே, போன்பே*, கார்டு*,
-ஆன்லைனில்*, ஆன்லைன்ல*, ஆன்லைன்லே*, இணையத்தில்*,
+ஆன்லைன்*, யுபிஐ*, லிங்க்*, ஜிபே*, கூகுள் பே, போன்பே*, கார்டு*, இணையத்தில்*,
 """
 
 ordered_online = """
@@ -311,203 +421,239 @@ ordered online, online order*, bought online, online shopping,
 
 # Wants to pay in cash. Said with "no" or "nahi" it is filler: "cash nahi hai".
 cash = """
-cash, cod, c o d, cash on delivery, notes ready, paise ready, paisa ready, paise tayyar, paise taiyar, paise hai, paise de dunga, paise de dungi, paise dunga, paise dungi, money ready, money is ready, money will be ready,
-नकद, कैश, सीओडी, पैसे तैयार, पैसे दूँगा, पैसे दूंगा, पैसे दे दूँगा, पैसे दे दूंगा, நோட்டாக, பணம் தயார்*, பணமாக*, காசு தயார்*, கேஷ்*, பணம் ரெடி, காசு ரெடி, kaasu ready, panam ready,
-नगद, नक़द, nagad, nakad, rokda,
+cash, cod, c o d, cash on delivery, notes ready, paise ready, paisa ready, paise tayyar,
+paise taiyar, paise hai, paise de dunga, paise de dungi, paise dunga, paise dungi, money ready,
+money is ready, money will be ready, kaasu ready, panam ready, nagad, nakad, rokda,
+नकद, कैश, सीओडी, पैसे तैयार, पैसे दूँगा, पैसे दूंगा, पैसे दे दूँगा, पैसे दे दूंगा, नगद, नक़द,
+நோட்டாக, பணம் தயார்*, பணமாக*, காசு தயார்*, கேஷ்*, பணம் ரெடி, காசு ரெடி,
 """
 
 pay_later = """
-on delivery, at delivery, at the time of delivery, at the door, at door, at my door, when it comes, when it arrives, when you come, when you deliver, when i get it, when i receive, when i see, after i see, after i get, after seeing, when the courier, when he comes, when they come, when courier,
-delivery ke time, delivery ke samay, delivery ke waqt, delivery pe, delivery par, jab aaoge, jab aayega, jab aaye, jab milega, milne par, milne pe, ghar pe pay, dekh ke pay, dekhne ke baad, delivery boy ko,
-डिलीवरी पर, डिलीवरी के समय, डिलीवरी के वक्त, जब आएगा, मिलने पर, வந்ததும், வந்த பிறகு, வந்தவுடன், டெலிவரி அப்போ, vandhadhum, vandha piragu,
+on delivery, at delivery, at the time of delivery, at the door, at door, at my door, when it comes,
+when it arrives, when you come, when you deliver, when i get it, when i receive, when i see,
+after i see, after i get, after seeing, when the courier, when he comes, when they come,
+when courier, delivery ke time, delivery ke samay, delivery ke waqt, delivery pe, delivery par,
+jab aaoge, jab aayega, jab aaye, jab milega, milne par, milne pe, ghar pe pay, dekh ke pay,
+dekhne ke baad, delivery boy ko, vandhadhum, vandha piragu,
+डिलीवरी पर, डिलीवरी के समय, डिलीवरी के वक्त, जब आएगा, मिलने पर,
+வந்ததும், வந்த பிறகு, வந்தவுடன், டெலிவரி அப்போ,
 """
 
 # "I will pay when it comes" means cash, whatever word it uses for paying.
 pay_word = """
-pay, paying, paid, payment, dunga, dungi, denge, de dunga, de dungi, paise, paisa, gpay, upi, money, tharen, tharren, kudukkiren, kudukuren, दूँगा, दूंगा, दूँगी, दूंगी, देंगे, पैसे, भुगतान, தரேன், தர்றேन், தருவேன், கொடுக்கிறேன், குடுக்கிறேன், பணம், காசு,
+pay, paying, paid, payment, dunga, dungi, denge, de dunga, de dungi, paise, paisa, gpay, upi, money,
+tharen, tharren, kudukkiren, kudukuren,
+दूँगा, दूंगा, दूँगी, दूंगी, देंगे, पैसे, भुगतान,
+தரேன், தர்றேन், தருவேன், கொடுக்கிறேன், குடுக்கிறேன், பணம், காசு,
 """
 
 human = """
-human, real person, representative, executive, customer care, customer support, customer service, supervisor,
-manager, talk to someone, talk to a person, talk to agent, speak to someone, speak to a person, speak to agent,
-speak with someone, speak to, talk to, connect me, an agent, insaan, kisi insaan, kisi se baat, baat karni, baat
-karwa*, baat kara*, baat karao, baat karna, pesanum, pesa venum,
-बात करनी, बात करना, बात करवा*, बात करा*, इंसान, अधिकारी, मैनेजर,
-பேச வேண்டும், பேசணும், பேச வேணும், பேசவேண்டும், யாரிடமாவது, மேனேஜர்,make a complaint, file a complaint, raise a complaint, register a complaint, lodge a complaint, complaint darj, complaint register,helpline, help line, higher authority,हेल्पलाइन, complaint pannanum, complaint panna venum, complaint kudukanum, புகார் பண்ண*, புகார் செய்ய*, புகார் கொடுக்க*, கம்ப்ளைண்ட் பண்ண*, yaarachum pesu*, yaaravadhu pesu*, yaaravathu pesu*, periya officer,
-talk to your senior, your senior, senior se baat*, senior ko bulao, senior ko bhejo, senior officer, senior person, सीनियर से बात*, senior kitta pes*, senior kitta pesa*, want to complain, need to complain, have a complaint, have complaint, got a complaint, register my complaint, register complaint, my complaint, escalate, escalate this, escalation, complaint karn*, complaint hai, complaint darj*, shikayat karn*, shikayat hai, shikayat darj*, शिकायत करन*, शिकायत दर्ज*, शिकायत है, புகார் இருக்கு*, புகார் உள்ளது, pugar pannanum, complaint irukku,
+human, real person, representative, executive, customer care, customer support, customer service,
+supervisor, manager, talk to someone, talk to a person, talk to agent, speak to someone,
+speak to a person, speak to agent, speak with someone, speak to, talk to, connect me, an agent,
+insaan, kisi insaan, kisi se baat, baat karni, baat karwa*, baat kara*, baat karna, pesanum,
+pesa venum, make a complaint, file a complaint, raise a complaint, register a complaint,
+lodge a complaint, complaint register, helpline, help line, higher authority, complaint pannanum,
+complaint panna venum, complaint kudukanum, yaarachum pesu*, yaaravadhu pesu*, yaaravathu pesu*,
+periya officer, talk to your senior, your senior, senior se baat*, senior ko bulao, senior ko bhejo,
+senior officer, senior person, senior kitta pes*, want to complain, need to complain,
+have a complaint, have complaint, got a complaint, register my complaint, register complaint,
+my complaint, escalate, escalate this, escalation, complaint karn*, complaint hai, complaint darj*,
+shikayat karn*, shikayat hai, shikayat darj*, pugar pannanum, complaint irukku,
+बात करनी, बात करना, बात करवा*, बात करा*, इंसान, अधिकारी, मैनेजर, हेल्पलाइन, सीनियर से बात*,
+शिकायत करन*, शिकायत दर्ज*, शिकायत है,
+பேச வேண்டும், பேசணும், பேச வேணும், பேசவேண்டும், யாரிடமாவது, மேனேஜர், புகார் பண்ண*, புகார் செய்ய*,
+புகார் கொடுக்க*, கம்ப்ளைண்ட் பண்ண*, புகார் இருக்கு*, புகார் உள்ளது,
 """
 
 # On its own this asks for a person. Next to a delivery request it is a note for the courier.
 call_me = """
-call me, call me back, give me a call, someone call, call karo, call karna, call kijiye, call karwao, call kar lena,
-phone karo, phone karna, call pannunga, phone pannunga,
-फोन कर*, फ़ोन कर*, कॉल कर*, கால் பண்ணு*, கால் செய்*, போன் பண்ணு*, அழையுங்கள், அழைக்கவும்,
+call me, call me back, give me a call, someone call, call karo, call karna, call kijiye,
+call karwao, call kar lena, phone karo, phone karna, call pannunga, phone pannunga,
+फोन कर*, फ़ोन कर*, कॉल कर*,
+கால் பண்ணு*, கால் செய்*, போன் பண்ணு*, அழையுங்கள், அழைக்கவும்,
 """
 
 # "Call me before coming" is a note for the courier, not a request for our desk.
 courier_note = """
-call before, call me before, call when, call me when, call on arrival, call me on arrival, call
-after reaching, ring the bell, security, watchman, guard, neighbour, neighbor, reception, gate pe,
-leave it with, leave with, aane se pehle, pehle call, call karke, phone karke, call kar ke, aane
-se pahle, padosi, varathukku munnadi, varumbodhu call,
+call before, call me before, call when, call me when, call on arrival, call me on arrival,
+call after reaching, ring the bell, security, watchman, guard, neighbour, neighbor, reception,
+gate pe, leave it with, leave with, aane se pehle, pehle call, call karke, phone karke, call kar ke,
+aane se pahle, padosi, varathukku munnadi, varumbodhu call, give it to, hand it to, hand it over to,
+leave it at, leave at,
 आने से पहले, पहले कॉल, कॉल करके, फोन करके, फ़ोन करके, गार्ड, पड़ोसी,
 வருவதற்கு முன்*, வரும் முன்*, வர்றதுக்கு முன்*, செக்யூரிட்டி*, பக்கத்து வீட்*,
-give it to, hand it to, hand it over to, leave it at, leave at,
 """
 
 rider_number = """
-courier number, couriers number, rider number, riders number, delivery boy number, delivery boys number, delivery guy number, number of the courier, number of the delivery, number of the rider, delivery boy ka number, courier ka number, rider ka number, courier wale ka number, number do, number de do, number dijiye, contact number of, his number, give me the number, share the number, share number, send number,
-डिलीवरी बॉय का नंबर, कूरियर का नंबर, नंबर दो, नंबर दीजिए, नंबर दे दो, டெலிவரி பாய் நம்பர், கூரியர் நம்பர், நம்பர் குடுங்க, நம்பர் கொடுங்க, number kudunga, number kodunga,
+courier number, couriers number, rider number, riders number, delivery boy number,
+delivery boys number, delivery guy number, number of the courier, number of the delivery,
+number of the rider, delivery boy ka number, courier ka number, rider ka number,
+courier wale ka number, number do, number de do, number dijiye, contact number of, his number,
+give me the number, share the number, share number, send number, number kudunga, number kodunga,
+डिलीवरी बॉय का नंबर, कूरियर का नंबर, नंबर दो, नंबर दीजिए, नंबर दे दो,
+டெலிவரி பாய் நம்பர், கூரியர் நம்பர், நம்பர் குடுங்க, நம்பர் கொடுங்க,
 """
 
 about_order = """
 which order, what order, what did i order, whats this, what is this, what is it, which product,
-what product, which item, what item, who is this, who are you, how much, what amount, whats the
-amount, is this real, is this genuine, is it genuine, is this a scam, is this scam, scam, fraud,
-kaun ho, kaun hai, kaun bol*, kaun sa order, kaunsa order, konsa order, kis cheez, kya order, kya
-mangaya, kitne ka, kitna paisa, kitne paise, kitna dena, kitne rupaye, ye kya hai, yeh kya hai,
-asli hai, fake, enna order, yaar neenga, evlo, evvalavu,
+what product, which item, what item, who is this, who are you, how much, what amount,
+whats the amount, is this real, is this genuine, is it genuine, is this a scam, is this scam, scam,
+fraud, kaun ho, kaun hai, kaun bol*, kaun sa order, kaunsa order, konsa order, kis cheez, kya order,
+kya mangaya, kitne ka, kitna paisa, kitne paise, kitna dena, kitne rupaye, ye kya hai, yeh kya hai,
+asli hai, fake, enna order, yaar neenga, evlo, evvalavu, what is in the parcel, whats in the parcel,
+what is in it, whats in it, whats inside, what is inside, who sent it, who sent this,
+who is it from, which company, from which company, kisne bheja*, kahan se aaya, parcel mein kya hai,
+isme kya hai, andar kya hai, parcel la enna, enna irukku,
 कौन हैं, कौन है, कौन हो, कौन बोल*, कौन सा ऑर्डर, कौनसा ऑर्डर, क्या ऑर्डर, कितने का, कितने पैसे,
-कितने रुपये, कितना देना, यह क्या है, ये क्या है,
+कितने रुपये, कितना देना, यह क्या है, ये क्या है, किसने भेजा*, पार्सल में क्या है, इसमें क्या है,
 எந்த ஆர்டர், என்ன ஆர்டர், யார் நீங்க*, நீங்கள் யார், எவ்வளவு, எவ்ளோ, என்ன பொருள், இது என்ன,
-what is in the parcel, whats in the parcel, what is in it, whats in it, whats inside, what is inside, who sent it, who sent this, who is it from, which company, from which company, kisne bheja*, kahan se aaya, parcel mein kya hai, isme kya hai, andar kya hai, किसने भेजा*, पार्सल में क्या है, इसमें क्या है, யார் அனுப்பினது, யார் அனுப்பின*, என்ன இருக்கு, parcel la enna, enna irukku,
+யார் அனுப்பின*, என்ன இருக்கு,
 """
 
 where = """
-where is my, wheres my, where is the, where is it, when will, status, track*, kab aayega, kab
-ayega, kab aaega, kab milega, kab tak, kahan hai, kaha hai, eppo varum, enga irukku,
+where is my, wheres my, where is the, where is it, when will, status, track*, kab aayega, kab ayega,
+kab aaega, kab milega, kab tak, kahan hai, kaha hai, eppo varum, enga irukku, where has my,
+track my, kab aayegi, kab ayegi,
 कब आएगा, कब आयेगा, कब मिलेगा, कब तक, कहाँ है, कहां है,
 எப்போது வரும், எப்போ வரும், எப்ப வரும், எங்கே, எங்க இருக்கு,
-where has my, track my, tracking, kab aayegi, kab ayegi,
 """
 
 # Not a no: the customer needs time. We wait instead of asking the same thing again.
 later = """
-get back to you, will tell you, let you know, will inform, will update you, will confirm later, confirm later, i will confirm, ill confirm, will think, let me think, let me check, let me ask, need time, give me time, some time to think, not decided, havent decided, not sure,
-batata hu, batata hoon, batati hu, batati hoon, bataunga, bataungi, bata dunga, bata dungi, confirm karke, soch ke, soch kar, sochta hu, sochti hu, puch ke, pooch ke, puchke, baat karke, dekh ke batata, thodi der mein, baad mein bata*,
-बताता हूँ, बताता हूं, बताती हूँ, बताती हूं, बताऊँगा, बताऊंगा, बताऊँगी, बताऊंगी, सोचकर, सोच के, सोच कर, पूछकर, पूछ के, बाद में बता*, சொல்றேன், சொல்கிறேன், யோசிச்சு, கேட்டுட்டு, அப்புறம் சொல்*, solren, yosichu, kettutu,
-ask my husband, ask my wife, ask my mother, ask my father, ask my son, ask my family, abhi nahi chahiye, not now, dont want it now, baad mein bhej*, baad me bhej*, बाद में भेज*, अभी नहीं चाहिए,
+get back to you, will tell you, let you know, will inform, will update you, will confirm later,
+confirm later, i will confirm, ill confirm, will think, let me think, let me check, let me ask,
+need time, give me time, some time to think, not decided, havent decided, not sure, batata hoon,
+batati hoon, bataunga, bataungi, bata dunga, bata dungi, confirm karke, soch ke, soch kar,
+sochta hoon, sochti hoon, puch ke, pooch ke, puchke, baat karke, dekh ke batata, thodi der mein,
+baad mein bata*, solren, yosichu, kettutu, ask my husband, ask my wife, ask my mother,
+ask my father, ask my son, ask my family, abhi nahi chahiye, not now, dont want it now,
+baad mein bhej*, baad me bhej*,
+बताता हूँ, बताता हूं, बताती हूँ, बताती हूं, बताऊँगा, बताऊंगा, बताऊँगी, बताऊंगी, सोचकर, सोच के,
+सोच कर, पूछकर, पूछ के, बाद में बता*, बाद में भेज*, अभी नहीं चाहिए,
+சொல்றேன், சொல்கிறேன், யோசிச்சு, கேட்டுட்டு, அப்புறம் சொல்*,
 """
 
 concession = """
-discount, discounts, refund*, cashback, cash back, coupon, offer, offers, compensation,
-compensate, waive*, free delivery, for free, free gift, something free, free me, free mein, muft,
-sasta, kam karo, kam kar*, kam kardo, price kam, less price, reduce, lower the price, kammi,
-kuraichu, thallupadi,
-छूट, डिस्काउंट, डिस्काऊंट, रिफंड, रिफ़ंड, मुफ्त, मुफ़्त, कम कर*, कूपन, ऑफर,
-தள்ளுபடி, தள்ளுபடி*, டிஸ்கவுண்ட்*, ரீஃபண்ட்*, ரீபண்ட்*, பணத்தை திரும்ப*, பணம் திரும்ப*, இலவச*,
-கூப்பன், விலை குறை*,
-money back, paisa wapas*, paise wapas*,paisa lauta*, paise lauta*,
-delivery is free, delivery free, if free, but free, if its free, only if free, voucher*, owe me, for trouble, for the trouble, for my trouble, extra money, compensat*, harjana, muawza,
-पैसे वापस*, पैसा वापस*, पैसे लौटा*, पैसा लौटा*, मुआवज़ा, मुआवजा, हर्जाना, वाउचर,
-பணத்தை திருப்பி*, பணத்த திருப்பி*, பணம் திருப்பி*, இழப்பீடு*, நஷ்டஈடு*, ரூபாய் குறை*, ரூபா குறை*, குறைக்கணும், குறைச்சு*,
-வவுச்சர்*, இலவசமா*,
-gift voucher, reduce the price, price kam karo,
-cheaper, price match, match the price, match that price, match this price, match price, price is less, best price, rate kam, kam rate, kam price, kam daam, सस्ता, दाम कम*, रेट कम*, rate kammi*, kammi pann*, kammi pani*, கம்மி பண்*, கம்மியா*,
-knock off*, डिलीवरी फ्री, फ्री डिलीवरी, फ्री में, फ्री हो तो, डिलीवरी मुफ्त, free kar do, free karo, free kardo, free hogi to, free pannunga, free ah kudunga,
+discount, discounts, refund*, cashback, cash back, coupon, offer, offers, waive*, free delivery,
+for free, free gift, something free, free me, free mein, muft, sasta, kam kar*, price kam,
+less price, reduce, lower the price, kammi, kuraichu, thallupadi, money back, paisa wapas*,
+paise wapas*, paisa lauta*, paise lauta*, delivery is free, delivery free, if free, but free,
+if its free, only if free, voucher*, owe me, for trouble, for the trouble, for my trouble,
+extra money, compensat*, harjana, muawza, gift voucher, reduce the price, price kam karo, cheaper,
+price match, match the price, match that price, match this price, match price, price is less,
+best price, rate kam, kam rate, kam price, kam daam, rate kammi*, kammi pann*, kammi pani*,
+knock off*, free kar do, free karo, free kardo, free hogi to, free pannunga, free ah kudunga,
+छूट, डिस्काउंट, डिस्काऊंट, रिफंड, रिफ़ंड, मुफ्त, मुफ़्त, कम कर*, कूपन, ऑफर, पैसे वापस*, पैसा वापस*,
+पैसे लौटा*, पैसा लौटा*, मुआवज़ा, मुआवजा, हर्जाना, वाउचर, सस्ता, दाम कम*, रेट कम*, डिलीवरी फ्री,
+फ्री डिलीवरी, फ्री में, फ्री हो तो, डिलीवरी मुफ्त,
+தள்ளுபடி*, டிஸ்கவுண்ட்*, ரீஃபண்ட்*, ரீபண்ட்*, பணத்தை திரும்ப*, பணம் திரும்ப*, இலவச*, கூப்பன்,
+விலை குறை*, பணத்தை திருப்பி*, பணத்த திருப்பி*, பணம் திருப்பி*, இழப்பீடு*, நஷ்டஈடு*, ரூபாய் குறை*,
+ரூபா குறை*, குறைக்கணும், குறைச்சு*, வவுச்சர்*, கம்மி பண்*, கம்மியா*,
 """
 
 abuse = """
 idiot*, stupid*, useless, worst, hell, fuck*, shit, bullshit, bastard*, bloody, nonsense, crap,
-moron*, dumb, pathetic, asshole*, bitch, get lost, shut up, wasting my time, waste of time, waste
-my time, rubbish, cheaters, thieves, bothering, bother me, stop bothering, stop disturbing, stop
-harassing, harass*, spamming, leave me alone, fed up, bekaar, bekar, bakwas, bakwaas, pagal,
+moron*, dumb, pathetic, asshole*, bitch, get lost, shut up, wasting my time, waste of time,
+waste my time, rubbish, cheaters, thieves, bothering, bother me, stop bothering, stop disturbing,
+stop harassing, harass*, spamming, leave me alone, fed up, bekaar, bekar, bakwas, bakwaas, pagal,
 chutiy*, madarchod*, behenchod*, bhenchod*, bc, mc, gandu, harami*, kutte, kutta, kamina, kamine,
 saale, saala, ullu, gadhe, gadha, bewakoof log, bewakoof ho, bewkoof, dimaag mat*, dimag mat*,
-dimaag kharab, dimag kharab, bhaad mein, bhad me, chor ho, chor log, pareshan mat*, pareshaan
-mat*, pareshan kar*, pareshaan kar*, tang mat*, tang kar*, baar baar, bar bar, chup raho, chup
-kar*, loosu, muttal*, mutta*, thollai*, thontharavu*, poda, waste fellow*, paithiyam,
-बेकार, बकवास, पागल, मूर्ख, बेवकूफ*, परेशान*, दिमाग*, चुतिय*, कुत्त*, कमीन*, हराम*, साले, साला,
-गधे, गधा, चोर, तंग*, बार बार, चुप*, भाड़,
+dimaag kharab, dimag kharab, bhaad mein, bhad me, chor ho, chor log, pareshan mat*, pareshaan mat*,
+pareshan kar*, pareshaan kar*, tang mat*, tang kar*, baar baar, bar bar, chup raho, chup kar*,
+loosu, mutta*, thollai*, thontharavu*, poda, waste fellow*, paithiyam,
+बेकार, बकवास, पागल, मूर्ख, बेवकूफ*, परेशान*, दिमाग*, चुतिय*, कुत्त*, कमीन*, हराम*, साले, साला, गधे,
+गधा, चोर, तंग*, बार बार, चुप*, भाड़,
 பயனற்ற*, தொல்லை*, முட்டாள்*, கேவல*, மோசமான*, லூசு*, பைத்திய*, போடா, போங்கடா, தொந்தரவு*, வேஸ்ட்,
 நாய்*, திருட*, எரிச்சல்*, சும்மா சும்மா,
 """
 
 opt_out = """
-unsubscribe*, opt out, opt me out, optout, stop sending me, stop sending us, stop sending these, stop sending this message, never contact me, dont contact me, do not contact me, stop contacting me, dont contact us, dont disturb me again, never message me, never text me, dont send these,
-take me off, leave me off, remove me from, dont want to hear from*, do not want to hear from*, never want to hear from*, stop bhejna, bhejna band kar*, bhejna bandh kar*,
-भेजना बंद कर*, भेजना बन्द कर*, அனுப்புவதை நிறுத்து*, அனுப்பறத நிறுத்து*, அனுப்புறத நிறுத்து*, தொடர்பு கொள்ளாதீ*, தொடர்பு கொள்ள வேண்டாம்,
-leave me alone, leave us alone, let me be, mujhe akela chhod do, mera peecha chhodo, peecha chhodo,
-dnd, do not disturb, block me, mujhe block karo, block karo mujhe, अनसब्सक्राइब,
+unsubscribe*, opt out, opt me out, optout, stop sending me, stop sending us, stop sending these,
+stop sending this message, never contact me, dont contact me, do not contact me, stop contacting me,
+dont contact us, dont disturb me again, never message me, never text me, dont send these,
+take me off, leave me off, remove me from, dont want to hear from*, do not want to hear from*,
+never want to hear from*, stop bhejna, bhejna band kar*, bhejna bandh kar*, leave me alone,
+leave us alone, let me be, mujhe akela chhod do, mera peecha chhodo, peecha chhodo, dnd,
+do not disturb, block me, mujhe block karo, block karo mujhe,
+भेजना बंद कर*, भेजना बन्द कर*, अनसब्सक्राइब,
+அனுப்புவதை நிறுத்து*, அனுப்பறத நிறுத்து*, அனுப்புறத நிறுத்து*, தொடர்பு கொள்ளாதீ*,
+தொடர்பு கொள்ள வேண்டாம்,
 """
 
 off_topic = """
 cricket, match, score, ipl, football, weather, news, movie*, film, joke*, song*, recommend*,
 suggest a, good phone, accha phone, acha phone, best phone, phone batao, mobile batao, election*,
 prime minister, president, recipe*, homework, poem, story, capital of, stock market, bitcoin,
-horoscope, kaun jeeta, kaun jita, who won, mausam,
-मैच, क्रिकेट, स्कोर, मौसम, फिल्म, चुटकुला, गाना, अच्छा फोन, अच्छा फ़ोन, समाचार, कौन जीता,
+horoscope, kaun jeeta, kaun jita, who won, mausam, rain, raining, will it rain, school holiday,
+barish, baarish, thand, garmi, school band, school bandh, mazhai, veyil, pav bhaji, restaurant near,
+good place, place near,
+मैच, क्रिकेट, स्कोर, मौसम, फिल्म, चुटकुला, गाना, अच्छा फोन, अच्छा फ़ोन, समाचार, कौन जीता, बारिश,
+ठंड, गर्मी, स्कूल बंद, स्कूल की छुट्टी,
 மேட்ச், கிரிக்கெட், ஸ்கோர், வானிலை, படம், பாட்டு, ஜோக், நல்ல போன், செய்திகள் என்ன, யார் ஜெயித்*,
-ஜெயித்*,
-weather, rain, raining, will it rain, school holiday, barish, baarish, mausam, thand, garmi, school band, school bandh, बारिश, मौसम, ठंड, गर्मी, स्कूल बंद, स्कूल की छुट्टी, மழை, வெயில், ஸ்கூல் லீவ், mazhai, veyil, pav bhaji, restaurant near, good place, place near,
+ஜெயித்*, மழை, வெயில், ஸ்கூல் லீவ்,
 """
 
 greeting = """
-hi, hello, hey, hii, helo, namaste, namaskar, vanakkam, good morning, good evening, good
-afternoon,
+hi, hello, hey, hii, helo, namaste, namaskar, vanakkam, good morning, good evening, good afternoon,
 नमस्ते, नमस्कार, हेलो, हैलो,
 வணக்கம், ஹலோ,
 """
 
 thanks = """
-thanks, thank you, thankyou, thank u, thx, ty, tysm, dhanyavaad, dhanyawad, shukriya, meharbani,
-nandri,
-धन्यवाद, शुक्रिया,
-நன்றி, நன்றிங்க,
+thanks, thank you, thankyou, thx, ty, tysm, dhanyavaad, dhanyawad, shukriya, meharbani, nandri,
+thanks a lot, thank you so much, thank you very much, thanks so much, bahut dhanyavaad,
+romba nandri,
+धन्यवाद, शुक्रिया, बहुत धन्यवाद,
+நன்றி, நன்றிங்க, ரொம்ப நன்றி,
 🙏,
-thanks a lot, thank you so much, thank you very much, thanks so much, bahut dhanyavaad, बहुत धन्यवाद, ரொம்ப நன்றி, romba nandri,
 """
-
 
 # Words that carry no meaning for us. Anything outside these lists counts as "unknown".
 small_talk = """
-உங்க, எங்க, எங்களுக்கு, தான், ஆளு, வேற, போல, இருக்கு, இருங்க, வந்தா, யாரு, என்று, என்பதால், அங்கே, வீடு,
-i, me, my, mine, we, our, us, you, your, it, its, is, am, are, was, were, be, been, the, a, an,
-to, of, in, on, at, for, from, by, and, or, but, so, if, then, that, this, these, there, here,
-will, would, can, could, may, should, do, did, does, have, has, had, not, dont, please, pls, plz,
-kindly, sorry, sir, madam, bhai, bhaiya, bro, mam, just, only, also, now, time, slot, day, date,
-home, house, phone, call, missed, busy, travelling, traveling, office, work, order, parcel,
-package, delivery, courier, cash, money, available, possible, out, station, town, because, as,
-with, up, some, any, get, got, before, after, around, again, next, later, main, mein, mai, maine,
-mera, meri, mujhe, muje, mere, hum, hamara, aap, aapka, tum, ye, yeh, wo, woh, hai, hain, hoon,
-hu, hun, ho, tha, thi, ka, ki, ke, ko, se, pe, par, ne, aur, ya, toh, bhi, hi, na, ab, abhi, phir,
-fir, jab, tab, kar, karo, karna, kr, raha, rahi, rahe, sakta, sakte, sakti, hoga, ghar, ghr,
-bahar, band, gaya, wala, waala, koi, kuch, sab, bata, batao, din, baje, tak, baad, pehle, dijiye,
-dena, diya, liya, lena, le, lo, aa, ja, ku, la, naan, enaku, enakku, konjam, veetla, pannunga,
-panna, mudiyuma, irukken,
-मैं, मैंने, मेरा, मेरे, मेरी, मुझे, हम, आप, आपका, यह, ये, वह, वो, है, हैं, हूँ, हूं, हो, था, थी,
-थे, का, की, के, को, से, पर, में, ने, और, या, तो, भी, ही, अब, अभी, फिर, कर, करो, करना, कृपया, माफ़,
-माफ, कीजिए, कीजिये, दीजिए, दीजिये, फ़ोन, फोन, बंद, घर, नकद, कैश, सकता, सकते, सकती, भुगतान, ऑर्डर,
-पार्सल, समय, बजे, गया, नहीं,
-நான், என், எனக்கு, என்னுடைய, நீங்கள், நீங்க, உங்கள், இது, அது, இந்த, அந்த, இனி, இல்லை, இருந்தேன்,
-போன், எடுக்கவில்லை, மன்னிக்கவும், தயவுசெய்து, வீட்டில், வீட்ல, பணம், ஆர்டர், பார்சல், மணிக்கு,
-மணி, செய்யுங்கள், செலுத்தலாமா, செலுத்த, செலுத்துகிறேன், முடியுமா, அப்போ, அப்புறம், ஒரு, கொஞ்சம்,
+i, me, my, mine, we, our, us, you, your, it, its, is, am, are, was, were, be, been, the, a, an, to,
+of, in, on, at, for, from, by, and, or, but, so, if, then, that, this, these, there, here, will,
+would, can, could, may, should, do, did, does, have, has, had, not, dont, please, kindly, sorry,
+sir, madam, bhai, bhaiya, bro, mam, just, only, also, now, time, slot, day, date, home, house,
+phone, call, missed, busy, travelling, traveling, office, work, order, parcel, package, delivery,
+courier, cash, money, available, possible, out, station, town, because, as, with, up, some, any,
+get, got, before, after, around, again, next, later, main, mein, mai, maine, mera, meri, mujhe,
+mere, hum, hamara, aap, aapka, tum, ye, yeh, wo, woh, hai, hain, hoon, ho, tha, thi, ka, ki, ke, ko,
+se, pe, par, ne, aur, ya, toh, bhi, hi, na, ab, abhi, phir, fir, jab, tab, kar, karo, karna, raha,
+rahi, rahe, sakta, sakte, sakti, hoga, ghar, ghr, bahar, band, gaya, wala, waala, koi, kuch, sab,
+bata, batao, din, baje, tak, baad, pehle, dijiye, dena, diya, liya, lena, le, lo, aa, ja, ku, la,
+naan, enakku, konjam, veetla, pannunga, panna, mudiyuma, irukken,
+मैं, मैंने, मेरा, मेरे, मेरी, मुझे, हम, आप, आपका, यह, ये, वह, वो, है, हैं, हूँ, हूं, हो, था, थी, थे,
+का, की, के, को, से, पर, में, ने, और, या, तो, भी, ही, अब, अभी, फिर, कर, करो, करना, कृपया, माफ़, माफ,
+कीजिए, कीजिये, दीजिए, दीजिये, फ़ोन, फोन, बंद, घर, नकद, कैश, सकता, सकते, सकती, भुगतान, ऑर्डर, पार्सल,
+समय, बजे, गया, नहीं,
+உங்க, எங்க, எங்களுக்கு, தான், ஆளு, வேற, போல, இருக்கு, இருங்க, வந்தா, யாரு, என்று, என்பதால், அங்கே,
+வீடு, நான், என், எனக்கு, என்னுடைய, நீங்கள், நீங்க, உங்கள், இது, அது, இந்த, அந்த, இனி, இல்லை,
+இருந்தேன், போன், எடுக்கவில்லை, மன்னிக்கவும், தயவுசெய்து, வீட்டில், வீட்ல, பணம், ஆர்டர், பார்சல்,
+மணிக்கு, மணி, செய்யுங்கள், செலுத்தலாமா, செலுத்த, செலுத்துகிறேன், முடியுமா, அப்போ, அப்புறம், ஒரு,
+கொஞ்சம்,
 """
 
 today = """
-today, tdy, tonight, aaj, aj, innaiku, innaikku, inniku,
-आज,
-இன்று, இன்றே, இன்னைக்கு, இன்னிக்கு,
-இன்னைக்கே, இன்னைக்கேயே, இன்னைக்குன்னு, இன்னிக்கே, இன்றே, innaikke, inniku, innike, aaj hi, आज ही,
+today, tdy, tonight, aaj, innaiku, innaikku, inniku, innaikke, innike, aaj hi,
+आज, आज ही,
+இன்று, இன்றே, இன்னைக்கு, இன்னிக்கு, இன்னைக்கே, இன்னைக்கேயே, இன்னைக்குன்னு, இன்னிக்கே,
 """
 
 tomorrow = """
-நாளைக்கு*,
-tomorrow, tomorrows, tommorow, tommorrow, tomorow, tmrw, tmw, tmr, 2moro, kal, kl, naalai, nalai,
-naalaiku, nalaiku, naalaikku, nalaikku,
+tomorrow, tomorrows, tmw, 2moro, kal, naalai, nalai, naalaikku,
 कल,
-நாளை, நாளைக்கு, நாளைக்கே, நாளைக்க்கு,
+நாளைக்கு*, நாளை, நாளைக்கே, நாளைக்க்கு,
 """
 
 day_after = """
-நாளை மறுநாள்*, நாளை மறுநாளு*, நாளைக்கு மறுநாள்*, மறுநாள்*, நாளன்னை*, நாளான்னை*,
-day after tomorrow, day after tmrw, day after tom, day after, overmorrow, parso, parson, parsu,
-kal ke baad, naalai marunaal, nalai marunal, nalanaiku, naalannaiku, marunaal,
+day after tomorrow, day after tom, day after, overmorrow, parso, kal ke baad, naalai marunaal,
+nalai marunal, nalanaiku, naalannaiku, marunaal, naalanniku, naalannikku, nalanniku, naalanikku,
+naalaikku marunaal, marunaalu, naalaniku, naalaanniku, naalaaniku, nalaniku, naalaanaiku,
+naalaikazhichu, naalai kazhichu, naalanaiku, naalanaikku, nalannaiku, naalaanaikku,
 परसों, परसो, कल के बाद,
-நாளை மறுநாள், நாளை மறு நாள், நாளைக்கு மறுநாள், மறுநாள், நாளன்னைக்கு, நாளான்னைக்கு, நாளன்னிக்கு,
-naalanniku, naalannikku, nalanniku, naalanikku, naalaiku marunaal, naalaikku marunaal, marunaalu,
-naalanniku, naalaniku, naalaanniku, naalaaniku, nalanniku, nalaniku, naalaanaiku, naalaikazhichu, naalai kazhichu, நாளை கழிச்சு, நாளை கழித்து, நாளான்னிக்கு, நாளானைக்கு, நாளாநைக்கு,
-naalanaiku, naalanaikku, nalannaiku, naalaanaikku,
+நாளை மறுநாள்*, நாளைக்கு மறுநாள்*, மறுநாள்*, நாளன்னை*, நாளான்னை*, நாளை மறு நாள், நாளன்னிக்கு,
+நாளை கழிச்சு, நாளை கழித்து, நாளான்னிக்கு, நாளானைக்கு, நாளாநைக்கு,
 """
 
 three_days = """
@@ -522,378 +668,470 @@ next week, agle hafte, agle haftey, next hafte, adutha vaaram, next month, agle 
 """
 
 monday = """
-somvaar, somwaar,
-monday, mon, somvar, somwar,
-सोमवार, मंडे,
+somvar, monday, mon, thingal, thingal kizhamai,
+सोमवार, मंडे, सोम,
 திங்கள்*, திங்கட்கிழமை*, மண்டே,
-thingal, thingal kizhamai, thingalkizhamai, thingakizhamai, सोम,
 """
 
 tuesday = """
-mangalvaar, mangalwaar, mangal,
-tuesday, tue, tues, mangalvar, mangalwar,
+mangalvar, mangal, tuesday, tue, tues, sevvai, sevvai kizhamai, chevvai,
 मंगलवार, ट्यूसडे,
 செவ்வாய்*, ட்யூஸ்டே,
-sevvai, sevvai kizhamai, chevvai, sevvaikizhamai,
 """
 
 wednesday = """
-budhvaar, budhwaar, budh,
-wednesday, wed, budhvar, budhwar,
+budhvar, budh, wednesday, wed, budhan, budhan kizhamai, bhudhan, pudhan,
 बुधवार, वेडनेसडे,
 புதன்*, வெட்னஸ்டே,
-budhan, budhan kizhamai, bhudhan, budhankizhamai, pudhan,
 """
 
 thursday = """
-guruvaar, guruwaar, brihaspativar, brihaspatiwar, veervar, बृहस्पतिवार, वीरवार, बृहस्पति, வியாழ*,
-thursday, thu, thur, thurs, guruvar, guruwar,
-गुरुवार, गुरूवार, थर्सडे,
-வியாழன்*, வியாழக்*,
-viyazhan, viyazhan kizhamai, vyazhan, viyalan, viyaazhan, viyazhakizhamai, guruvaar ko,
+guruvar, thursday, thu, thur, thurs, viyazhan, viyazhan kizhamai, vyazhan, viyalan, viyaazhan,
+guruvar ko,
+बृहस्पतिवार, वीरवार, बृहस्पति, गुरुवार, गुरूवार, थर्सडे,
+வியாழ*,
 """
 
 friday = """
-shukravaar, shukrawaar, jumma, juma, जुमा, जुम्मा,
-friday, fri, shukravar, shukrawar,
-शुक्रवार, फ्राइडे,
+shukravar, jumma, juma, friday, fri, velli, velli kizhamai, velli kilamai,
+जुमा, जुम्मा, शुक्रवार, फ्राइडे,
 வெள்ளி*, ப்ரைடே,
-velli, velli kizhamai, vellikizhamai, vellikilamai, velli kilamai,
 """
 
 saturday = """
-shanivaar, shaniwaar, shanichar, शनिचर,
-saturday, sat, shanivar, shaniwar,
-शनिवार, सैटरडे,
-சனி*, சாட்டர்டே,
-sani, sani kizhamai, sanikizhamai, sani kilamai,
-weekend, this weekend, weekends, वीकेंड, வீக்கெண்ட், வீக்எண்ட்,
+shanivar, shanichar, saturday, sat, sani, sani kizhamai, sani kilamai, weekend, this weekend,
+weekends,
+शनिचर, शनिवार, सैटरडे, वीकेंड,
+சனி*, சாட்டர்டே, வீக்கெண்ட், வீக்எண்ட்,
 """
 
 sunday = """
-ravivaar, raviwaar, itwaar, sundays,
-sunday, sun, ravivar, raviwar, itwar, itvaar,
+ravivar, sundays, sunday, sun, nyayiru, nyayitru kizhamai, gnayiru, nyaayiru,
 रविवार, इतवार, संडे,
 ஞாயிறு*, ஞாயிற்று*, சண்டே,
-nyayiru, nyayitru kizhamai, gnayiru, nyaayiru,
 """
 
 morning = """
-காலை*, காலைல*, காலையில*,
-morning, mrng, mornin, subah, subha, subeh, kaalai, kaalaila, kalaila, kaalaiyil, before noon,
-forenoon,
-सुबह, सवेरे,
-காலை, காலையில், காலைல, காலையிலே,
-kaalaiyila, kalaiyil, first half,
-kaalayila, kalayila, kaalaile, kalaile, kaalaiyile, kaathaala, kaathala, subha subha, savere, sawere, sabere, morng, mng, mrg, morn, முற்பகல்*, காலங்காத்தால, காத்தால, प्रातः,
-breakfast time, nashte ke time, nashte ke samay, before office, office jane se pehle, नाश्ते के समय, नाश्ते के टाइम, ऑफिस जाने से पहले,
-mornings, மார்னிங்*, मॉर्निंग, मार्निंग,
+morning, mrng, mornin, subah, kaalai, kaalaila, kalaila, kaalaiyil, before noon, forenoon,
+kaalaiyila, kalaiyil, first half, kaalayila, kalayila, kaalaile, kalaile, kaalaiyile, kaathaala,
+kaathala, subah subah, savere, sawere, sabere, morng, mng, mrg, morn, breakfast time,
+nashte ke time, nashte ke samay, before office, office jane se pehle, mornings,
+सुबह, सवेरे, प्रातः, नाश्ते के समय, नाश्ते के टाइम, ऑफिस जाने से पहले, मॉर्निंग, मार्निंग,
+காலை*, முற்பகல்*, காலங்காத்தால, காத்தால, மார்னிங்*,
 """
 
 afternoon = """
-மதிய*, மத்தியான*, பகல்*,
-afternoon, aftrnoon, noon, lunch time, lunchtime, after lunch, dopahar, dopehar, dopahr, dupahar,
-mathiyam, madhiyam, matiyam,
-दोपहर, दुपहर,
-மதியம், மத்தியானம், மதியத்தில், பிற்பகல்,
-madhiyam, mathyanam, madhyanam, second half,
-mathiyaanam, mathiyanam, madhiyaanam, madhyaanam, madiyam, madhyaname, mathiyaname, dopeher, dopehr, duphar, dophar, afternun, aftn, noon time, பிற்பகல்*, மத்தியம்*, दुपहरी, दोपहरी,
-lunch ke time, lunch ke samay, lunch ke baad, lunch hour, lunch break, around lunch, लंच टाइम, लंच के टाइम, लंच के समय, लंच के बाद, लंच ब्रेक, லஞ்ச் டைம்*, லஞ்ச் நேரம்*, சாப்பாட்டு நேரம்*, saapattu neram,
-afternoons, ஆஃப்டர்நூன்*, ஆப்டர்நூன்*, आफ्टरनून, आफ़्टरनून,
+afternoon, aftrnoon, noon, lunch time, lunchtime, after lunch, dopahar, mathiyam, madhiyam, matiyam,
+mathyanam, madhyanam, second half, mathiyaanam, mathiyanam, madhiyaanam, madhyaanam, madiyam,
+madhyaname, mathiyaname, afternun, aftn, noon time, lunch ke time, lunch ke samay, lunch ke baad,
+lunch hour, lunch break, around lunch, saapattu neram, afternoons,
+दोपहर, दुपहर, दुपहरी, दोपहरी, लंच टाइम, लंच के टाइम, लंच के समय, लंच के बाद, लंच ब्रेक, आफ्टरनून,
+आफ़्टरनून,
+மதிய*, மத்தியான*, பகல்*, பிற்பகல்*, மத்தியம்*, லஞ்ச் டைம்*, லஞ்ச் நேரம்*, சாப்பாட்டு நேரம்*,
+ஆஃப்டர்நூன்*, ஆப்டர்நூன்*,
 """
 
 evening = """
-மாலை*, சாயங்கால*, சாயந்தர*, சாயந்திர*, ராத்திரி*, இரவு*,
-evening, evng, eve, night, tonight, shaam, sham, shyam, raat, maalai, malaila, maalaila,
-sayangalam, sayandhiram, after office, after work, office ke baad,
-शाम, साम, रात,
-மாலை, மாலையில், மாலைல, சாயங்காலம், சாயந்திரம், இரவு,
-saayangalam, saayangaalam, sayangaalam, saayandhram, sayandhram, saayantharam, maalaiyil,
-saayandharam, saayndharam, sayandharam, saayantharam, sayantharam, saayandaram, sayandaram, saayndhram, saayangalam, saayankaalam, sayankalam, sayankaalam, saaynthram, sayanthram, evng time, evening time, evenin, evg, maalaikku, malaiku, maalaiku, raathiri, rathiri, shaam ko, saam, शाम को, सायं, साँझ, सांझ, சாயந்தரம், சாய்ந்தரம், சாய்ங்காலம், சாயுங்காலம்,
-office se aane ke baad, dinner time, dinner ke time, chai ke time, chai ke waqt, चाय के समय, चाय के टाइम, ऑफिस के बाद, ऑफ़िस के बाद, डिनर टाइम, டீ டைம்*, ஆபீஸ் முடிஞ்சு, office mudinju, office mudinjathum,
-evenings, nights, saayandram, saayanthiram, saayanthram, sayanthiram, saayandiram, sayandram, saayangaala, ஈவ்னிங்*, ஈவினிங்*, இவ்னிங்*, इवनिंग, ईवनिंग, नाईट,
+evening, evng, eve, night, tonight, shaam, shyam, raat, maalai, malaila, maalaila, sayangalam,
+sayandhiram, after office, after work, office ke baad, saayangalam, saayangaalam, sayangaalam,
+saayandhram, sayandhram, saayantharam, maalaiyil, saayandharam, saayndharam, sayandharam,
+sayantharam, saayandaram, sayandaram, saayndhram, saayankaalam, sayankalam, sayankaalam, saaynthram,
+sayanthram, evng time, evening time, evenin, evg, maalaikku, malaiku, maalaiku, raathiri, rathiri,
+shaam ko, office se aane ke baad, dinner time, dinner ke time, chai ke time, chai ke waqt,
+office mudinju, office mudinjathum, evenings, nights, saayandram, saayanthiram, saayanthram,
+sayanthiram, saayandiram, sayandram, saayangaala,
+शाम, साम, रात, शाम को, सायं, साँझ, सांझ, चाय के समय, चाय के टाइम, ऑफिस के बाद, ऑफ़िस के बाद,
+डिनर टाइम, इवनिंग, ईवनिंग, नाईट,
+மாலை*, சாயங்கால*, சாயந்தர*, சாயந்திர*, ராத்திரி*, இரவு*, சாய்ந்தரம், சாய்ங்காலம், சாயுங்காலம்,
+டீ டைம்*, ஆபீஸ் முடிஞ்சு, ஈவ்னிங்*, ஈவினிங்*, இவ்னிங்*,
 """
 
 # "good morning" is a greeting, not a slot.
 time_greeting = """
-good morning, good afternoon, good evening, good night, gud morning, gm,
+good morning, good afternoon, good evening, good night, gud morning, gm, sun bhai, sun yaar, sun na,
+sun lo, suno, sun raha, sun rahe, shyam ko de, shyam ko dena, shyam ko de dena, shyam ko dedo,
+to shyam, shyam singh, shyam kumar, shyam ji, shyam bhai, mangal singh, mangal pandey, mangal bhai,
+to mangal, i sat, sat at, sat in, sat and, sat for,
 शुभ प्रभात,
 காலை வணக்கம், மாலை வணக்கம்,
-sun bhai, sun yaar, sun na, sun lo, suno, sun raha, sun rahe, shyam ko de, shyam ko dena, shyam ko de dena, shyam ko dedo, to shyam, shyam singh, shyam kumar, shyam ji, shyam bhai, mangal singh, mangal pandey, mangal bhai, to mangal,
-i sat, sat at, sat in, sat and, sat for,
 """
 
 any_time = """
 any time, anytime, any day, whenever, any slot, whatever time, kabhi bhi, kabhi b, koi bhi time,
 kisi bhi time, jab bhi, eppo venalum, eppa venaalum, as soon as possible, asap, jaldi se jaldi,
-jaldi, soon, earliest, whole day, full day, all day, din bhar,
-कभी भी, किसी भी समय, जब भी, जल्दी, जल्द से जल्द, पूरे दिन,
-எப்போது வேண்டுமானாலும், எப்ப வேணாலும், எப்போ வேணாலும், சீக்கிரம்,
-anything is fine, any of these, any of them, whatever, you decide, u decide, no preference, koi bhi, kuch bhi, kuch bhi chalega, koi bhi chalega, jab aap chaho, aap decide karo, aap dekh lo, whichever, up to you, ethuvaanalum, edhuvanalum, कोई भी, कुछ भी, जब चाहे, जो सही लगे, எதுனாலும், எதுவானாலும், எப்ப வேணும்னாலும்,
-any is ok, any is fine, any will do, any works, any one, any slot is ok, any slot is fine,
-any other day, any other time, kisi bhi din, kisi din, koi aur din, eppa venalum, eppovenalum, किसी भी दिन, किसी दिन, எந்த நாள்*, என்னைக்கு வேணும்னாலும், என்னிக்கு வேணும்னாலும்,
+jaldi, soon, earliest, whole day, full day, all day, din bhar, anything is fine, any of these,
+any of them, whatever, you decide, no preference, koi bhi, kuch bhi, kuch bhi chalega,
+koi bhi chalega, jab aap chaho, aap decide karo, aap dekh lo, whichever, up to you, ethuvaanalum,
+edhuvanalum, any is ok, any is fine, any will do, any works, any one, any slot is ok,
+any slot is fine, any other day, any other time, kisi bhi din, kisi din, koi aur din, eppa venalum,
+eppovenalum,
+कभी भी, किसी भी समय, जब भी, जल्दी, जल्द से जल्द, पूरे दिन, कोई भी, कुछ भी, जब चाहे, जो सही लगे,
+किसी भी दिन, किसी दिन,
+எப்போது வேண்டுமானாலும், எப்ப வேணாலும், எப்போ வேணாலும், சீக்கிரம், எதுனாலும், எதுவானாலும்,
+எப்ப வேணும்னாலும், எந்த நாள்*, என்னைக்கு வேணும்னாலும், என்னிக்கு வேணும்னாலும்,
 """
 
 # "kal phone band tha": this kal is yesterday.
 past = """
 tha, thi, thay, was, were, wasnt, missed, had, aaya, aaye, gaya, gaye, irundhen, irunthen,
-vandhaanga,
+vandhaanga, came, come yesterday, went, waited, did, didnt, visited, arrived, tried, called,
+aaye the, aayi, aayi thi, nahi aaya, tha na, varala, varale, vandhanga, vandhaan, vanthaanga,
 था, थी, थे, आया, आए, गया,
-இருந்தேன், இருந்தது, வந்தார், வந்தாங்க, வந்தபோது,
-came, come yesterday, went, waited, did, didnt, visited, arrived, tried, called, aaye the, aayi, aayi thi, nahi aaya, tha na, வந்தாரு, வந்தார், வரல, வரவில்லை, வரல*, varala, varale, vandhanga, vandhaan, vanthaanga,
+இருந்தேன், இருந்தது, வந்தார், வந்தாங்க, வந்தபோது, வந்தாரு, வரவில்லை, வரல*,
 """
 
 not_before = """
-not, cant, cannot, wont, dont, except, instead of, other than, no, avoid,
-rather than, not on, not in, not at, not for, except on, except in,
-never,not till, not until,
+not, cant, cannot, wont, dont, except, instead of, other than, no, avoid, rather than, not on,
+not in, not at, not for, except on, except in, never, not till, not until,
 """
 
 not_after = """
-not, wont, isnt, doesnt, cant, no, nahi, nahin, nhi, mat, vendam, venam, venaam, mudiyathu,
-mudiyadhu, busy, out of town, bahar,
-नहीं, नही, मत,
-வேண்டாம், வேணாம், முடியாது, இல்லை, இல்ல, இருக்க மாட்டேன்,
-இல்லைங்க, இல்லீங்க, illainga, illinga,
-ko chhod kar, ko chod kar, ko chhod ke, ko chod ke, chhod ke, chod ke, chhod kar, chod kar, chhodkar, chodkar, ke alawa, ke ilawa, ke siwa, को छोड़कर, को छोड़ कर, को छोड़ के, छोड़ के, छोड़कर, के अलावा, के सिवा, thavira, thavirthu, தவிர, தவிர்த்து,
-illa, illai,
-is bad, are bad, is difficult, are difficult, is a problem, are a problem, is tough, are tough, dont work, dont suit, doesnt suit, dont suit me, not possible, not convenient, are busy, are hectic, mein dikkat, mein problem, mushkil,
+not, wont, isnt, doesnt, cant, no, nahi, mat, vendam, mudiyathu, mudiyadhu, busy, out of town,
+bahar, illainga, illinga, ko chhod kar, ko chod kar, ko chhod ke, ko chod ke, chhod ke, chod ke,
+chhod kar, chod kar, chhodkar, chodkar, ke alawa, ke ilawa, ke siwa, thavira, thavirthu, illa,
+illai, is bad, are bad, is difficult, are difficult, is a problem, are a problem, is tough,
+are tough, dont work, dont suit, doesnt suit, dont suit me, not possible, not convenient, are busy,
+are hectic, mein dikkat, mein problem, mushkil,
+नहीं, नही, मत, को छोड़कर, को छोड़ कर, को छोड़ के, छोड़ के, छोड़कर, के अलावा, के सिवा,
+வேண்டாம், வேணாம், முடியாது, இல்லை, இல்ல, இருக்க மாட்டேன், இல்லைங்க, இல்லீங்க, தவிர, தவிர்த்து,
 """
 
 correction = """
-ruko, wait, no, nahi, nhi, नहीं, रुको, रुकिए, अरे नहीं, இல்ல, இல்லை, இல்ல இல்ல,
-actually, sorry, instead, rather, matlab, no wait, i mean, nahi nahi, better,
+ruko, wait, no, nahi, actually, sorry, instead, rather, matlab, no wait, i mean, nahi nahi, better,
+नहीं, रुको, रुकिए, अरे नहीं,
+இல்ல, இல்லை, இல்ல இல்ல,
 """
 
 hinglish = """
-hai, hain, hoon, hu, hun, tha, thi, nahi, nhi, nahin, mat, kal, kl, parso, parson, aaj, aj, subah,
-subha, shaam, sham, dopahar, haan, han, haa, hnji, ji, ka, ki, ke, ko, se, mein, mai, main, mera,
-meri, mujhe, muje, maine, aap, tum, bhai, bhaiya, bhej, bhejo, bhejna, karo, krdo, kardo, kar, kr,
-do, dena, dijiye, aana, aao, ana, chahiye, chaiye, theek, thik, sahi, galat, ghar, paas, pass,
+hai, hain, hoon, tha, thi, nahi, mat, kal, parso, aaj, subah, shaam, dopahar, haan, han, ji, ka, ki,
+ke, ko, se, mein, mai, main, mera, meri, mujhe, maine, aap, tum, bhai, bhaiya, bhej, bhejo, bhejna,
+karo, kardo, kar, do, dena, dijiye, aana, aao, ana, chahiye, theek, sahi, galat, ghar, paas, pass,
 wala, wali, kya, kyu, kyun, kab, kaun, abhi, baad, baje, lunga, dunga, raha, rahi, rahe, jao, aa,
-le, lo, wapas, wapis, paisa, paise, hoga, sakta, sakte, sakti, band, yaar, bolo, batao, somvar,
-mangalvar, budhvar, guruvar, shukravar, shanivar, itwar, toh, ya,
+le, lo, wapas, paisa, paise, hoga, sakta, sakte, sakti, band, yaar, bolo, batao, somvar, mangalvar,
+budhvar, guruvar, shukravar, shanivar, ravivar, toh, ya,
 """
 
 hinglish_weak = """
-aa, band, do, ha, han, ka, ke, ki, kr, le, lo, main, pass, se, ya,
+aa, band, do, ha, han, ka, ke, ki, kar, le, lo, main, pass, se, ya,
 """
 
 tanglish = """
-naalai*, nalai*, naalaiku, nalaiku, innaiku, inniku, kaalai*, kalaila, maalai*, malaila, aama,
-aamaa, seri, vaanga, vanga, venum, vendam, venam, illa, illai, anuppunga, pannunga, panunga,
-enna, enga, unga, ungal, naan, nan, veetla, veedu, pakkathula, mathiyam, sayangalam, kudunga,
-irukken, irukku, mudiyuma, mudiyathu, order pannala, panna, pannala, ku, thaan, dhaan, solunga,
-ellam, ellaam, idhu, adhu, idhaiye, adhaiye, idhe, adhe, veetu, veettu, pazhaya, pudhu, irukken, thappa, konjam, enakku, sollunga, panren, pannren, pannidunga, inga, anga, ippo, ippa, eppo, eppa, appuram, aprom, romba, nalla, thevai, podhum, illaye, naanga, neenga, namma, ingaye, vandhu, kaasu, panam, vaango, mudiyala, theriyala, veliya, aama, seringa, pathi, mattum,
+naalai*, nalai*, innaiku, inniku, kaalai*, kalaila, maalai*, malaila, aama, aamaa, seri, vaanga,
+venum, vendam, illa, illai, anuppunga, pannunga, enna, enga, unga, ungal, naan, nan, veetla, veedu,
+pakkathula, mathiyam, sayangalam, kudunga, irukken, irukku, mudiyuma, mudiyathu, order pannala,
+panna, pannala, ku, thaan, dhaan, sollunga, ellam, ellaam, idhu, adhu, idhaiye, adhaiye, idhe, adhe,
+veetu, veettu, pazhaya, pudhu, thappa, konjam, enakku, panren, pannren, pannidunga, inga, anga,
+ippo, ippa, eppo, eppa, appuram, aprom, romba, nalla, thevai, podhum, illaye, naanga, neenga, namma,
+ingaye, vandhu, kaasu, panam, mudiyala, theriyala, veliya, seringa, pathi, mattum,
 """
 
 english = """
-good, full, missing, wrong, need, any, no, so, of, am, been, would, should, them, they, we,
-the, is, i, my, me, you, your, please, pls, plz, come, want, tomorrow, tmrw, today, not,
-yes, can, could, will, it, this, that, was, were, have, evening, morning,
-afternoon, dont, never, ordered, send, after, what, when, where, who, how, are, at, on, for, in,
+good, full, missing, wrong, need, any, no, so, of, am, been, would, should, them, they, we, the, is,
+i, my, me, you, your, please, come, want, tomorrow, today, not, yes, can, could, will, it, this,
+that, was, were, have, evening, morning, afternoon, dont, never, ordered, send, after, what, when,
+where, who, how, are, at, on, for, in,
 """
 
 # A day or time in the same breath as one of these is ruled out, not asked for.
 unavailable = """
-busy, out of town, out of station, outstation, not home, not at home, wont be home, not available, meeting, travelling,
-traveling, bahar, bahar hu, bahar hoon, jana hai, jana h, jaana hai, kaam hai, kaam h, shaadi, shadi, nahi rahunga,
-nahi rahungi, ghar pe nahi, ghar par nahi, office mein, office me,
+busy, out of town, out of station, outstation, not home, not at home, wont be home, not available,
+meeting, travelling, traveling, bahar, bahar hoon, jana hai, jana h, jaana hai, kaam hai, kaam h,
+shaadi, shadi, nahi rahunga, nahi rahungi, ghar pe nahi, ghar par nahi, office mein, office me,
+velai irukku, veliya, veliyoor*, exam, exams, interview, function, functions, flight, train,
+wedding, marriage, engagement, funeral, surgery, hospital, doctor, appointment, at work, in office,
+going out, am out, im out, will be out, be away, am away, im away, wont be there, wont be available,
+cant be home, no one at home, nobody at home, no one home, get the money, get money, get paid,
+get salary, get my salary, arrange money, arrange the money, arrange cash, have a class, have class,
+college, school, paper hai, pooja, puja, cash aa jayega, paise aa jayenge, paise aayenge,
+paisa aa jayega, paise milenge, salary aayegi, salary milegi, ghar pe koi nahi, ghar par koi nahi,
+koi nahi rahega, koi nahi hoga, kalyanam, office poren, office la, office irukku, oorla illa,
+oorula illa, oorla illai, veetla illa, veetla irukka maaten, exam irukku, closed, shut, shop closed,
+shop is closed, office closed, dukan band, dukaan band, shop band, office band, band hai, band h,
+band rahega, band rahegi, kadai moodi*, closed ah, bad day, bad time, not a good day,
+not a good time, not possible, wont work, doesnt work, does not work, cant do, mushkil hai,
+possible nahi, mudiyathu, mudiyadhu, bank jaunga, bank jaungi, gym, have a call, have call,
+have calls,
 बाहर, जाना है, काम है, शादी, नहीं रहूँगा, नहीं रहूंगा, नहीं रहूँगी, घर पर नहीं, व्यस्त, ऑफिस में,
-வேலை இருக்கு, வேலை இருக்கிறது, வெளியூர்*, வெளியே, வெளில, ஊர்ல இல்ல, ஊரில் இல்லை, வீட்ல இருக்க மாட்*, வீட்டில் இருக்க மாட்*,
-velai irukku, veliya, veliyoor*,
-exam, exams, interview, function, functions, flight, train, wedding, marriage, engagement,funeral, surgery, hospital, doctor, appointment, at work, in office, going out, am out, im out, will be out, be away, am away, im away, wont be there, wont be available, cant be home, no one at home, nobody at home, no one home, get the money, get money, get paid, get salary, get my salary, arrange money, arrange the money, arrange cash, have a class, have class, college, school,
-paper hai, pooja, puja, cash aa jayega, paise aa jayenge, paise aayenge, paisa aa jayega, paise milenge, salary aayegi, salary milegi, ghar pe koi nahi, ghar par koi nahi, koi nahi rahega, koi nahi hoga,
-परीक्षा, इंटरव्यू, शादी है, फ्लाइट, ट्रेन, डॉक्टर, अस्पताल, पूजा, कैश आ जाएगा, पैसे आ जाएंगे, पैसे मिलेंगे, सैलरी, घर पर कोई नहीं, कॉलेज, स्कूल, फंक्शन,
-கல்யாணம், கல்யாணத்து*, பரீட்சை, எக்ஸாம், ஆபீஸ்*, ஆஃபீஸ்*, ஆபிஸ்*, விசேஷம், ஆஸ்பத்திரி*, டாக்டர், ஃப்ளைட், பணம் வரும், சம்பளம், வெளில போறேன், kalyanam, office poren, office la, office irukku, oorla illa, oorula illa, oorla illai, veetla illa, veetla irukka maaten, exam irukku,
-closed, shut, shop closed, shop is closed, office closed, dukan band, dukaan band, shop band, office band, band hai, band h, band rahega, band rahegi, बंद है, बंद रहेगा, बंद रहेगी, दुकान बंद, ऑफिस बंद, kadai moodi*, கடை மூடி*, மூடியிருக்*, மூடி இருக்*, closed ah,
-bad day, bad time, not a good day, not a good time, not possible, wont work, doesnt work, does not work, cant do, mushkil hai, possible nahi, मुश्किल है, முடியாது, mudiyathu, mudiyadhu,
-मीटिंग, एग्जाम, एग्ज़ाम, பூஜை, बैंक जाऊँगा, बैंक जाऊंगा, बैंक जाना, bank jaunga, bank jaungi, gym, have a call, have call, have calls, जिम,
+परीक्षा, इंटरव्यू, शादी है, फ्लाइट, ट्रेन, डॉक्टर, अस्पताल, पूजा, कैश आ जाएगा, पैसे आ जाएंगे,
+पैसे मिलेंगे, सैलरी, घर पर कोई नहीं, कॉलेज, स्कूल, फंक्शन, बंद है, बंद रहेगा, बंद रहेगी, दुकान बंद,
+ऑफिस बंद, मुश्किल है, मीटिंग, एग्जाम, एग्ज़ाम, बैंक जाऊँगा, बैंक जाऊंगा, बैंक जाना, जिम,
+வேலை இருக்கு, வேலை இருக்கிறது, வெளியூர்*, வெளியே, வெளில, ஊர்ல இல்ல, ஊரில் இல்லை, வீட்ல இருக்க மாட்*,
+வீட்டில் இருக்க மாட்*, கல்யாணம், கல்யாணத்து*, பரீட்சை, எக்ஸாம், ஆபீஸ்*, ஆஃபீஸ்*, ஆபிஸ்*, விசேஷம்,
+ஆஸ்பத்திரி*, டாக்டர், ஃப்ளைட், பணம் வரும், சம்பளம், வெளில போறேன், கடை மூடி*, மூடியிருக்*,
+மூடி இருக்*, முடியாது, பூஜை,
 """
 
 wrong_address = """
-wrong address, address wrong, address is wrong, address galat, galat address, galat pata, pata galat, address change,
-change address, change the address, change my address, address badal*, address update, update address,
-address incorrect, incorrect address, address is not correct, address theek nahi, address sahi nahi,
-पता गलत, गलत पता, पता बदल*, एड्रेस गलत, एड्रेस बदल*, पता सही नहीं,
-முகவரி தவறு, தவறான முகவரி, முகவரி மாற்ற*, முகவரி மாத்த*, அட்ரஸ் மாத்த*, அட்ரஸ் மாற்ற*, அட்ரஸ் தப்பு, அட்ரஸ் தவறு,
-address maath*, address mathanum, address thappu,
-another address, different address, other address, office address, address has changed, address changed, to my office,
-at my office, moved to, shifted to, dusre address, doosre address, dusra address, dusre pate, office pe bhej*,
-दूसरा पता, दूसरे पते, पता बदल गया, வேற அட்ரஸ், வேறு முகவரி,
+wrong address, address wrong, address is wrong, address galat, galat address, galat pata,
+pata galat, address change, change address, change the address, change my address, address badal*,
+address update, update address, address incorrect, incorrect address, address is not correct,
+address theek nahi, address sahi nahi, address maath*, address mathanum, address thappu,
+another address, different address, other address, office address, address has changed,
+address changed, to my office, at my office, moved to, shifted to, dusre address, doosre address,
+dusra address, dusre pate, office pe bhej*,
+पता गलत, गलत पता, पता बदल*, एड्रेस गलत, एड्रेस बदल*, पता सही नहीं, दूसरा पता, दूसरे पते,
+पता बदल गया,
+முகவரி தவறு, தவறான முகவரி, முகவரி மாற்ற*, முகவரி மாத்த*, அட்ரஸ் மாத்த*, அட்ரஸ் மாற்ற*, அட்ரஸ் தப்பு,
+அட்ரஸ் தவறு, வேற அட்ரஸ், வேறு முகவரி,
 """
 
 right_address = """
-address is correct, address is right, address is fine, address correct, address is same, same address, address sahi hai,
-address theek hai, address thik hai, address wahi hai, pata sahi hai, address seri, address correct thaan,
-पता सही है, पता ठीक है, पता वही है, एड्रेस सही है,
+address is correct, address is right, address is fine, address correct, address is same,
+same address, address sahi hai, address theek hai, address wahi hai, pata sahi hai, address seri,
+address correct thaan, same as before, address same, same as earlier, address was right,
+address was correct, the address was right, address toh sahi, address to sahi, address sahi hi,
+address sahi tha, address same hai, wahi address, wohi address, purana address hi,
+same address dhaan, address correct dhaan,
+पता सही है, पता ठीक है, पता वही है, एड्रेस सही है, पता सही था, पता वही, वही पता, एड्रेस सही,
 முகவரி சரி, அட்ரஸ் சரி, அதே முகவரி, அதே அட்ரஸ்,
-same as before, same address, address same, address is same, same as earlier, address was right, address was correct, the address was right, address is fine, address toh sahi, address to sahi, address sahi hi, address sahi tha, address same hai, wahi address, wohi address, purana address hi, पता सही था, पता वही, वही पता, एड्रेस सही, அட்ரஸ் சரி, முகவரி சரி, அதே அட்ரஸ், அதே முகவரி, same address dhaan, address correct dhaan,
 """
 
 # See stop.py for how these are used.
 message_word = """
-message, messages, msg, msgs, sms, text, texts, whatsapp, notification, notifications, spam,
-मैसेज, मेसेज, मैसेजेस, संदेश, सन्देश, एसएमएस, व्हाट्सएप,
-மெசேஜ், மெசேஜ, மெசேஜ்*, செய்தி, செய்தி*, எஸ்எம்எஸ், குறுஞ்செய்தி*, வாட்ஸ்அப்*,
-sandesh, sandes, mesej, mesage, massage, messege, whatsup, watsapp, pings, मेसेजेस, மெசேஜுகள், மெசேஜ்கள்,
-மெசேஜஸ், மெசேஜ்ஸ், மெஸேஜ், மெஸேஜ்*, மெசேஜுகளை, massages, msgs,
+message, messages, sms, text, texts, whatsapp, notification, notifications, spam, sandesh, sandes,
+mesej, whatsup, watsapp, pings, massages,
+मैसेज, मेसेज, मैसेजेस, संदेश, सन्देश, एसएमएस, व्हाट्सएप, मेसेजेस,
+மெசேஜ்*, செய்தி*, எஸ்எம்எஸ், குறுஞ்செய்தி*, வாட்ஸ்அப்*, மெஸேஜ்*,
 """
 
 forbid = """
-mat, mat karo, mat bhej*, na bhejo, na bhejna, na bheje, na bhejiye, na karo, nahi chahiye, nahi chaiye, nahi chahie, nhi chahiye, nahin chahiye, nahi aana chahiye, nahi aane chahiye, nahi bhejna, nahi bhejo, nahi karna, band kar*, bandh kar*,vendam, venam, venaam, vendaam, anuppadh*, anuppaadh*, anupadh*, pannadh*, pannaadh*, niruth*, nirutth*,
-मत, न भेजो, न भेजें, न भेजिए, न भेजना, ना भेजो, ना भेजें, नहीं चाहिए, नही चाहिए, नहीं आना चाहिए, नहीं आने चाहिए, नहीं भेजना, बंद कर*,
-வேண்டாம், வேணாம், அனுப்பாதீ*, அனுப்பாத, பண்ணாதீ*, பண்ணாத, போடாதீ*, நிறுத்து*, நிப்பாட்டு*, வரக்கூடாது, வரக் கூடாது, அனுப்பக்கூடாது,
-na kar*, na kro, na bhej*, ना कर*, न कर*, न भेज*, ना भेज*, band hone chahiye, nahi aane chahiye, nahi karo, nhi karna, नहीं करना, बंद होने चाहिए, niruthu*, நிறுத்தவும், பண்ண வேண்டாம், அனுப்ப வேண்டாம், பண்ணாதே, அனுப்பாதே, போடாதே,
-बंद कीजिए, बंद कीजिये, बन्द कीजिए, बन्द करो, band kijiye, band kijiyega,
-தேவையில்லை, தேவை இல்லை, தேவையில்ல, thevai illa, thevaiyillai, zarurat nahi, jarurat nahi, ज़रूरत नहीं, जरूरत नहीं,
-nirut*,
+mat, mat karo, mat bhej*, nahi chahiye, nahi aana chahiye, nahi aane chahiye, nahi bhejna,
+nahi bhejo, nahi karna, band kar*, bandh kar*, vendam, anuppadh*, anuppaadh*, anupadh*, pannadh*,
+pannaadh*, na kar*, na bhej*, band hone chahiye, nahi karo, band kijiye, band kijiyega, thevai illa,
+thevaiyillai, zarurat nahi, jarurat nahi, nirut*,
+मत, नहीं चाहिए, नही चाहिए, नहीं आना चाहिए, नहीं आने चाहिए, नहीं भेजना, बंद कर*, ना कर*, न कर*,
+न भेज*, ना भेज*, नहीं करना, बंद होने चाहिए, बंद कीजिए, बंद कीजिये, बन्द कीजिए, बन्द करो,
+ज़रूरत नहीं, जरूरत नहीं,
+வேண்டாம், வேணாம், அனுப்பாதீ*, அனுப்பாத, பண்ணாதீ*, பண்ணாத, போடாதீ*, நிறுத்து*, நிப்பாட்டு*,
+வரக்கூடாது, வரக் கூடாது, அனுப்பக்கூடாது, நிறுத்தவும், பண்ண வேண்டாம், அனுப்ப வேண்டாம், பண்ணாதே,
+அனுப்பாதே, போடாதே, தேவையில்லை, தேவை இல்லை, தேவையில்ல,
 """
 
 stop_word = """
-stop, band karo, bandh karo, band kar do, bandh kar do, band kardo, band kijiye, स्टॉप, स्टाप, बंद करो, बंद कीजिए, बंद कर दो,
-ஸ்டாப், ஸ்டாப்*, நிறுத்து*, நிப்பாட்டு*, niruthunga, nirutthunga, niruthu,
-band kro, bandh kro, band karao, stop karo, stop kar do, stop kardo, stop kijiye, stop kro, stop pannunga, stop pannu, stop pannidunga, बन्द करो, बन्द कर दो,
+stop, band karo, bandh karo, band kar do, bandh kar do, band kardo, band kijiye, niruthunga,
+nirutthunga, niruthu, band karao, stop karo, stop kar do, stop kardo, stop kijiye, stop pannunga,
+stop pannu, stop pannidunga,
+स्टॉप, स्टाप, बंद करो, बंद कीजिए, बंद कर दो, बन्द करो, बन्द कर दो,
+ஸ்டாப்*, நிறுத்து*, நிப்பாட்டு*,
 """
 
 # "Stop the return", "bus stop", "don't stop": these are about something else.
 stop_something_else = """
-delivery, deliver*, delivering, return, returning, order, parcel, refund, cancel, cancelling, courier, rider, calling, call, calls,
-wasting, lying, cheating, harassing, bothering, disturbing, acting, making, fooling, joking, playing, asking, giving, that, at, near,
-here, outside, by, bus, metro, auto, tram, railway, non, full, dont, not, wont, cant, never, didnt, phone, shop, dukaan, gate,
-ke, के, बस, மெட்ரோ, பஸ், பேருந்து, டெலிவரி, ஆர்டர், அருகில், அருகே, பக்கத்தில், பக்கத்துல, டிலிவரி, डिलीवरी, ऑर्डर, फोन, फ़ोन, दुकान,
-ho, hua, gaya, pickup, payment, gas, water, light, work, office, road, naka, nagar, signal, डिलीवरी, रिटर्न, वापस, wapas, ரிட்டர்ன்,
+deliver*, return, returning, order, parcel, refund, cancel, cancelling, courier, rider, calling,
+call, calls, wasting, lying, cheating, harassing, bothering, disturbing, acting, making, fooling,
+joking, playing, asking, giving, that, at, near, here, outside, by, bus, metro, auto, tram, railway,
+non, full, dont, not, wont, cant, never, didnt, phone, shop, dukaan, gate, ke, ho, hua, gaya,
+pickup, payment, gas, water, light, work, office, road, naka, nagar, signal, wapas,
+के, बस, डिलीवरी, ऑर्डर, फोन, फ़ोन, दुकान, रिटर्न, वापस,
+மெட்ரோ, பஸ், பேருந்து, டெலிவரி, ஆர்டர், அருகில், அருகே, பக்கத்தில், பக்கத்துல, டிலிவரி, ரிட்டர்ன்,
 """
 
 # With a word from "never_did" in the same clause, the customer did not place the order.
 order_word = """
-order*, ordered, mangaya, mangwaya, mangvaya, booked, purchase*,
-ऑर्डर*, आर्डर*, मंगाया, मँगाया, मंगवाया, मँगवाया, मंगाई, मंगवाई, ஆர்டர்*, வாங்கவே*,
+order*, mangaya, mangwaya, mangvaya, booked, purchase*,
+ऑर्डर*, आर्डर*, मंगाया, मँगाया, मंगवाया, मँगवाया, मंगाई, मंगवाई,
+ஆர்டர்*, வாங்கவே*,
 """
 
 # "Oh, my wife ordered it", said after "nobody ordered this", means they want it.
 did_order = """
-ordered, ordered it, bought it, order kiya, order kia, order ki, order kar di, order di, mangaya, mangwaya, mangvaya, placed it, placed the order, placed this, wants it, want it, need it, needs it,
-ऑर्डर किया, ऑर्डर की, मंगाया, मँगाया, मंगवाया, मँगवाया, मंगाई, मंगवाई, ஆர்டர் பண்ணா*, ஆர்டர் பண்ணி*, ஆர்டர் செய்த*, order pannan*, order panni*, order pannirukka*,
+ordered, ordered it, bought it, order kiya, order kia, order ki, order kar di, order di, mangaya,
+mangwaya, mangvaya, placed it, placed the order, placed this, wants it, want it, need it, needs it,
+order pannan*, order panni*,
+ऑर्डर किया, ऑर्डर की, मंगाया, मँगाया, मंगवाया, मँगवाया, मंगाई, मंगवाई,
+ஆர்டர் பண்ணா*, ஆர்டர் பண்ணி*, ஆர்டர் செய்த*,
 """
 
 never_did = """
-never, didnt, did not, havent, not, no one, nobody, nahi, nhi, nahin, nai, hi nahi,
-नहीं, नही, இல்ல, இல்லை, இல்லையே, பண்ணல*, பண்ணவே*, செய்யல*, செய்யவே*, போடல*, illa, illai, pannala, pannale, podala,
+never, didnt, did not, havent, not, no one, nobody, nahi, nai, hi nahi, illa, illai, pannala,
+pannale, podala,
+नहीं, नही,
+இல்ல, இல்லை, இல்லையே, பண்ணல*, பண்ணவே*, செய்யல*, செய்யவே*, போடல*,
 """
 
 not_arrived = """
-received, receive, got, get, came, come, arrived, reached, delivered, mila, mili, aaya, aya, aayi, pahucha*, cancel*,
-मिला, मिली, आया, आई, पहुँचा, पहुंचा, வரல*, வரவில்லை, கிடைக்க*, வந்த*, varala, varale, kidaikala*,
+received, receive, got, get, came, come, arrived, reached, delivered, mila, mili, aaya, aya, aayi,
+pahucha*, cancel*, varala, varale, kidaikala*,
+मिला, मिली, आया, आई, पहुँचा, पहुंचा,
+வரல*, வரவில்லை, கிடைக்க*, வந்த*,
 """
 
 charges = """
-extra charge, extra charges, additional charge, additional charges, any charges, charges, extra fee, fee, fees, extra paisa,
-extra paise, extra amount, extra cost, अतिरिक्त शुल्क, एक्स्ट्रा चार्ज, चार्ज, ज़्यादा पैसे, ज्यादा पैसे,
-கூடுதல் கட்டணம், எக்ஸ்ட்ரா*, extra kaasu, extra panam,
-charge, extra pay, pay extra, pay again, pay more, pay anything extra, redelivery fee, redelivery charge*, is it free, charge lagega, charges lagenge, paise lagenge, paisa lagega, kitna charge, दोबारा पैसे, पैसे लगेंगे, चार्ज लगेगा, शुल्क, கட்டணம், சார்ஜ், charge aaguma,
+extra charge, extra charges, additional charge, additional charges, any charges, charges, extra fee,
+fee, fees, extra paisa, extra paise, extra amount, extra cost, extra kaasu, extra panam, charge,
+extra pay, pay extra, pay again, pay more, pay anything extra, redelivery fee, redelivery charge*,
+is it free, charge lagega, charges lagenge, paise lagenge, paisa lagega, kitna charge,
+charge aaguma,
+अतिरिक्त शुल्क, एक्स्ट्रा चार्ज, चार्ज, ज़्यादा पैसे, ज्यादा पैसे, दोबारा पैसे, पैसे लगेंगे,
+चार्ज लगेगा, शुल्क,
+கூடுதல் கட்டணம், எக்ஸ்ட்ரா*, கட்டணம், சார்ஜ்,
 """
 
 # Look like a discount word, but are not: "छूट गया" means left behind.
 not_concession = """
-छूट गय*, छूट गई*, छूट ग*, phone chhoot*, offered, office, return offer*,
+phone chhoot*, offered, office, return offer*,
+छूट ग*,
 """
 
 # After "cancel" or "return", these turn it into "please keep it".
 dont_do = """
-mat, na, nahi, nhi, mat karo, மத, मत, न, नहीं, வேண்டாம், வேணாம், போடாதீ*, பண்ணாதீ*, செய்யாதீ*, அனுப்பாதீ*,
-செய்ய வேண்டாம், பண்ண வேண்டாம், அனுப்ப வேண்டாம், pannadh*, pannaadh*, podadh*, podaadh*, panna vendam, vendam, venam,
-na karo, na kare, na karein, na karna, nahi karna, nahi karo, nahi kiya, nhi kiya, nahi chahiye, kabhi nahi, नहीं करना, न करें, ना करें, नहीं किया, போடாதே, பண்ணாதே, vendaam, venda, pannala, pannale, பண்ணல, செய்யல,
+mat, na, nahi, mat karo, pannadh*, pannaadh*, podadh*, podaadh*, panna vendam, vendam, na karo,
+na kare, na karein, na karna, nahi karna, nahi karo, nahi kiya, nahi chahiye, kabhi nahi, pannala,
+pannale,
+मत, न, नहीं, नहीं करना, न करें, ना करें, नहीं किया,
+மத, வேண்டாம், வேணாம், போடாதீ*, பண்ணாதீ*, செய்யாதீ*, அனுப்பாதீ*, செய்ய வேண்டாம், பண்ண வேண்டாம்,
+அனுப்ப வேண்டாம், போடாதே, பண்ணாதே, பண்ணல, செய்யல,
 """
 
 # Words that take a yes back, or show that it answers something else: "yes, who is this?",
 # "yes, my husband will decide", "yes, you said that last time".
 takes_back = """
-decide, decides, decision, not sure, talk to, speak to, discuss, consult, as if, yeah right, ya right,
-speaking, this is, i know, watchman is, my name, i am from, whos, who, brother, sister, son, daughter,
-said, say, saying, told, called, last time, previous, previously, yesterday, came, got your, received your, was, were, did, didnt,
-refused, cancelled, canceled, travelling, traveling, out of town, out of station, away, abroad, angry, fraud, scam, cheat, joke, liar,
-already, give me, minute, minutes, mins, after i, after seeing, see the, open the, open box, try it, trial,
-chuka, chuki, chuke, kar diya, kr diya, de diya, minat, चुका, चुकी, चुके, कर दिया, दे दिया, मिनट, கட்டிட்டேன், பண்ணிட்டேன், kattiten, panniten, நிமிஷ*, நிமிட*,
-another, other, different, instead, else, change, wrong, or, old, earlier one, purana, purani, purane, pehle wala, pehle wali,
-bol raha, bol rahi, bol rha, bol rhi, bol rahe, mera naam, naam, baat kar*, baat krke, baat krta, faisla, tay kar*, bola tha, bola, boli, kaha tha, kaha, pichli, pichhli, pichle,
-tha, thi, the bhi, kaun, koun, jhooth*, mazaak, mazak, dusra, dusri, doosra, doosri, bahar, bata*, ya fir, ya phir,
-बोल रहा, बोल रही, बोल रहे, मेरा नाम, नाम, बात कर*, फैसला, फ़ैसला, तय कर*, बोला, बोली, कहा, पिछली, पिछले, था, थी, थे, कौन, झूठ*, मज़ाक, मजाक, दूसरा, दूसरी, दूसरे, बाहर, बता*, या फिर, या,
-பேசுறேன், பேசுகிறேன், பேசிட்டு, பேசி*, முடிவு, சொன்ன*, சொல்ல*, சொல்லு*, சொல்றேன், போன தடவை, நேத்து, நேற்று, யார், யாரு, பொய், வேற, வேறு, மாத்த*, வெளியூர்*, அல்லது,
-pesuren, pesitu, pesi, mudivu, sonnen, sonninga, sonna, nethu, yaar, yaaru, poi, vera, veliyoor, veliyur,
-forget, leave it, tell, explain, listen, suno, sunna, suniye, sun lo, sunlo, kahiye, bolo, boliye, batao, bataiye, hold, ruko, sunie, सुनो, सुनिए, कहिए, बोलिए, रुको, रुकिए, फरमाइए, இருங்க, இருங்கள், கேளுங்க*, கேக்க*, கேட்*, பாருங்க, பாத்துட்டு, நில்லுங்க, நிறுத்*, விடுங்க, irunga, kelunga, kekka*, kettu, paarunga, vidunga, niruth*, my wife, my husband, manager, complaint, complain, police, court, puch*, pooch*, पूछ*, शिकायत, புகார்*,
-salary, payday, aane do, aane de, milne do, hone do, late, as usual, always, never, lie, liar, liars, theriyum, theriyuma, i know, new, तनख्वाह, सैलरी, आने दो, मिलने दो, होने दो, हमेशा, कभी नहीं, சம்பளம், வரட்டும், தெரியும், எப்பவும், எப்பவுமே, sambalam, varattum, eppavum,
-funny, haha*, hahaha*, lol, nice joke, very nice, wah, waah, kya baat, वाह, हाहा*, ஹாஹா*,
-kam hai, kam h, kam pad*, short, shortage, problem, issue, khatam, khatm, कम है, कम पड़*, खत्म, ख़त्म, प्रॉब्लम, समस्या, thappa, thappu, thappaa, warning, kuraiva*, குறைவா*, பிரச்ச*, பிரச்சி*, தப்பு, தப்பா*,
+decide, decides, decision, not sure, talk to, speak to, discuss, consult, as if, yeah right,
+ya right, speaking, this is, i know, watchman is, my name, i am from, whos, who, brother, sister,
+son, daughter, said, say, saying, told, called, last time, previous, previously, yesterday, came,
+got your, received your, was, were, did, didnt, refused, cancelled, canceled, travelling, traveling,
+out of town, out of station, away, abroad, angry, fraud, scam, cheat, joke, liar, already, give me,
+minute, minutes, mins, after i, after seeing, see the, open the, open box, try it, trial, chuka,
+chuki, chuke, kar diya, de diya, minat, kattiten, panniten, another, other, different, instead,
+else, change, wrong, or, old, earlier one, purana, purani, purane, pehle wala, pehle wali, bol raha,
+bol rahi, bol rahe, mera naam, naam, baat kar*, baat krta, faisla, tay kar*, bola tha, bola, boli,
+kaha tha, kaha, pichli, pichhli, pichle, tha, thi, the bhi, kaun, koun, jhooth*, mazaak, mazak,
+dusra, dusri, doosra, doosri, bahar, bata*, ya fir, ya phir, pesuren, pesitu, pesi, mudivu, sonnen,
+sonninga, sonna, nethu, yaar, yaaru, poi, vera, veliyoor, veliyur, forget, leave it, tell, explain,
+listen, suno, sunna, suniye, sun lo, sunlo, kahiye, bolo, boliye, hold, ruko, sunie, irunga,
+kelunga, kekka*, kettu, paarunga, vidunga, niruth*, my wife, my husband, manager, complaint,
+complain, police, court, puch*, pooch*, salary, payday, aane do, aane de, milne do, hone do, late,
+as usual, always, never, lie, liars, theriyum, theriyuma, new, sambalam, varattum, eppavum, funny,
+haha*, lol, nice joke, very nice, wah, waah, kya baat, kam hai, kam h, kam pad*, short, shortage,
+problem, issue, khatam, khatm, thappa, thappu, thappaa, warning, kuraiva*,
+चुका, चुकी, चुके, कर दिया, दे दिया, मिनट, बोल रहा, बोल रही, बोल रहे, मेरा नाम, नाम, बात कर*, फैसला,
+फ़ैसला, तय कर*, बोला, बोली, कहा, पिछली, पिछले, था, थी, थे, कौन, झूठ*, मज़ाक, मजाक, दूसरा, दूसरी,
+दूसरे, बाहर, बता*, या फिर, या, सुनो, सुनिए, कहिए, बोलिए, रुको, रुकिए, फरमाइए, पूछ*, शिकायत, तनख्वाह,
+सैलरी, आने दो, मिलने दो, होने दो, हमेशा, कभी नहीं, वाह, हाहा*, कम है, कम पड़*, खत्म, ख़त्म,
+प्रॉब्लम, समस्या,
+கட்டிட்டேன், பண்ணிட்டேன், நிமிஷ*, நிமிட*, பேசுறேன், பேசுகிறேன், பேசி*, முடிவு, சொன்ன*, சொல்ல*,
+சொல்றேன், போன தடவை, நேத்து, நேற்று, யார், யாரு, பொய், வேற, வேறு, மாத்த*, வெளியூர்*, அல்லது, இருங்க,
+இருங்கள், கேளுங்க*, கேக்க*, கேட்*, பாருங்க, பாத்துட்டு, நில்லுங்க, நிறுத்*, விடுங்க, புகார்*,
+சம்பளம், வரட்டும், தெரியும், எப்பவும், எப்பவுமே, ஹாஹா*, குறைவா*, பிரச்ச*, தப்பு, தப்பா*,
 """
 
 # The second word of agreement next to a yes: "ya looks right", "haan likh lo".
 approves = """
-right, correct, perfect, perfectly, fine, finalise, finalize, all set, all good, looks good, sounds good,
-thats good, awesome, go for it, go on, go ahead, proceed, lock it, convert it, switch it, process it,
-book it, confirm, confirm it, do it, do that, do so, make it, note it, noted, same time, that one, thats the one, thats it, agree, agreed, accepted,
-kar do, kardo, krdo, kr do, kar dijiye, kar dena, kr dena, krdena, karwa do, kara do, likh lo, likh do, likh dijiye, likh lijiye, note kar lo, note karo,
-daal do, dal do, chadha do, laga do, manzoor, manjoor, badhiya, badiya, sahi, theek, thik, usi, wahi, yahi, samjho, samjhiye, ho jayega, chalega,
-लिख लो, लिख लीजिए, लिख दो, लिख दीजिए, नोट कर*, कर दो, कर दीजिए, कर दें, करवा दो, करा दो, चढ़ा दो, चढ़ा दीजिए, डाल दो, डाल दीजिए, लगा दो, मंज़ूर, मंजूर, फाइनल, फ़ाइनल, फिक्स, लॉक,
-सही, ठीक, उसी, उसी समय, यही, वही, बढ़िया, अच्छा रहेगा, चलेगा, हो जाएगा, समझो, समझिए,
-போதும், பதிவு, உறுதி, நல்லது, நல்லா இருக்கும், அதான், அதேதான், அதே, அதுவே, இதுவே, சரியா இருக்கு, சரியாக இருக்கிறது, சரிதான், கரெக்ட்*, கரெக்டா, ஃபிக்ஸ், சம்மதம்,
-podhum, pothum, adhaan, athaan, adhuve, athuve, adhe, athe, nalladhu, correct ah iruku, correcta irukku, sariya irukku, sammadham,arrange it, arrange that, schedule, schedule it, put that, put it, put this, save it, save that, save this, update it, update that, use that, use this, use it, keep that, keep this,
-that works, works for me, works fine, super, awesome, great,same to same, exactly, exactly that, precisely, spot on, all yours, sorted, deal, done, done deal, confirmed, confirming, accepted, approve, approved, pls proceed, carry on, move ahead, lock that, freeze it, freeze that, finalised, finalized, thats right, thats correct, you got it, got it right,
-aise hi, aise hi kar do, waise hi, bas itna hi, bas yahi, yahi sahi, wahi sahi, bilkul sahi, ekdum sahi, ekdam sahi, sahi hai, thik hai, theek hai, theek rahega, thik rahega, badhiya hai, done hai, done samjho, pakka, final hai, manzur, mast, set hai, chalega, chlega, ho jaega, ho jayega,
-ऐसे ही, वैसे ही, बस इतना ही, बस यही, बिल्कुल सही, एकदम सही, सही है, ठीक है, ठीक रहेगा, डन, ओके, पक्का, यही सही, यही रखिए, अब सही, मान्य, सहमत, चल जाएगा, स्वीकार,
-இப்படியே, அப்படியே, அப்டியே, இப்டியே, அதேதான், அதேதாங்க, அதேதான், இதேதான், ஃபைனல்*, பைனல்*, டன், ஓகே, கரெக்ட்ட*, கரெக்ட்*, சரியாத்தான், பொருத்தமா*, வசதியா*, ஒத்துக்க*, ஒப்புக்க*, சம்மதிக்*, தாராளமா*, நிச்சயமா*, கண்டிப்பா*, சேவ்,
-appadiye, apdiye, ippadiye, ipdiye, adhe dhaan, adhey dhaan, athe than, kandippa, kandipa, nichayama, vasadhiya, super ah, ok done, seri done,
-please arrange, arrange kar do, arrange kardo, cash ready, cash taiyar, cash taiyaar, paise ready, paise taiyar, कैश तैयार, नकद तैयार, नगद तैयार, पैसे तैयार, பணம் ரெடி, காசு ரெடி, கேஷ் ரெடி,
+right, correct, perfect, perfectly, fine, finalise, finalize, all set, all good, looks good,
+sounds good, thats good, awesome, go for it, go on, go ahead, proceed, lock it, convert it,
+switch it, process it, book it, confirm, confirm it, do it, do that, do so, make it, note it, noted,
+same time, that one, thats the one, thats it, agree, agreed, accepted, kar do, kardo, kar dijiye,
+kar dena, krdena, karwa do, kara do, likh lo, likh do, likh dijiye, likh lijiye, note kar lo,
+note karo, daal do, dal do, chadha do, laga do, manzoor, manjoor, badhiya, badiya, sahi, theek, usi,
+wahi, yahi, samjho, samjhiye, ho jayega, chalega, podhum, pothum, adhaan, athaan, adhuve, athuve,
+adhe, athe, nalladhu, correct ah irukku, correcta irukku, sariya irukku, sammadham, arrange it,
+arrange that, schedule, schedule it, put that, put it, put this, save it, save that, save this,
+update it, update that, use that, use this, use it, keep that, keep this, that works, works for me,
+works fine, super, great, same to same, exactly, exactly that, precisely, spot on, all yours,
+sorted, deal, done, done deal, confirmed, confirming, approve, approved, please proceed, carry on,
+move ahead, lock that, freeze it, freeze that, finalised, finalized, thats right, thats correct,
+you got it, got it right, aise hi, aise hi kar do, waise hi, bas itna hi, bas yahi, yahi sahi,
+wahi sahi, bilkul sahi, ekdum sahi, ekdam sahi, sahi hai, theek hai, theek rahega, badhiya hai,
+done hai, done samjho, pakka, final hai, manzur, mast, set hai, chlega, ho jaega, appadiye, apdiye,
+ippadiye, ipdiye, adhe dhaan, adhey dhaan, athe than, kandippa, kandipa, nichayama, vasadhiya,
+super ah, ok done, seri done, please arrange, arrange kar do, arrange kardo, cash ready,
+cash taiyar, cash taiyaar, paise ready, paise taiyar,
+लिख लो, लिख लीजिए, लिख दो, लिख दीजिए, नोट कर*, कर दो, कर दीजिए, कर दें, करवा दो, करा दो, चढ़ा दो,
+चढ़ा दीजिए, डाल दो, डाल दीजिए, लगा दो, मंज़ूर, मंजूर, फाइनल, फ़ाइनल, फिक्स, लॉक, सही, ठीक, उसी,
+उसी समय, यही, वही, बढ़िया, अच्छा रहेगा, चलेगा, हो जाएगा, समझो, समझिए, ऐसे ही, वैसे ही, बस इतना ही,
+बस यही, बिल्कुल सही, एकदम सही, सही है, ठीक है, ठीक रहेगा, डन, ओके, पक्का, यही सही, यही रखिए, अब सही,
+मान्य, सहमत, चल जाएगा, स्वीकार, कैश तैयार, नकद तैयार, नगद तैयार, पैसे तैयार,
+போதும், பதிவு, உறுதி, நல்லது, நல்லா இருக்கும், அதான், அதேதான், அதே, அதுவே, இதுவே, சரியா இருக்கு,
+சரியாக இருக்கிறது, சரிதான், கரெக்ட்*, ஃபிக்ஸ், சம்மதம், இப்படியே, அப்படியே, அப்டியே, இப்டியே,
+அதேதாங்க, இதேதான், ஃபைனல்*, பைனல்*, டன், ஓகே, சரியாத்தான், பொருத்தமா*, வசதியா*, ஒத்துக்க*,
+ஒப்புக்க*, சம்மதிக்*, தாராளமா*, நிச்சயமா*, கண்டிப்பா*, சேவ், பணம் ரெடி, காசு ரெடி, கேஷ் ரெடி,
 """
 
 # "Don't bother me" asks us to stop as well.
 bother_word = """
-disturb, bother, harass, trouble, irritate, pester, spam, disturbing, bothering, harassing, spamming,
-pareshan, pareshaan, preshan, tang, disturb mat, dimaag kharab, परेशान, तंग, डिस्टर्ब,
-தொந்தரவு, தொல்லை, டிஸ்டர்ப், thondharavu, thontharavu, thollai,
+disturb, bother, harass, trouble, irritate, pester, spam, disturbing, bothering, harassing,
+spamming, pareshan, pareshaan, preshan, tang, disturb mat, dimaag kharab, thondharavu, thontharavu,
+thollai,
+परेशान, तंग, डिस्टर्ब,
+தொந்தரவு, தொல்லை, டிஸ்டர்ப்,
 """
 
 # "No messages after today": that day is not a delivery day.
 from_now = """
-aaj ke baad, aaj ke bad, aaj se, abhi se, ab se, kal se, aage se, from today, after today, from now, from now on, from tomorrow, starting today, henceforth, going forward, hereafter,
-आज के बाद, आज से, अब से, अभी से, कल से, आगे से, आइंदा, இன்னைலேர்ந்து, இன்னையிலிருந்து, இன்னைல இருந்து, இன்றிலிருந்து, இன்று முதல், இன்னைக்கு அப்புறம், இன்னைக்கு மேல, நாளைலேர்ந்து, நாளையிலிருந்து, இனிமேல், இனிமே,
-innaila irundhu, innailendhu, innaiku appuram, inimel, inime,
+aaj ke baad, aaj ke bad, aaj se, abhi se, ab se, kal se, aage se, from today, after today, from now,
+from now on, from tomorrow, starting today, henceforth, going forward, hereafter, innaila irundhu,
+innailendhu, innaiku appuram, inimel, inime,
+आज के बाद, आज से, अब से, अभी से, कल से, आगे से, आइंदा,
+இன்னைலேர்ந்து, இன்னையிலிருந்து, இன்னைல இருந்து, இன்றிலிருந்து, இன்று முதல், இன்னைக்கு அப்புறம்,
+இன்னைக்கு மேல, நாளைலேர்ந்து, நாளையிலிருந்து, இனிமேல், இனிமே,
 """
 
 asks_what = """
-what, whats, what is, who, which, how much, how many, kya hai, kya h, kya chal, kitna, kitne, kitni, kaun, kaunsa, kaunsi, क्या है, कितना, कितनी, कितने, कौन, कौनसा, कौन सा,
-என்ன, என்னங்க, என்னது, எவ்வளவு, எவ்ளோ, எத்தனை, யார், யாரு, எது, enna, ennanga, evlo, evvalavu, yaaru, yaar, edhu,
+what, whats, what is, who, which, how much, how many, kya hai, kya h, kya chal, kitna, kitne, kitni,
+kaun, kaunsa, kaunsi, enna, ennanga, evlo, evvalavu, yaaru, yaar, edhu,
+क्या है, कितना, कितनी, कितने, कौन, कौनसा, कौन सा,
+என்ன, என்னங்க, என்னது, எவ்வளவு, எவ்ளோ, எத்தனை, யார், யாரு, எது,
 """
 
 # "Ok, I will be waiting": a yes, although "wait" on its own is a no.
 will_wait = """
-will wait, ill wait, i will wait, ill be waiting, will be waiting, waiting for it, wait karunga, wait karungi, wait karenge, wait kar raha hoon, intezaar karunga, intezar karunga, intezaar karungi, इंतज़ार करूँगा, इंतजार करूंगा, इंतज़ार करूँगी, इंतजार करूंगी, वेट करूँगा, वेट करूंगा, வெயிட் பண்றேன், வெயிட் பண்ணுறேன், காத்திருக்கிறேன், காத்திருக்கேன், காத்துட்டு இருப்பேன், wait panren, wait pannren, kaathirukken,
+will wait, ill wait, i will wait, ill be waiting, will be waiting, waiting for it, wait karunga,
+wait karungi, wait karenge, wait kar raha hoon, intezaar karunga, intezar karunga, intezaar karungi,
+wait panren, wait pannren, kaathirukken,
+इंतज़ार करूँगा, इंतजार करूंगा, इंतज़ार करूँगी, इंतजार करूंगी, वेट करूँगा, वेट करूंगा,
+வெயிட் பண்றேன், வெயிட் பண்ணுறேன், காத்திருக்கிறேன், காத்திருக்கேன், காத்துட்டு இருப்பேன்,
 """
 
 # "Aaj chhutti hai, kal lana": the shop or office is shut on the first day.
 day_off = """
-holiday, chutti, chhutti, chuti, chhuti, leave, day off, off hai, छुट्टी, लीव, लीव है, अवकाश, லீவ், லீவு, விடுமுறை*, leavu,
-birthday,
+holiday, chutti, chhutti, chuti, chhuti, leave, day off, off hai, leavu, birthday,
+छुट्टी, लीव, लीव है, अवकाश,
+லீவ், லீவு, விடுமுறை*,
 """
 
 # After a booking this needs our desk: a second re-attempt would double-book the courier.
 reschedule = """
-reschedule, rescheduled, time change, change the time, change time, change my time, change the date, change date, date change, change the day, change day, day change, change my slot, change the slot, slot change, change slot, din change, postpone, prepone, time badal*, din badal*, date badal*, slot badal*, dusre din, kisi aur din, some other day, another day, different day, another time, different time, टाइम बदल*, समय बदल*, दिन बदल*, तारीख बदल*, टाइम चेंज*, डेट चेंज*, दूसरे दिन, किसी और दिन, time maathu*, time mathu*, date maathu*, date mathu*, naal maathu*, time maatha*, date maatha*, நேரம் மாத்த*, நேரத்தை மாத்த*, டைம் மாத்த*, தேதி மாத்த*, தேதியை மாத்த*, நாள் மாத்த*, நாளை மாத்த*, வேற நாள்*, வேறு நாள்*, vera naal,
+reschedule, rescheduled, time change, change the time, change time, change my time, change the date,
+change date, date change, change the day, change day, day change, change my slot, change the slot,
+slot change, change slot, din change, postpone, prepone, time badal*, din badal*, date badal*,
+slot badal*, dusre din, kisi aur din, some other day, another day, different day, another time,
+different time, time maathu*, time mathu*, date maathu*, date mathu*, naal maathu*, time maatha*,
+date maatha*, vera naal,
+टाइम बदल*, समय बदल*, दिन बदल*, तारीख बदल*, टाइम चेंज*, डेट चेंज*, दूसरे दिन, किसी और दिन,
+நேரம் மாத்த*, நேரத்தை மாத்த*, டைம் மாத்த*, தேதி மாத்த*, தேதியை மாத்த*, நாள் மாத்த*, நாளை மாத்த*,
+வேற நாள்*, வேறு நாள்*,
 """
 
 # An honest answer, and then back to the delivery.
 is_bot = """
-are you a bot, are you bot, are you a robot, are you robot, are you human, are you a human, are you real, are you a real person, is this a bot, is this bot, is this a robot, is this automated, are you a machine, am i talking to a bot, am i talking to a human, am i chatting with a bot, bot ho, bot hai kya, tum bot, aap bot, robot ho, aap robot, tum robot, insaan ho, insaan ho kya, aap insaan, बॉट हो, रोबोट हो, आप रोबोट, तुम रोबोट, इंसान हो, आप इंसान, neenga bot, neenga robot, nee bot, nee robot, bot ah, robot ah, robot aa, bot aa, neenga manushan, நீங்க ரோபோ*, நீங்கள் ரோபோ*, ரோபோவா, நீங்க பாட்*, பாட்டா, மனுஷனா, மனிதரா,
-are you an actual person, are you a person, is this a human, is this a real person, am i talking to a person, insaan ho ya*, इंसान हो क्या, इंसान हैं, nee manushana, neenga manushana,
+are you a bot, are you bot, are you a robot, are you robot, are you human, are you a human,
+are you real, are you a real person, is this a bot, is this bot, is this a robot, is this automated,
+are you a machine, am i talking to a bot, am i talking to a human, am i chatting with a bot, bot ho,
+bot hai kya, tum bot, aap bot, robot ho, aap robot, tum robot, insaan ho, insaan ho kya, aap insaan,
+neenga bot, neenga robot, nee bot, nee robot, bot ah, robot ah, robot aa, bot aa, neenga manushan,
+are you an actual person, are you a person, is this a human, is this a real person,
+am i talking to a person, insaan ho ya*, nee manushana, neenga manushana,
+बॉट हो, रोबोट हो, आप रोबोट, तुम रोबोट, इंसान हो, आप इंसान, इंसान हो क्या, इंसान हैं,
+நீங்க ரோபோ*, நீங்கள் ரோபோ*, ரோபோவா, நீங்க பாட்*, பாட்டா, மனுஷனா, மனிதரா,
 """
 
 # From someone who does not want the parcel this means a return. From anyone else it may be
 # their own office.
 to_sender = """
-send it to the company, send it to the seller, send it to the shop, company ko bhej*, company ko de do, seller ko bhej*, seller ko de do, dukaan ko bhej*, dukan ko bhej*, shop ko bhej*, कंपनी को भेज*, कंपनी को दे दो, सेलर को भेज*, दुकान को भेज*, கம்பெனிக்கு அனுப்ப*, கம்பெனிக்கு அனுப்பு*, கம்பெனிக்கு அனுப்பி*, கடைக்கு அனுப்ப*, companykku anuppunga, company ku anuppunga,
+send it to the company, send it to the seller, send it to the shop, company ko bhej*,
+company ko de do, seller ko bhej*, seller ko de do, dukaan ko bhej*, dukan ko bhej*, shop ko bhej*,
+companykku anuppunga, company ku anuppunga,
+कंपनी को भेज*, कंपनी को दे दो, सेलर को भेज*, दुकान को भेज*,
+கம்பெனிக்கு அனுப்ப*, கடைக்கு அனுப்ப*,
 """
 
 # May they look inside before they pay? We cannot promise that.
 open_box = """
-open the box, open the parcel, open the package, open it before, open and check, check the product before, check before paying, check it before paying, see it before paying, try before paying, open box delivery, khol ke dekh*, khol kar dekh*, box khol*, parcel khol*, check karke pay*, check karke paise, dekh ke paise, dekh kar paise, खोल के देख*, खोलकर देख*, बॉक्स खोल*, पार्सल खोल*, देख के पैसे, देखकर पैसे, திறந்து பாத்து*, திறந்து பார்*, பாத்துட்டு பணம், parcel thiranthu*, thirandhu paathu*, open panni paa*,
+open the box, open the parcel, open the package, open it before, open and check,
+check the product before, check before paying, check it before paying, see it before paying,
+try before paying, open box delivery, khol ke dekh*, khol kar dekh*, box khol*, parcel khol*,
+check karke pay*, check karke paise, dekh ke paise, dekh kar paise, parcel thiranthu*,
+thirandhu paathu*, open panni paa*,
+खोल के देख*, खोलकर देख*, बॉक्स खोल*, पार्सल खोल*, देख के पैसे, देखकर पैसे,
+திறந்து பாத்து*, திறந்து பார்*, பாத்துட்டு பணம்,
 """

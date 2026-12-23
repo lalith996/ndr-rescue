@@ -453,7 +453,7 @@ def _named_days(t: str, raw: str, today: date, asked: str, found: list) -> list:
         for m in words.finditer(t):
             add(m, today + timedelta(days=offset))
     for m in WORDS.tomorrow.finditer(t):
-        if not (m.group() in ("kal", "kl", "कल") and _is_yesterday(t, m)):
+        if not (m.group() in ("kal", "कल") and _is_yesterday(t, m)):
             add(m, today + timedelta(days=1))
     for m in DAY_MONTH.finditer(t):
         add(m, _upcoming(today, int(m[1]), MONTHS[m[2]]))
@@ -516,11 +516,14 @@ def _is_past(t: str, m: Mention) -> bool:
     )
 
 
+KAL = re.compile(r" (?:kal|कल)(?= )")
+
+
 def _is_yesterday(t: str, kal: re.Match) -> bool:
     """ "Kal phone band tha, kal shaam bhejo": the first kal is yesterday, the second tomorrow."""
     end = t.find("|", kal.end())
-    after = f" {t[kal.end() : end if end >= 0 else None].split(' kal ')[0].strip()} "
+    after = f" {KAL.split(t[kal.end() : end if end >= 0 else None])[0].strip()} "
     if WORDS.past.search(after):
         return True
-    before = f" {t[: kal.start()].rsplit('|', 1)[-1].split(' kal ')[-1].strip()} "
+    before = f" {KAL.split(t[: kal.start()].rsplit('|', 1)[-1])[-1].strip()} "
     return bool(WORDS.past.search(before)) and not after.strip()

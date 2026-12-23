@@ -79,6 +79,12 @@ PRIVATE = [
     ("aadhaar 1234 5678 9012 chahiye kya verification ke liye", "1234 5678 9012"),
     ("९८७६५४३२१० मेरे पति का है उनसे बात कर लीजिए", "९८७६५४३२१० 9876543210"),
     ("Kavyaa here, been waiting since morning for someone to show up", "Kavyaa"),
+    ("nine eight seven, call six five four", "nine eight seven six five four"),
+    ("call double nine eight seven triple six five four three", "double nine triple three"),
+    ("ஒன்பது எட்டு ஏழு ஆறு ல கூப்பிடுங்க", "ஒன்பது எட்டு ஏழு"),
+    ("5 மணிகண்டன் கிட்ட கேளுங்க", "மணிகண்டன்"),
+    ("we moved to Temple Road, Old Town, long back", "Temple Road Town"),
+    ("ask Mr De or Mr Kar please", "De Kar"),
 ]
 
 
@@ -221,7 +227,21 @@ async def test_no_message_can_freeze_the_server(text):
 
 
 @pytest.mark.parametrize(
-    "name", ["Manzoor", "Chadha", "Dal", "Kammineni", "मंजूर", "*Sham*", "_Sham_", "Shammm", "*Abi*"]
+    "name",
+    [
+        "Manzoor",
+        "Chadha",
+        "Dal",
+        "Kammineni",
+        "मंजूर",
+        "*Sham*",
+        "_Sham_",
+        "Shammm",
+        "*Abi*",
+        "Vanga",
+        "Subha",
+        "Puri",
+    ],
 )
 def test_names_that_look_like_our_words_stay_here(name):
     assert name.strip("*_") not in mask(f"my cousin {name} is there", CASE)

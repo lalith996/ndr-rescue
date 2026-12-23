@@ -1,7 +1,10 @@
+import tomllib
 from datetime import date
+from pathlib import Path
 
 import pytest
 
+from app.agent import text as reader
 from app.agent.rules import read
 from app.agent.slots import nearest, problem
 
@@ -86,3 +89,10 @@ def test_sunday_and_far_dates_move_to_the_nearest_open_day(clock):
     assert nearest(sunday, "morning", saturday) == date(2026, 12, 28)
     assert problem(date(2026, 12, 30), "evening", clock()) == "too_far"
     assert nearest(date(2026, 12, 30), "evening", clock()) == FRI
+
+
+def test_every_phrase_is_listed_once():
+    groups = tomllib.loads(Path(reader.__file__).with_name("phrases.toml").read_text())
+    for name, words in groups.items():
+        listed = [reader.spell(" ".join(w.split())) for w in words.split(",") if w.strip()]
+        assert sorted(listed) == sorted(set(listed)), name
