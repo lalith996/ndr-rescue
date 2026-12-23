@@ -5,8 +5,9 @@ from datetime import timedelta
 
 import psycopg
 
-from app import db, metrics
+from app import db, metrics, replay
 from app.config import settings
+from tests.test_replies import SITUATIONS
 
 DESK_KEY = "desk-key"
 
@@ -337,3 +338,16 @@ async def test_the_console_shows_what_the_tms_has_not_confirmed(world, monkeypat
     shown = (await world.http.get(f"/api/console/conversations/{cid}")).json()["unconfirmed"]
     assert [w["action"] for w in shown] == ["address", "reattempt"]
     assert "Villa" not in str(shown)
+
+
+async def test_a_new_console_gets_all_its_demo_chats_also_the_hinglish_ones(world, monkeypatch):
+    # The TMS knows en, hi and ta, and sometimes no language. It never says "hinglish".
+    for language in ("en", "hi", "ta", None) * 5:
+        for reason in {reason for reason, _ in SITUATIONS.values()}:
+            world.tms.add(reason=reason, language=language)
+    world.feed.desk = await world.service.tenant(DESK_KEY, "desk")
+    await world.feed.sync()
+    monkeypatch.setattr(settings(), "replay_samples", 40)
+    await replay.fill_empty_console(world.service, world.feed)
+    chats = await db.rows("select lang from conversations where source = 'replay'")
+    assert len(chats) == 40 and "hinglish" in {c["lang"] for c in chats}

@@ -2,7 +2,8 @@
 
 The customers' lines come from the 300 anonymised pilot samples; the failed deliveries and
 the write-backs are real ones in our TMS sandbox. These chats carry source = 'replay' and
-the console labels them as simulated everywhere, including in the numbers.
+the console labels them as simulated everywhere, including in the numbers. The TMS has no
+language called Hinglish, so those customers get a parcel whose language it does not know.
 """
 
 import json
@@ -29,12 +30,13 @@ async def fill_empty_console(service: Service, feed: Feed) -> None:
     for sample in samples[:: max(len(samples) // count, 1)][done["n"] : count]:
         ndr = await db.row(
             """select awb from ndrs n where tenant_id = %s and backlog and tms_status = 'NDR'
-                   and reason = %s and language is not distinct from %s
+                   and reason = %s and language is not distinct from nullif(%s, 'hinglish')
                    and not exists (select 1 from conversations where ndr = n.id)
                order by failed_at desc limit 1""",
             feed.desk, sample["reason_code"], sample["language"],
         )  # fmt: skip
         if not ndr:
+            log.warning("replay found no %s parcel (%s)", sample["reason_code"], sample["language"])
             continue
         try:
             chat = await service.open(feed.desk, ndr["awb"], "replay", background=True)

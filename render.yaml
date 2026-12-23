@@ -20,4 +20,4 @@ services:
       - key: EVAL_ENABLED
         value: "1"
       - key: REPLAY_SAMPLES
-        value: "40"
+        value: "60"
