@@ -159,7 +159,7 @@ PLACES = (
 SLASHED_HOUSE = re.compile(r"^\d{1,4}/\d{1,4}[A-Za-z]?(?= [^\W\d])")  # "14/2 Lakshmi Nivas"
 _NAME = (
     r"(?!(?:to|at|in|on|near|the|a|and|or|is|my|our|this|that|not|no|please|deliver|send|come|bring|ko|ke|ki|ka|mein|me"
-    r"|main|par|pe|se|aur|ya|hai|nahi|mera|mere|kal|aaj|parso|abhi|today|tomorrow|tonight|naalaikku|innaikku)\b)(?:[^\W\d]|[\u0900-\u0963\u0b80-\u0be5])+"
+    r"|main|par|pe|se|aur|ya|hai|nahi|mera|mere|kal|aaj|parso|abhi|today|tomorrow|tonight|naalaikku|innaikku)\b)(?:[^\W\d\u0900-\u0dff]|[\u0900-\u0963\u0971-\u097f\u0b80-\u0be5])+"
 )
 NAMED_PLACE = re.compile(
     rf"(?<!\S)(?:{_NAME} ){{1,2}}(?:{NAMED}|{PLACES})(?!\w)|\b(?:hotel|cafe|cinema|dr) (?:{_NAME} ?){{1,2}}",
