@@ -187,7 +187,8 @@ class Outbox:
             await self._finish(row, "rejected", e.tries, error=e.code)
             return True
         except TmsUnavailable as e:
-            shipment, tries, only = await self._shipment(), e.tries, None
+            # The write has used up most of the wait. If two reads fail too, a later retry looks.
+            shipment, tries, only = await self._shipment(max_tries=2), e.tries, None
             if not shipment or not _landed(action, body, shipment):
                 await self._finish(row, "pending", tries, error="no answer from TMS")
                 return False
@@ -281,9 +282,10 @@ class Outbox:
 
     # Reading
 
-    async def _shipment(self) -> dict | None:
+    async def _shipment(self, max_tries: int | None = None) -> dict | None:
         try:
-            return await (await self.service.tms(self.ndr["tenant_id"])).shipment(self.ndr["awb"])
+            tms = await self.service.tms(self.ndr["tenant_id"])
+            return await tms.shipment(self.ndr["awb"], max_tries=max_tries)
         except TmsError:
             return None
 

@@ -162,10 +162,11 @@ class Service:
                     chat.m.status = "opted_out"
                 conversation = await db.row(
                     """insert into conversations
-                              (id, ndr, source, status, outcome, lang, memory, lose_responses)
-                       values (%s, %s, %s, %s, %s, %s, %s, %s) returning *""",
+                              (id, ndr, source, status, outcome, lang, memory, lose_responses,
+                               created_at)
+                       values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning *""",
                     secrets.token_urlsafe(12), ndr_row["id"], source, chat.m.status,
-                    chat.m.outcome, chat.m.lang, chat.m.dump(), lose_responses,
+                    chat.m.outcome, chat.m.lang, chat.m.dump(), lose_responses, self.clock(),
                 )  # fmt: skip
                 cid = conversation["id"]
                 await self.log(cid, "ndr_received", reason=case.reason, source=source)

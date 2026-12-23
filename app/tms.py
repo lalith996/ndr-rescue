@@ -54,17 +54,18 @@ class RateLimiter:
         joined = time.monotonic()
         while True:
             now = time.monotonic()
-            if not background and now - joined > LONGEST_QUEUE:
-                raise TmsUnavailable("queue full", ["queue full"])
             while self.sent and self.sent[0] <= now - 60:
                 self.sent.popleft()
             if now < self.paused_until:
-                await asyncio.sleep(self.paused_until - now)
+                free_at = self.paused_until
             elif len(self.sent) >= limit:
-                await asyncio.sleep(self.sent[len(self.sent) - limit] + 60 - now)
+                free_at = self.sent[len(self.sent) - limit] + 60
             else:
                 self.sent.append(now)
                 return now - joined
+            if not background and free_at - joined > LONGEST_QUEUE:
+                raise TmsUnavailable("queue full", ["queue full"])
+            await asyncio.sleep(free_at - now)
 
     def pause(self, seconds: float) -> None:
         self.paused_until = max(self.paused_until, time.monotonic() + seconds)
@@ -111,8 +112,12 @@ class Tms:
         data, _ = await self._request("GET", "/v1/ndr", params=params, background=background)
         return data["data"][0] if data["data"] else None
 
-    async def shipment(self, awb: str, background: bool = False) -> dict:
-        data, _ = await self._request("GET", f"/v1/shipments/{awb}", background=background)
+    async def shipment(
+        self, awb: str, background: bool = False, max_tries: int | None = None
+    ) -> dict:
+        data, _ = await self._request(
+            "GET", f"/v1/shipments/{awb}", background=background, max_tries=max_tries
+        )
         return data
 
     async def pincode(self, pincode: str) -> dict:
@@ -150,6 +155,7 @@ class Tms:
         key: str | None = None,
         background: bool = False,
         lose_response: bool = False,
+        max_tries: int | None = None,
     ) -> tuple[dict, list[str]]:
         headers = {"Idempotency-Key": key} if key else {}
         give_up_at = time.monotonic() + self.patience
@@ -182,7 +188,7 @@ class Tms:
                     raise TmsRejected(_error_code(r), tries)
 
             failures = sum(t != "rate limited" for t in tries)
-            if failures >= self.max_tries or time.monotonic() + delay > give_up_at:
+            if failures >= (max_tries or self.max_tries) or time.monotonic() + delay > give_up_at:
                 raise TmsUnavailable(tries[-1], tries)
             await asyncio.sleep(delay)
 

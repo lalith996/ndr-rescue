@@ -311,6 +311,21 @@ async def test_a_parcel_that_fails_again_is_one_rescue(world):
     assert sum(row["rescued"] for row in numbers["by_brand"]) == 1
 
 
+async def test_time_to_settle_counts_only_customers_who_answered(world):
+    tenant = await world.service.tenant(DESK_KEY, "desk")
+    silent = (await world.service.open(tenant, world.tms.add(), "live"))["id"]
+    world.now += timedelta(hours=3)
+    body = {"date": "2026-12-23", "slot": "evening", "note": ""}
+    assert (await world.service.desk_action(silent, "reattempt", body, "ops")).status == "done"
+    assert (await metrics.summary(""))["median_seconds"] is None
+
+    cid = (await world.service.open(tenant, world.tms.add(), "live"))["id"]
+    world.now += timedelta(minutes=2)
+    await world.service.hear(cid, "tomorrow evening")
+    await world.service.hear(cid, "yes")
+    assert (await metrics.summary(""))["median_seconds"] == 120
+
+
 async def test_the_console_shows_what_the_tms_has_not_confirmed(world, monkeypatch):
     monkeypatch.setattr(settings(), "ops_password", "secret")
     await world.http.post("/api/login", json={"user": "ops", "password": "secret"})

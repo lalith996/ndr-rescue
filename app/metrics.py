@@ -31,7 +31,8 @@ select count(*) filter (where contacted)::int as contacted,
        count(*) filter (where status = 'human')::int as with_desk,
        count(*) filter (where status = 'opted_out')::int as opted_out,
        percentile_cont(0.5) within group (order by extract(epoch from resolved_at - created_at))
-           filter (where resolved_at is not null and source in ('live', 'demo')) as median_seconds,
+           filter (where resolved_at is not null and replied_at is not null
+                   and source in ('live', 'demo')) as median_seconds,
        percentile_cont(0.5) within group (order by extract(epoch from created_at - failed_at))
            filter (where source = 'live' and failed_at > created_at - interval '1 day') as reach_seconds
 from picked

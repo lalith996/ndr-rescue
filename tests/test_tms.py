@@ -116,3 +116,27 @@ async def test_a_tms_that_only_says_wait_does_not_hold_a_customer_for_ever(fake,
     with pytest.raises(TmsUnavailable):
         await tms.write(awb, "reattempt", TOMORROW, "k1")
     assert clock[0] - 1000 < 60
+
+
+async def test_a_queue_that_is_too_long_is_refused_early(monkeypatch):
+    clock = [1000.0]
+
+    async def fake_sleep(seconds):
+        clock[0] += seconds
+        limiter.sent.extend([clock[0]] * 30)  # others were faster again
+
+    monkeypatch.setattr(tms_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(tms_module.time, "monotonic", lambda: clock[0])
+    limiter = RateLimiter()
+    limiter.sent.extend([clock[0]] * 30)
+    with pytest.raises(TmsUnavailable):
+        await limiter.wait()
+    assert clock[0] - 1000 <= tms_module.LONGEST_QUEUE
+
+
+async def test_a_quick_look_gives_up_after_two_tries(fake, tms):
+    awb = fake.add()
+    fake.read_faults = ["500"] * 5
+    with pytest.raises(TmsUnavailable) as e:
+        await tms.shipment(awb, max_tries=2)
+    assert e.value.tries == ["error 500", "error 500"]
