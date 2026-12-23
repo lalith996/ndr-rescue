@@ -82,6 +82,12 @@ LABELS = re.compile(
     r"\b(?:number|num|no|name|and|aur|both|details|bas|only|just|sirf|wal[aie]|vali|hai|h|ye|yeh|bhi)\b|बस|सिर्फ|वाल[ाीे]|है|ये|यह|भी|नंबर|नम्बर|नाम|और|घर|நம்பர்|எண்|பேர்|பெயர்|வீட்டு|மாத்தம்|மாற்றம்|அதுல|இல்ல",
     re.IGNORECASE,
 )
+# "400013 likha hai, hona chahiye 400021": what is written there is not a street.
+WRITTEN = re.compile(
+    r"\b(?:written|shown|showing|shows|entered|typed|given|mentioned|likha|likhi|likhaa|diya|dala|daala|nu|potturuk\w*|potruk\w*|irukku?)\b"
+    r"|लिखा|लिखी|दिया|डाला|डला|(?<!\S)னு(?!\S)|போட்டிருக்\S*|போட்டுருக்\S*|எழுதி\S*|இருக்கு",
+    re.IGNORECASE,
+)
 LANDMARK_WORD = r"(?:land ?mark|लैंडमार्क|லேண்ட்மார்க்|அடையாளத்துக்கு|அடையாளமா|அடையாளம்)"
 _PLACE = r"([^,;।|\n]+?)"
 # "Adyar. Ganapathy Stores pakkathula": the place starts after the full stop, but not after "St."
@@ -477,7 +483,7 @@ def _read_line(text: str, asked: str, has_parts: bool, is_other_talk) -> tuple[s
             if (
                 chunk
                 and "[" not in chunk
-                and _names_something(chunk)
+                and _names_something(WRITTEN.sub(" ", chunk))
                 and not (CHATTER.match(chunk) or SENTENCE.search(chunk) or is_other_talk(chunk))
             ):
                 line.append(chunk)
