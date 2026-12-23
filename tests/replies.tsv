@@ -1786,3 +1786,32 @@ open	V:23e	main gate 6 baje aana kal
 open	V:23e	come to gate 5 pm tomorrow
 confirm	R	don't change the date just cancel it
 confirm	!R;V:23e	don't change the date
+open	R	someone gifted me the same one
+open	R	got it as a gift, so there is little point
+open	R	I bought another one from amazon
+open	R	bought it from a shop
+open	R	I have one already
+open	R	no point now
+open	R	no longer of any use to me
+open	R	amazon se le liya maine
+open	R	dukaan se kharid liya
+open	R	kisi ne gift kar diya
+open	R	ab kaam ka nahi hai
+open	R	नया ले लिया
+open	R	दुकान से खरीद लिया
+open	R	किसी ने वही गिफ्ट कर दिया
+open	R	अब किसी काम का नहीं
+open	R	இப்போ தேவை இல்ல
+open	R	கடையில வாங்கிட்டேன்
+open	R	யாரோ கிஃப்ட் குடுத்துட்டாங்க
+open	R	vera kadaila vangiten
+open	W:RTO	இப்போ தேவை இல்ல || ஆமா
+confirm	W0;R	kisi ne gift kar diya
+confirm	W0;R	I already have one, no point now
+open	V:23e;!R	kisi ne gift bheja hai, kal shaam ko bhej do
+open	!R	I already have one complaint open
+open	!R	you already have the same address
+open	D:25;!R	நாளைக்கு தேவை இல்ல, வெள்ளிக்கிழமை கொண்டு வாங்க
+open	!R	கால் தேவை இல்ல
+open	!R	phone ka koi fayda nahi, message karo
+open_cod	P;!R	கேஷ் தேவை இல்ல, ஆன்லைன்ல கட்டறேன்
