@@ -99,6 +99,9 @@ class Gemini:
         self.model = model
         # Now and then Google answers "503, overloaded", and is fine half a second later.
         self.client = genai.Client(api_key=api_key, http_options={"retry_options": {"attempts": 2}})
+        # The library loads most of itself when this is first touched. On the small server that
+        # took six seconds and held up every chat, so do it before the first customer writes.
+        self.interactions = self.client.aio.interactions
 
     async def read(self, masked: str, question: str, now: datetime) -> tuple[Reading | None, Usage]:
         usage = Usage(self.model)
@@ -120,7 +123,7 @@ class Gemini:
         return reading, usage
 
     async def _ask(self, masked: str, question: str, now: datetime):
-        return await self.client.aio.interactions.create(
+        return await self.interactions.create(
             model=self.model,
             system_instruction=PROMPT.format(
                 today=now.astimezone(IST).strftime("%A, %d %B %Y, %H:%M"),

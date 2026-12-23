@@ -40,13 +40,14 @@ async def google(*plan):
     server = await asyncio.start_server(serve, "127.0.0.1", 0)
     gemini = llm.Gemini("no-key", "no-model")
     options = gemini.client._api_client._http_options
-    gemini.client = genai.Client(
+    client = genai.Client(
         api_key="no-key",
         http_options={
             "base_url": f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}",
             "retry_options": options.retry_options,
         },
     )
+    gemini.interactions = client.aio.interactions
     yield gemini, asked
     server.close()
 
