@@ -44,7 +44,7 @@ flowchart LR
 | `app/agent/replies.toml` | Every sentence the agent can say, in four languages |
 | `app/agent/understand.py`, `app/llm.py` | Masking, and Gemini as a second opinion |
 | `app/api/` | Test hooks, customer chat, desk console |
-| `evals/` | 300 pilot samples, 260 unseen conversations, and a live check against a deployment |
+| `evals/` | 300 pilot samples, 440 unseen conversations, and a live check against a deployment |
 
 ## A write, step by step
 

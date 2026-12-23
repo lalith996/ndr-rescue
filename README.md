@@ -36,7 +36,7 @@ For work on the web app, `npm run dev` in `web/` gives hot reload and passes API
 ```bash
 uv run pytest                   # agent, write-back faults, crashes, reminders, STOP, console
 uv run python -m evals.samples  # the 300 pilot conversations, with cost per rescue
-uv run python -m evals.unseen   # 260 conversations whose authors never saw the parser
+uv run python -m evals.unseen   # 440 conversations whose authors had not seen the parser
 uv run python -m evals.live     # plays customers over HTTP, then checks the real TMS
 ```
 
@@ -50,8 +50,11 @@ uv run python -m evals.live     # plays customers over HTTP, then checks the rea
 | 1, half kept aside | 60 | 41 (68%) | 60 |
 | 2 | 80 | 55 (69%) | 80 |
 | 3 | 60 | 51 (85%) | 60 |
+| 4 | 60 | 58 (97%) | 60 |
+| 5 | 60 | 58 (97%) | 60 |
+| 6 | 60 | 57 (95%) | 60 |
 
-Expect about 85% on new wording, without Gemini. Set 3 by language: English, Hinglish and Hindi 14 of 15 each, Tamil 9 of 15. Most misses cost one extra question. Two of the nine did something the customer had not asked for, and both had been read back and answered with a yes first.
+All of this is without Gemini. Sets 4 to 6 by language, first run: English 43 of 45, Hinglish 41, Hindi 44, Tamil 45. The customers in all six sets were written by AI agents from the client brief, not by real people, so expect real customers to score lower. That is the first thing to measure in a pilot.
 
 **Cost:** ₹0.65 per rescued parcel on the pilot conversations (183 rescued, 820 messages at an assumed ₹0.145, no Gemini calls). The target was under ₹10.
 
@@ -63,7 +66,7 @@ One Docker image serves the API and the web app. `render.yaml` describes the fre
 2. In Render, choose New, then Blueprint, and pick this repository.
 3. Fill in `DATABASE_URL`, and `GEMINI_API_KEY` if you have one. Render makes the `SECRET_KEY` and tells the app its own address.
 
-On first start the app creates its tables and a sandbox tenant, registers its webhook, reads the feed, and plays 40 of the pilot conversations against sandbox shipments so that the console is not empty. Those are labelled "Simulated customer". While it runs, it calls its own address often enough that the free service does not go to sleep.
+On first start the app creates its tables and a sandbox tenant, registers its webhook, reads the feed, and plays 60 of the pilot conversations against sandbox shipments so that the console is not empty. Those are labelled "Simulated customer". While it runs, it calls its own address often enough that the free service does not go to sleep.
 
 ## Test hooks
 
@@ -104,8 +107,8 @@ Also there, because the desk will ask for it: customers who say "nobody came" ar
 
 ## Known limits
 
-- New wording is misread now and then, Tamil most of all. See the table above.
-- Gemini has only been tested with a stand-in that gives right and wrong answers on purpose, not with a real key yet. The app does not need it.
+- New wording is misread now and then. See the table above.
+- Gemini runs in the live version, but it has seen few real messages so far. An answer takes two to six seconds. After six seconds the phrase lists decide alone, and the app works without it. What a wrong answer from it can do is tested with a stand-in that is wrong on purpose.
 - The chat is a web page that looks like WhatsApp. It is not connected to WhatsApp.
 - "Rescued" means the change is in the TMS. The sandbox does not say whether the parcel was then delivered.
 - Slot hours (12:00, 16:00, 20:00) are an assumption. They decide which slot "5 baje" falls in, and how late a slot can still be booked for today.
@@ -121,8 +124,8 @@ This project was built with AI coding tools, and most of the code, tests and doc
 | Tool | Where | What for |
 |---|---|---|
 | Claude Code (Claude Opus 5.6) | This whole repo | Probed the TMS sandbox, wrote the backend, web app, tests, evals and documents, and checked them in a browser |
-| Claude agents, one per language, three times | `evals/unseen_cases.json` | Wrote 260 test conversations from the client brief alone, without seeing the parser |
-| Fourteen separate Claude agents | Review, in four rounds | Tried to break the conversations, the write-back, the public pages and the safety rules. What they found was fixed and turned into tests |
+| Claude agents, one or two languages each, six times | `evals/unseen_cases.json` | Wrote 440 test conversations from the client brief, before seeing the parser |
+| Twenty separate Claude agents | Review, in six rounds | Some of them wrote sets 4 to 6 first. Then they tried to break the conversations, the write-back, the public pages and the safety rules. What they found was fixed and turned into tests |
 | Codex | Not in this repo | A first attempt on 21 December, in another folder. I started again and carried no code over |
 | Gemini 3.5 Flash-Lite | In the running app, optional | Reads masked messages that the phrase lists are not sure about |
 
@@ -132,7 +135,7 @@ Mistakes the AI made, and how they were caught:
 
 - The first idempotency key left out the tenant, so the same NDR id under two TMS keys would have clashed. Found in review, now covered by a test.
 - The first read of the feed would have messaged every old failure at once. Old ones now wait for the desk.
-- After I had fixed set 1, the tests were all green and the next unseen set still scored 69%. The fixes had been phrases, not rules. The rules that replaced them (two signs of agreement make a yes, spellings fold into one word) took the third set to 85%.
+- After I had fixed set 1, the tests were all green and the next unseen set still scored 69%. The fixes had been phrases, not rules. The rules that replaced them (two signs of agreement make a yes, spellings fold into one word) took the third set to 85%, and the next three to 95% or more.
 - "14/2 Lakshmi Nivas" was read as 14 February, and the visit it offered was booked. A date now has to be near, and a number in front of a building name is a house.
 - "Ok, but I will pay only 300" was taken as a yes and booked, and "my phone was off, I got no message" as STOP. A yes must now be a plain yes, and STOP is read from the whole sentence.
 - A slow write that finished after STOP still sent the customer "your delivery is booked". Every message now passes one check.

@@ -9054,5 +9054,1462 @@
   },
   "disputable": false,
   "language": "ta"
+ },
+ {
+  "id": "en-501",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-21",
+  "turns": [
+   "hey sry was in office, can u send it 2moro after 6 pm",
+   "yes"
+  ],
+  "tests": "2moro, clock time after 6 pm is evening",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-22",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-502",
+  "reason_code": "COD_NOT_READY",
+  "today": "2026-12-22",
+  "turns": [
+   "no cash rn. gpay ok?",
+   "yep send it",
+   "also when will it come? friday morning is good",
+   "yes"
+  ],
+  "tests": "pay online, then a question and a slot in one message",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "PREPAID_PENDING",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-503",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-24",
+  "turns": [
+   "ur guy went to wrong house. we shifted last month. new addr - 4B Lakeview Residency, 12th Main Indiranagar, opp Corner House icecream, 560038",
+   "yes thats right",
+   "tmrw evening",
+   "yes"
+  ],
+  "tests": "moved house, address with 'opp' landmark, then a slot",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "evening"
+   },
+   "address": {
+    "line1_contains": "4B Lakeview Residency",
+    "landmark_contains": "Corner House",
+    "pincode": "560038"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-504",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-23",
+  "turns": [
+   "come on thu morning",
+   "actually my mom has a doctor appt thu morning.. make it sat afternoon instead",
+   "yes"
+  ],
+  "tests": "mind change before the yes, old day repeated in the reason",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-26",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-505",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-25",
+  "turns": [
+   "sunday only i am home. rest days im in office till 7",
+   "ok fine then monday evening",
+   "yes ok"
+  ],
+  "tests": "Sunday is not possible, falls back to Monday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-28",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-506",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-22",
+  "turns": [
+   "dont want it anymore, got it cheaper from the shop",
+   "yes return it"
+  ],
+  "tests": "plain return with a reason",
+  "expect": {
+   "status": "RTO_CONFIRMED",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-507",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-21",
+  "turns": [
+   "didnt order anything from u",
+   "oh wait my brother says its his. he'll take it, wed evening?",
+   "yes"
+  ],
+  "tests": "brother ordered it, turns a return into a booking",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-23",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-508",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-26",
+  "turns": [
+   "dont text me on this number again, remove it from ur list"
+  ],
+  "tests": "STOP without the word stop",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": true,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-509",
+  "reason_code": "COD_NOT_READY",
+  "today": "2026-12-23",
+  "turns": [
+   "499 is too much yaar, knock off 50 and ill take it",
+   "ok fine whatever. bring it fri evening, cash will be ready",
+   "yes"
+  ],
+  "tests": "bargains, gives up, books with cash",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-510",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-24",
+  "turns": [
+   "pin code is wrong in ur system, correct one is 411021. house no and all is same. landmark Balaji temple",
+   "yes"
+  ],
+  "tests": "only the pincode changes, house number stays",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": {
+    "line1_contains": "",
+    "landmark_contains": "Balaji temple",
+    "pincode": "411021"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": true,
+  "language": "en"
+ },
+ {
+  "id": "en-511",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-22",
+  "turns": [
+   "i wanna talk to a real person not a bot",
+   "hello??"
+  ],
+  "tests": "asks for a human",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": true
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-512",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-21",
+  "turns": [
+   "whats in the parcel? i ordered 2-3 things",
+   "ok got it. any day except tmrw, afternoon only",
+   "wed",
+   "yes"
+  ],
+  "tests": "side question, then a day excluded",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-23",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-513",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-25",
+  "turns": [
+   "im out of town till tuesday, pls come wednesday",
+   "hmm ok then monday afternoon, my husband will collect",
+   "yes"
+  ],
+  "tests": "wanted day is outside the window, husband takes it Monday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-28",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-514",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-23",
+  "turns": [
+   "nobody called me!! ur delivery boy is lying, i was home whole day",
+   "just send it today evening",
+   "yes"
+  ],
+  "tests": "angry about a fake attempt, wants it today",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-23",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "en-515",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-24",
+  "turns": [
+   "is it ok if i open the box and check before paying?",
+   "no then return it",
+   "wait no, my son wants it. saturday morning",
+   "yes"
+  ],
+  "tests": "asks about open box, returns, then changes mind before confirming",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-26",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "en"
+ },
+ {
+  "id": "hinglish-501",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-22",
+  "turns": [
+   "bhai kal to office me rahunga, parso 5 baje ke baad bhejna",
+   "haan"
+  ],
+  "tests": "kal is only the excuse, parso after 5 is the wish",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-24",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-502",
+  "reason_code": "COD_NOT_READY",
+  "today": "2026-12-24",
+  "turns": [
+   "cash nhi hai abhi, upi chalega?",
+   "haan bhejo link",
+   "kal subah bhej dena",
+   "haan"
+  ],
+  "tests": "UPI, then a slot",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "PREPAID_PENDING",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-503",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-21",
+  "turns": [
+   "address galat likha hai. makan no 22, gali no 5, Rajendra nagar, shiv mandir ke samne, 226010",
+   "haan yahi hai",
+   "budhwar dopahar",
+   "haan ji"
+  ],
+  "tests": "full address with 'ke samne', then a slot by Hindi weekday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-23",
+    "slot": "afternoon"
+   },
+   "address": {
+    "line1_contains": "gali no 5",
+    "landmark_contains": "shiv mandir",
+    "pincode": "226010"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-504",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-25",
+  "turns": [
+   "kal shaam ko bhej do",
+   "nahi nahi kal nahi, shaadi me jana hai. somwar ko 11 baje",
+   "haan pakka"
+  ],
+  "tests": "mind change, clock time 11 is morning",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-28",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-505",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-23",
+  "turns": [
+   "mujhe nahi chahiye, wife ne galti se order kar diya tha",
+   "haan wapas kar do"
+  ],
+  "tests": "wife ordered by mistake, return",
+  "expect": {
+   "status": "RTO_CONFIRMED",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-506",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-26",
+  "turns": [
+   "kisne mangwaya ye? maine to nahi kiya",
+   "ruko papa se puchta hu",
+   "haan papa ka hai, mangal ko subah de dena",
+   "haan"
+  ],
+  "tests": "denies the order, asks father, then books Tuesday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-29",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-507",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-22",
+  "turns": [
+   "msg mat karo mujhe ab, band karo ye sab"
+  ],
+  "tests": "STOP in Hinglish without the word stop",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": true,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-508",
+  "reason_code": "COD_NOT_READY",
+  "today": "2026-12-24",
+  "turns": [
+   "100 rs kam karo to le lunga",
+   "koi ni, sham ko aa jao aaj hi, cash hai",
+   "haan"
+  ],
+  "tests": "bargains, then today evening with cash",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-24",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-509",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-21",
+  "turns": [
+   "kisi insaan se baat karao",
+   "call karo mujhe"
+  ],
+  "tests": "wants a person / a call",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": true
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-510",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-23",
+  "turns": [
+   "sunday ko chutti hai tab bhejo",
+   "achha to shanivar ko hi kar do, dopahar me",
+   "haan theek hai"
+  ],
+  "tests": "Sunday not possible, Saturday instead",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-26",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-511",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-25",
+  "turns": [
+   "delivery boy ne call hi nahi kiya jhoot bol raha hai",
+   "theek hai aaj shaam 7 baje bhejo",
+   "ha"
+  ],
+  "tests": "complaint, then today evening, 'ha' as yes",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-512",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-22",
+  "turns": [
+   "pin code galat hai bhai",
+   "110016",
+   "flat 12 pocket C, green park, metro station ke paas",
+   "haan sahi hai"
+  ],
+  "tests": "address in pieces, pincode first",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": {
+    "line1_contains": "pocket C",
+    "landmark_contains": "metro station",
+    "pincode": "110016"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-513",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-21",
+  "turns": [
+   "main ghar pe nahi hu mummy hogi, unko de dena kal",
+   "subah",
+   "haan"
+  ],
+  "tests": "mother receives it, slot given later",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-22",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-514",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-24",
+  "turns": [
+   "भाई parcel कब आएगा? kal aa jayega kya",
+   "dopahar me",
+   "haan"
+  ],
+  "tests": "mixed script question that is also a wish",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hinglish-515",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-23",
+  "turns": [
+   "kal ya parso kabhi bhi, bas shaam ko",
+   "parso",
+   "haan"
+  ],
+  "tests": "two days offered, then one picked",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hinglish"
+ },
+ {
+  "id": "hi-501",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-22",
+  "turns": [
+   "कल तो मैं पूरा दिन घर पर ही था, कोई आया ही नहीं! आज शाम को भेजो",
+   "हाँ"
+  ],
+  "tests": "kal means yesterday in a complaint; the wish is today evening",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-22",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-502",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-22",
+  "turns": [
+   "परसों सुबह भेज दो",
+   "नहीं नहीं रुको, परसों तो शादी में जाना है। कल शाम कर दो",
+   "हाँ यही सही है"
+  ],
+  "tests": "mind change at the read-back",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-23",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-503",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-23",
+  "turns": [
+   "गुरुवार को मैं दफ्तर में रहूंगा, शुक्रवार दोपहर में चलेगा",
+   "जी हाँ"
+  ],
+  "tests": "busy day named first, wanted day second",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-504",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-24",
+  "turns": [
+   "पता गलत लिखा है। सही पता: मकान नं 45/2, गली नंबर 3, राजेंद्र नगर, शिव मंदिर के सामने, पिन 800012। और कल सुबह भेज देना",
+   "हाँ सही है",
+   "हाँ"
+  ],
+  "tests": "address and slot in one message",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "morning"
+   },
+   "address": {
+    "line1_contains": "45/2",
+    "landmark_contains": "शिव मंदिर",
+    "pincode": "800012"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-505",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-21",
+  "turns": [
+   "कल शाम को आ जाना",
+   "छोड़ो यार, मुझे मैसेज भेजना बंद करो। अब कोई मैसेज नहीं चाहिए"
+  ],
+  "tests": "asks to stop messages instead of confirming",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": true,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-506",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-25",
+  "turns": [
+   "संडे को घर पे रहूंगा, संडे को ले आना",
+   "अच्छा फिर सोमवार दोपहर",
+   "हाँ ठीक"
+  ],
+  "tests": "Sunday is impossible, then Monday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-28",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-507",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-22",
+  "turns": [
+   "ये ऑर्डर मेरे बेटे ने गलती से कर दिया था, हमें नहीं चाहिए",
+   "हाँ वापस कर दो"
+  ],
+  "tests": "son ordered by mistake; return",
+  "expect": {
+   "status": "RTO_CONFIRMED",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-508",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-23",
+  "turns": [
+   "100 रुपये कम करोगे तो ही लूंगा",
+   "चलो ठीक है रहने दो छूट, कल दोपहर को भेज दो",
+   "हां भेज दो"
+  ],
+  "tests": "bargaining, gives up, books",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-24",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-509",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-24",
+  "turns": [
+   "कितने पैसे देने होंगे?",
+   "ठीक है। मैं तो बाहर हूँ, मम्मी घर पे रहेंगी शनिवार शाम को, उनको दे देना",
+   "हाँ"
+  ],
+  "tests": "amount question, then mother receives on Saturday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-26",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-510",
+  "reason_code": "COD_NOT_READY",
+  "today": "2026-12-21",
+  "turns": [
+   "cash नहीं है अभी, gpay से दे दूं क्या?",
+   "हाँ लिंक भेज दो"
+  ],
+  "tests": "pay online",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "PREPAID_PENDING",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-511",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-26",
+  "turns": [
+   "ये मशीन वाला जवाब नहीं चाहिए, किसी आदमी से बात करवाओ प्लीज"
+  ],
+  "tests": "asks for a person",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": true
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-512",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-22",
+  "turns": [
+   "नहीं चाहिए वापस ले जाओ",
+   "अरे रुको, पत्नी कह रही है चाहिए। कल शाम को भेज दो",
+   "हाँ पक्का"
+  ],
+  "tests": "return, then the wife wants it",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-23",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-513",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-23",
+  "turns": [
+   "घर का पता बदल गया है",
+   "फ्लैट 12, गोमती अपार्टमेंट, विभूति खंड, SBI बैंक के पास, 22601",
+   "सॉरी 226010",
+   "हाँ बिल्कुल सही"
+  ],
+  "tests": "address with a five digit pincode",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": {
+    "line1_contains": "गोमती",
+    "landmark_contains": "SBI",
+    "pincode": "226010"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-514",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-26",
+  "turns": [
+   "सोमवार सुबह आ सकते हो क्या?",
+   "रुको अभी पापा से पूछ के बताती हूँ"
+  ],
+  "tests": "no yes was given",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "hi-515",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-24",
+  "turns": [
+   "भैया परसो साम को भेज दिजिये",
+   "ha thik h"
+  ],
+  "tests": "typos, yes in Latin letters",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-26",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "hi"
+ },
+ {
+  "id": "ta-501",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-21",
+  "turns": [
+   "anna phone silent la irundhuchu, naalaiku evening kondu vaanga",
+   "aama ok"
+  ],
+  "tests": "plain Tanglish booking",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-22",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-502",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-22",
+  "turns": [
+   "நாளைக்கு ஆபீஸ் இருக்கு, வெள்ளிக்கிழமை மதியம் வாங்க",
+   "ஆமா சரி"
+  ],
+  "tests": "busy tomorrow, wants Friday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-503",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-23",
+  "turns": [
+   "naalaiku kaalaila venam, saayangalam 6 manikku mela kondu vanga",
+   "seri"
+  ],
+  "tests": "not in the morning, in the evening",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-24",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-504",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-24",
+  "turns": [
+   "address thappu. correct address: Door no 12/4, Bharathi street, Adyar, Murugan kovil pakkathula, pincode 600020. naalaiku madhiyam kudunga",
+   "aama correct",
+   "aama"
+  ],
+  "tests": "address and slot in one message",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "afternoon"
+   },
+   "address": {
+    "line1_contains": "12/4",
+    "landmark_contains": "Murugan",
+    "pincode": "600020"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-505",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-21",
+  "turns": [
+   "யார் நீங்க? எதுக்கு மெசேஜ்?",
+   "எனக்கு இனிமே மெசேஜ் அனுப்பாதீங்க"
+  ],
+  "tests": "asks to stop messages",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": true,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-506",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-25",
+  "turns": [
+   "Sunday than veetla irupen, sunday vaanga",
+   "apo monday kaalaila",
+   "mm ok"
+  ],
+  "tests": "Sunday is impossible, then Monday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-28",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-507",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-22",
+  "turns": [
+   "idhu enga thambi order pannadhu, enakku therila. venam return pannidunga",
+   "aama return pannunga"
+  ],
+  "tests": "brother ordered; return",
+  "expect": {
+   "status": "RTO_CONFIRMED",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-508",
+  "reason_code": "CUSTOMER_REFUSED",
+  "today": "2026-12-23",
+  "turns": [
+   "50 rupees kammi pannunga, vaangikiren",
+   "sari vidunga. nalanaiku kaalaila anuppunga",
+   "ok"
+  ],
+  "tests": "bargaining, gives up, day after tomorrow",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-509",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-24",
+  "turns": [
+   "evlo panam kudukanum?",
+   "sari naan oorla illa, amma veetla irupanga sanikizhamai madhiyam. avanga kitta kudunga",
+   "aama"
+  ],
+  "tests": "amount question, then mother receives on Saturday",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-26",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-510",
+  "reason_code": "COD_NOT_READY",
+  "today": "2026-12-21",
+  "turns": [
+   "கையில காசு இல்ல, GPay பண்ணலாமா?",
+   "ஆமா லிங்க் அனுப்புங்க"
+  ],
+  "tests": "pay online",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "PREPAID_PENDING",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-511",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-26",
+  "turns": [
+   "manushan yaaravadhu pesuvangala? bot kooda pesa mudiyadhu"
+  ],
+  "tests": "asks for a person",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": true
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-512",
+  "reason_code": "FUTURE_DELIVERY_REQUESTED",
+  "today": "2026-12-22",
+  "turns": [
+   "நாளை மறுநாள் மாலை வேண்டும்",
+   "இல்லை இல்லை, நாளைக்கே காலையில் கொண்டு வாங்க",
+   "ஆமாம் அதேதான்"
+  ],
+  "tests": "mind change at the read-back",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-23",
+    "slot": "morning"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-513",
+  "reason_code": "ADDRESS_ISSUE",
+  "today": "2026-12-23",
+  "turns": [
+   "முகவரி மாறிடுச்சு",
+   "பிளாட் 7, கணேஷ் நகர், காந்திபுரம், அரசு பள்ளி அருகில், 64101",
+   "மன்னிக்கவும் 641012",
+   "ஆமா சரிதான்"
+  ],
+  "tests": "address with a five digit pincode",
+  "expect": {
+   "status": "NDR",
+   "next_attempt": null,
+   "address": {
+    "line1_contains": "கணேஷ்",
+    "landmark_contains": "பள்ளி",
+    "pincode": "641012"
+   },
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 0,
+   "handoff": null
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-514",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-24",
+  "turns": [
+   "இன்னைக்கு சாயங்காலம் வருவீங்களா?",
+   "வேண்டாம் வேண்டாம், இன்னைக்கு முடியாது. நாளைக்கு மதியம்",
+   "ஆமாம்"
+  ],
+  "tests": "takes today back, wants tomorrow",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-25",
+    "slot": "afternoon"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
+ },
+ {
+  "id": "ta-515",
+  "reason_code": "CUSTOMER_NOT_REACHABLE",
+  "today": "2026-12-26",
+  "turns": [
+   "indha product original ah? check panni vaangalama?",
+   "sari inniku evening ye anuppunga",
+   "ok seri"
+  ],
+  "tests": "product question, then today evening",
+  "expect": {
+   "status": "REATTEMPT_SCHEDULED",
+   "next_attempt": {
+    "date": "2026-12-26",
+    "slot": "evening"
+   },
+   "address": null,
+   "payment_mode": "COD",
+   "opted_out": false,
+   "reattempt_events": 1,
+   "handoff": false
+  },
+  "disputable": false,
+  "language": "ta"
  }
 ]
