@@ -1,12 +1,12 @@
-"""Plays 260 conversations whose authors had not seen the parser.
+"""Plays 380 conversations whose authors had not seen the parser.
 
     python -m evals.unseen            all of them
-    python -m evals.unseen --set 3    the last set only
+    python -m evals.unseen --set 5    the last set only
 
-The authors were AI agents that got nothing but the client brief: one per language, for each of
-three sets. A set is a fair test once, the first time it is played. After that we read what went
-wrong and fix it, so from then on it only shows that nothing broke again. The README has the
-first scores.
+The authors were AI agents that got nothing but the client brief: one per language for sets 1 to
+3, one for every two languages after that. A set is a fair test once, the first time it is played.
+After that we read what went wrong and fix it, so from then on it only shows that nothing broke
+again. The README has the first scores.
 """
 
 import argparse
@@ -23,7 +23,7 @@ DATA = Path(__file__).with_name("unseen_cases.json")
 
 
 def set_of(case: dict) -> int:
-    """en-01 is from set 1, en-101 from set 2 and en-201 from set 3."""
+    """en-01 is from set 1, en-101 from set 2, and so on up to en-401 from set 5."""
     return int(case["id"].rsplit("-", 1)[1]) // 100 + 1
 
 
@@ -63,7 +63,7 @@ def check(case: dict, ship: dict, memory) -> str | None:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--set", type=int, choices=[1, 2, 3])
+    parser.add_argument("--set", type=int, choices=[1, 2, 3, 4, 5])
     parser.add_argument("--failures", action="store_true")
     args = parser.parse_args()
 
