@@ -92,10 +92,10 @@ create table if not exists calls (
     asked_by        text,                       -- who at the desk, or null for the agent
     status          text not null default 'ringing', -- ringing | talking | ended
     step            int not null default 0,     -- goes up with every key, so a repeat is noticed
-    view            text,                       -- days | a date: which list of slots is being read
+    view            text,                       -- "days", or a day whose slots we read out
     menu            jsonb,                      -- what each key means right now
-    seen            bigint,                     -- last message in the chat when we said so
-    silent          boolean not null default false, -- no key the last time we asked
+    seen            bigint,                     -- the last message we knew of when we said so
+    misses          int not null default 0,     -- no key, or a wrong one, how often in a row
     provider_id     text,
     started_at      timestamptz not null default now(),
     answered_at     timestamptz,

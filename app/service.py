@@ -30,6 +30,7 @@ from app.agent.reading import Reading
 from app.agent.rules import read
 from app.agent.slots import IST
 from app.agent.understand import understand
+from app.calls import Calls
 from app.config import settings
 from app.outbox import Outbox, is_same
 from app.tms import LONGEST_WAIT, Tms, time_limit
@@ -47,7 +48,8 @@ CHAT_HOURS = range(9, 21)  # IST. We do not start or remind outside these.
 class Service:
     def __init__(self, transport=None, clock=lambda: datetime.now(IST), gemini=None, channels=None):
         self.transport = transport  # a fake TMS in tests
-        self.whatsapp = WhatsApp(self, channels)  # and a fake Meta
+        self.whatsapp = WhatsApp(self, channels)  # a fake Meta and Twilio
+        self.calls = Calls(self, channels)
         self.clock = clock
         self.gemini = gemini
         self.fernet = Fernet(_fernet_key(settings().secret_key))
@@ -74,6 +76,7 @@ class Service:
         ):
             self.finish_later(c["id"])
         await self.whatsapp.start()
+        await self.calls.start()
         self.spawn(self._timers())
 
     async def stop(self) -> None:
@@ -85,6 +88,7 @@ class Service:
         for client in self.clients.values():
             await client.close()
         await self.whatsapp.http.aclose()
+        await self.calls.http.aclose()
 
     def spawn(self, work) -> asyncio.Task:
         task = asyncio.create_task(work)
@@ -187,7 +191,7 @@ class Service:
                 await self.log(cid, "ndr_received", reason=case.reason, source=source)
                 if opening:
                     await self._send(cid, "agent", opening)
-                    await self._set_due(cid, chat.m, reminded=False)
+                    await self.set_due(cid, chat.m, reminded=False)
                 else:
                     await self.log(cid, "not_contacted", why="customer opted out earlier")
                 self._changed(cid)
@@ -292,9 +296,10 @@ class Service:
         if c["status"] == "opted_out" or c["superseded"]:
             await self._tick_off(cid, message=message["id"])
             return None
-        chat = await self._chat(c)
+        chat = await self.agent(c)
         if message["meaning"]:
-            reading, usage = Reading.known(message["meaning"]), None
+            clear = not await self._talked_past(cid, message)
+            reading, usage = Reading.known(message["meaning"], clear), None
         else:
             reading, usage = await understand(
                 message["text"], chat.case, chat.m, self.clock(), self.gemini
@@ -313,12 +318,20 @@ class Service:
         answer = await chat.hear(reading)
         return answer if await self._save(c, chat, answer, message=message["id"]) else None
 
+    async def _talked_past(self, cid: str, message: dict) -> bool:
+        """They pressed a key for what the call had read out. If they also wrote something in
+        between, "yes" may be to an older plan, so it is not clear enough to act on."""
+        return bool(await db.row(
+            """select 1 from messages where conversation_id = %s and id > %s and id < %s limit 1""",
+            cid, message["meaning"].get("after", message["id"]), message["id"],
+        ))  # fmt: skip
+
     async def load(self, cid: str) -> dict | None:
         if "\0" in cid:  # Postgres cannot even look for it
             return None
         return await db.row("select * from conversations where id = %s", cid)
 
-    async def _chat(self, c: dict) -> Chat:
+    async def agent(self, c: dict) -> Chat:
         ndr = await db.row("select * from ndrs where id = %s", c["ndr"])
         case, memory = _case(ndr), Memory(**c["memory"])
         desk = Outbox(self, c, ndr, memory)
@@ -366,7 +379,7 @@ class Service:
         if m.status != c["status"]:
             details = {"reason": m.handoff_reason} if m.status == "human" else {}
             await self.log(cid, f"now_{m.status}", outcome=m.outcome, **details)
-        await self._set_due(cid, m, reminded=saved["reminded_at"] is not None)
+        await self.set_due(cid, m, reminded=saved["reminded_at"] is not None)
         self._changed(cid)
         return True
 
@@ -380,7 +393,7 @@ class Service:
         """STOP covers the person, not the parcel. One step silences all their chats, cancels what
         was not sent yet and stores the opt-out for the TMS. A slow TMS or a restart cannot undo
         it. Returns the goodbye, or None if they had said STOP before."""
-        cid, chat = c["id"], await self._chat(c)
+        cid, chat = c["id"], await self.agent(c)
         ndr, contact = chat.desk.ndr, _contact(chat.desk.ndr, c["source"])
         phone = _digits(ndr["phone"]) if c["source"] == "live" else ""
         if reading.lang in chat.brand.languages:
@@ -429,6 +442,7 @@ class Service:
                 await self.log(other, "now_opted_out", why=why)
                 self._changed(other)
             db.on_commit(lambda: [self.due.pop(other, None) for other in ids])
+            db.on_commit(lambda: self.spawn(self.calls.stop_ringing(ids)))
             told_tms = await db.row(
                 """select 1 from writes where ndr = %s and action = 'opt_out'
                        and status in ('pending', 'done')""",
@@ -489,7 +503,7 @@ class Service:
         row = await db.row("select * from brands where name = %s", name)
         if not row:
             return Brand()
-        return Brand(row["tone"], tuple(row["actions"]), tuple(row["languages"]))
+        return Brand(row["tone"], tuple(row["actions"]), tuple(row["languages"]), row["calls"])
 
     async def save_ndr(self, tenant_id: str, ndr: dict, shipment: dict | None = None) -> dict:
         ship = shipment or {}
@@ -551,7 +565,7 @@ class Service:
                 return opted_out
             if c["superseded"]:
                 return Written("rejected", "NEWER_CHAT")
-            chat = await self._chat(c)
+            chat = await self.agent(c)
             await self.log(cid, "desk_action", action=action, by=who)
             with time_limit(LONGEST_WAIT):
                 results = await chat.desk.send([(action, body)], by_desk=True)
@@ -560,9 +574,31 @@ class Service:
             await self._save(c, chat, chat.desk_acted(results, own))
             return own
 
-    # Timers: one reminder, then a person
+    async def call(self, cid: str, who: str) -> str | None:
+        """The desk lets the assistant ring this customer. Returns why not, or None."""
+        async with self._turn(cid):
+            c = await self.load(cid)
+            m = Memory(**c["memory"])
+            if c["status"] == "opted_out":
+                return "OPTED_OUT"
+            if c["superseded"]:
+                return "NEWER_CHAT"
+            if m.saving:
+                return "STILL_SAVING"
+            if m.is_settled:
+                return "NOT_WAITING"
+            if refused := await self.calls.ring(c, who):
+                return refused
+            if c["status"] != "open":  # the agent has to answer the keys
+                await self._change_hands(c, "open", "back_to_agent", who)
+            return None
 
-    async def _set_due(self, cid: str, m: Memory, *, reminded: bool) -> None:
+    # Timers: one reminder, one call if the brand wants it, then a person
+
+    def in_chat_hours(self) -> bool:
+        return self.clock().astimezone(IST).hour in CHAT_HOURS
+
+    async def set_due(self, cid: str, m: Memory, *, reminded: bool) -> None:
         due = None
         if m.status == "open" and not m.saving and not m.is_settled:
             s = settings()
@@ -597,8 +633,8 @@ class Service:
             except TimeoutError:
                 pass
 
-    async def nudge(self, cid: str) -> None:
-        """No reply yet: remind once, and the next time hand over to the desk."""
+    async def nudge(self, cid: str, *, at_once: bool = False) -> None:
+        """No reply yet: remind once, and the next time call them or hand over to the desk."""
         async with self._turn(cid):
             c = await self.load(cid)
             if c["status"] != "open" or not c["due_at"] or c["memory"].get("saving"):
@@ -606,16 +642,41 @@ class Service:
             now = self.clock()
             # After a restart a reminder can be hours late. It still waits for the morning.
             due = c["due_at"] if c["due_at"] > now or c["reminded_at"] else _in_chat_hours(now)
-            if due > now:
+            if due > now and not at_once:
                 return self._wake_at(cid, due)
-            chat = await self._chat(c)
+            chat = await self.agent(c)
             if c["reminded_at"]:
-                chat.m.status, chat.m.handoff_reason = "human", "no_reply"
-                return await self._keep(c, chat.m)
+                if await self._first_call(c, chat.brand):
+                    return await self.set_due(cid, chat.m, reminded=True)
+                return await self._give_up(c, chat.m)
             async with db.transaction():
                 if await self._send(cid, "agent", chat.remind()):
                     await self.log(cid, "reminder_sent")
                     await self._keep(c, chat.m, reminded=True)
+
+    async def _first_call(self, c: dict, brand: Brand) -> bool:
+        """One call, and only for brands that want it. The demo shows what it is like."""
+        if not (brand.calls or c["source"] == "demo"):
+            return False
+        if await db.row("select 1 from calls where conversation_id = %s limit 1", c["id"]):
+            return False
+        return await self.calls.ring(c) is None
+
+    async def nobody_answered(self, cid: str, since: datetime) -> None:
+        """The call was the last thing to try, unless they have written meanwhile."""
+        async with self._turn(cid):
+            c = await self.load(cid)
+            wrote = await db.row(
+                """select 1 from messages
+                   where conversation_id = %s and sender = 'customer' and at >= %s limit 1""",
+                cid, since,
+            )  # fmt: skip
+            if c["status"] == "open" and not wrote:
+                await self._give_up(c, Memory(**c["memory"]))
+
+    async def _give_up(self, c: dict, m: Memory) -> None:
+        m.status, m.handoff_reason = "human", "no_reply"
+        await self._keep(c, m)
 
     # Whatever a turn could not finish
 
@@ -663,7 +724,7 @@ class Service:
                 for message in unheard:
                     await self._answer(cid, message)
             c = await self.load(cid)
-            chat = await self._chat(c)
+            chat = await self.agent(c)
             results = await chat.desk.work()
             pending = await db.row(
                 """select min(created_at) as since from writes

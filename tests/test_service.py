@@ -298,7 +298,7 @@ async def test_outreach_at_night_waits_for_the_morning_and_survives_a_restart(wo
         world.tms.add()
     await world.feed.sync()  # the first import, so all of these are backlog
     world.now = world.now.replace(hour=22)
-    assert await world.feed.contact_backlog(3) == 3 and not world.feed.in_chat_hours()
+    assert await world.feed.contact_backlog(3) == 3 and not world.service.in_chat_hours()
     assert await world.feed.contact_backlog(3) == 1  # the same three are not picked again
     await asyncio.sleep(0.02)
     assert await db.rows("select 1 from conversations") == []

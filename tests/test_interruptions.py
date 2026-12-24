@@ -221,7 +221,7 @@ async def test_stop_holds_against_the_desk_and_the_timers(world):
     stale = await world.service.load(second)
     await world.service.hear(first, "STOP")
     # A step that had read the chat just before the STOP came in must not bring it back.
-    chat = await world.service._chat(stale)
+    chat = await world.service.agent(stale)
     chat.m.status = "human"
     assert not await world.service._keep(stale, chat.m)
     assert not await world.service.desk_reply(second, "Hello", "ops")

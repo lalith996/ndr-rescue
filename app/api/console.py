@@ -118,23 +118,26 @@ async def conversations(search: Search, request: Request) -> dict:
         "counts": {c["status"]: c["n"] for c in counts},
         "backlog": backlog["n"],
         "starting": len(feed.waiting),
-        "chat_hours": feed.in_chat_hours(),
+        "chat_hours": request.app.state.service.in_chat_hours(),
     }
 
 
 @router.get("/conversations/{cid}")
-async def conversation(cid: str) -> dict:
+async def conversation(cid: str, request: Request) -> dict:
     c = await db.row(
         """select c.id, c.status, c.outcome, c.handoff_reason, c.lang, c.source, c.created_at,
                   c.replied_at, c.resolved_at, c.reminded_at, c.due_at, c.memory, n.awb, n.ndr_id,
                   n.brand, n.reason, n.remark, n.customer_name, right(n.phone, 4) as phone_end,
                   n.address, n.item, n.payment_mode, n.cod_amount::int as amount, n.attempt_no,
-                  n.failed_at, n.tms_status, n.next_attempt
+                  n.failed_at, n.tms_status, n.next_attempt, n.phone,
+                  exists (select 1 from whatsapp where conversation_id = c.id) as on_whatsapp
            from conversations c join ndrs n on n.id = c.ndr where c.id = %s""",
         cid,
     )
     if not c:
         raise HTTPException(404, "Unknown conversation")
+    calls = request.app.state.service.calls
+    c["can_call"] = calls.can_ring(c["source"], c.pop("phone"), by_desk=True)
     memory = c.pop("memory")
     c["note"], c["asked"] = memory.get("note"), memory.get("asked")
     c["messages"] = await db.rows(
@@ -176,6 +179,26 @@ async def take_over(cid: str, request: Request, user: User) -> dict:
 @router.post("/conversations/{cid}/release")
 async def release(cid: str, request: Request, user: User) -> dict:
     await request.app.state.service.release(cid, user)
+    return {}
+
+
+WHY_NO_CALL = {
+    "OPTED_OUT": "This customer said STOP. They must not be called.",
+    "NEWER_CHAT": "A newer chat has started for this parcel. Open that one.",
+    "STILL_SAVING": "The TMS has not confirmed the last change yet. Try again in a minute.",
+    "NOT_WAITING": "This parcel is no longer waiting for an answer.",
+    "NO_PHONE": "Phone calls are not set up.",
+    "TOO_LATE": "Calls go out between 9 am and 9 pm.",
+    "ENOUGH_TODAY": "The limit of 20 calls a day is used up.",
+    "TMS_SILENT": "The TMS does not answer, so we cannot check if the parcel still waits.",
+    "ALREADY_RINGING": "A call to this customer is already on.",
+}
+
+
+@router.post("/conversations/{cid}/call")
+async def call(cid: str, request: Request, user: User) -> dict:
+    if refused := await request.app.state.service.call(cid, user):
+        raise HTTPException(409, WHY_NO_CALL[refused])
     return {}
 
 
@@ -247,6 +270,7 @@ class BrandConfig(BaseModel):
     tone: Literal["friendly", "formal"]
     actions: list[Literal["reattempt", "address", "prepaid", "rto"]]
     languages: list[Literal["en", "hinglish", "hi", "ta"]] = Field(min_length=1)
+    calls: bool = False
 
 
 @router.get("/brands")
@@ -254,7 +278,8 @@ async def brands() -> list[dict]:
     return await db.rows(
         """select b.name, coalesce(c.tone, 'friendly') as tone,
                   coalesce(c.actions, '{reattempt,address,prepaid,rto}') as actions,
-                  coalesce(c.languages, '{en,hinglish,hi,ta}') as languages, b.ndrs
+                  coalesce(c.languages, '{en,hinglish,hi,ta}') as languages,
+                  coalesce(c.calls, false) as calls, b.ndrs
            from (select brand as name, count(*)::int as ndrs from ndrs group by brand) b
            left join brands c on c.name = b.name order by b.name"""
     )
@@ -265,10 +290,10 @@ async def save_brand(body: BrandConfig) -> dict:
     actions = sorted({"reattempt", *body.actions})
     languages = [lang for lang in replies.LANGUAGES if lang in body.languages]
     await db.run(
-        """insert into brands (name, tone, actions, languages) values (%s, %s, %s, %s)
+        """insert into brands (name, tone, actions, languages, calls) values (%s, %s, %s, %s, %s)
            on conflict (name) do update set tone = excluded.tone, actions = excluded.actions,
-                  languages = excluded.languages""",
-        body.name, body.tone, actions, languages,
+                  languages = excluded.languages, calls = excluded.calls""",
+        body.name, body.tone, actions, languages, body.calls,
     )  # fmt: skip
     return {}
 

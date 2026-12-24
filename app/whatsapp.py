@@ -138,7 +138,7 @@ class WhatsApp:
                 cid,
             )
             await self.service.log(cid, "whatsapp_connected")
-            await self.service._set_due(
+            await self.service.set_due(
                 cid, Memory(**c["memory"]), reminded=c["reminded_at"] is not None
             )
             db.on_commit(lambda: self.deliver_soon(cid))

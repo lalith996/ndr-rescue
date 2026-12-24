@@ -10,9 +10,8 @@ import logging
 from datetime import datetime, timedelta
 
 from app import db
-from app.agent.slots import IST
 from app.config import settings
-from app.service import CHAT_HOURS, Service
+from app.service import Service
 from app.tms import Tms, TmsError, TmsRejected, TmsUnavailable
 
 log = logging.getLogger(__name__)
@@ -124,11 +123,8 @@ class Feed:
     def _is_fresh(self, ndr: dict) -> bool:
         return datetime.fromisoformat(ndr["attempted_at"]) > self.service.clock() - FRESH
 
-    def in_chat_hours(self) -> bool:
-        return self.service.clock().astimezone(IST).hour in CHAT_HOURS
-
     async def contact_waiting(self) -> None:
-        if not self.in_chat_hours():
+        if not self.service.in_chat_hours():
             return
         failed = set()
         try:

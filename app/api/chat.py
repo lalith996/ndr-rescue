@@ -1,5 +1,6 @@
 """What a customer's browser can reach: their own chat, and the public demo."""
 
+from dataclasses import asdict
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -60,6 +61,8 @@ async def read_chat(cid: str, request: Request) -> dict:
     )
     stopped = c["status"] == "opted_out"
     c["whatsapp"] = None if stopped else request.app.state.service.whatsapp.link(cid)
+    call = await _browser_call(cid)
+    c["call"] = call and call["status"]
     return c
 
 
@@ -70,6 +73,49 @@ async def send(cid: str, body: Incoming, request: Request) -> dict:
     if not await service.load(cid):
         raise HTTPException(404, "This chat does not exist")
     return {"reply": await service.hear(cid, body.text)}
+
+
+@router.post("/chat/{cid}/skip")
+async def skip_the_wait(cid: str, request: Request) -> dict:
+    """Demo only: what happens if this customer never replies, without waiting for it."""
+    limit_calls(f"skip:{cid}", 6)
+    service = request.app.state.service
+    c = await service.load(cid)
+    if not c or c["source"] != "demo":
+        raise HTTPException(404)
+    if not await _browser_call(cid):
+        await service.nudge(cid, at_once=True)
+    return {}
+
+
+async def _browser_call(cid: str) -> dict | None:
+    return await db.row(
+        """select id, status from calls
+           where conversation_id = %s and way = 'browser' and status <> 'ended'""",
+        cid,
+    )
+
+
+class Press(BaseModel):
+    step: int = 0
+    key: str = Field("", max_length=1)
+
+
+@router.post("/chat/{cid}/call")
+async def on_the_call(cid: str, body: Press, request: Request) -> dict:
+    """Pick up a call that rings in the browser, or press a key on it."""
+    limit_calls(f"call:{cid}", 40)
+    call = await _browser_call(cid)
+    if not call:
+        raise HTTPException(404, "This call is over")
+    return asdict(await request.app.state.service.calls.turn(call["id"], body.step, body.key))
+
+
+@router.delete("/chat/{cid}/call")
+async def hang_up(cid: str, request: Request) -> dict:
+    if call := await _browser_call(cid):
+        await request.app.state.service.calls.end(call["id"], "completed")
+    return {}
 
 
 @router.get("/chat/{cid}/shipment")

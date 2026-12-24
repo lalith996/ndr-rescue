@@ -6,6 +6,8 @@ from app import db
 WHATSAPP_RUPEES = 0.145  # per message we send, highest utility rate quoted for India
 RUPEES_PER_DOLLAR = 95
 GEMINI_IN, GEMINI_OUT = 0.30, 2.50  # dollars per million tokens, paid tier
+# A started minute to an Indian mobile ($0.0496), and about 1,000 characters of speech in it.
+CALL_RUPEES = 8
 RTO_RUPEES = 175  # middle of the 150 to 200 in the brief
 
 # A parcel that fails again after we rescued it gets a second chat. It was not rescued the first
@@ -59,6 +61,14 @@ from llm_calls l join conversations c on c.id = l.conversation_id
 where not c.superseded and (%(source)s = '' or c.source = %(source)s)
 """
 
+CALLS = """
+select count(*)::int as made, count(answered_at)::int as answered,
+       coalesce(sum(greatest(ceil(l.seconds / 60.0), 1)) filter (where answered_at is not null), 0)::int
+           as minutes
+from calls l join conversations c on c.id = l.conversation_id
+where not c.superseded and (%(source)s = '' or c.source = %(source)s)
+"""
+
 TMS_HEALTH = """
 select count(*)::int as writes,
        count(*) filter (where w.status = 'done')::int as done,
@@ -96,8 +106,9 @@ async def summary(source: str) -> dict:
     async def one(sql: str) -> dict:
         return (await db.named(sql, picked))[0]
 
-    totals, usage = await one(SUMMARY), await one(USAGE)
+    totals, usage, calls = await one(SUMMARY), await one(USAGE), await one(CALLS)
     spent = cost(usage["messages"], usage["tokens_in"], usage["tokens_out"])
+    spent["calls"] = calls["minutes"] * CALL_RUPEES
     rescued = totals["rescued"]
     return {
         **totals,
@@ -108,6 +119,7 @@ async def summary(source: str) -> dict:
         "never_came": (await one(NEVER_CAME))["n"],
         "tms": await one(TMS_HEALTH),
         "usage": usage,
+        "calls": calls,
         "cost": {
             **spent,
             "per_rescue": round(sum(spent.values()) / rescued, 2) if rescued else None,
@@ -117,6 +129,7 @@ async def summary(source: str) -> dict:
                 "rupees_per_dollar": RUPEES_PER_DOLLAR,
                 "gemini_in": GEMINI_IN,
                 "gemini_out": GEMINI_OUT,
+                "call_rupees": CALL_RUPEES,
                 "rto_rupees": RTO_RUPEES,
             },
         },

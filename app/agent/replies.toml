@@ -456,3 +456,162 @@ en = "I can only read text here, not pictures, voice notes or locations. Please 
 hinglish = "Main yahan sirf text padh sakta hoon, photo, voice note ya location nahi. Likh kar bata dijiye."
 hi = "मैं यहाँ सिर्फ़ लिखा हुआ संदेश पढ़ सकता हूँ, फ़ोटो, वॉइस नोट या लोकेशन नहीं। लिखकर बता दीजिए।"
 ta = "இங்கே எழுத்துச் செய்தியை மட்டுமே என்னால் படிக்க முடியும், படம், குரல் பதிவு அல்லது இருப்பிடம் அல்ல. எழுதி அனுப்புங்கள்."
+
+# On a phone call. Labels (key_*) are read out, shown on the keypad and kept in the chat, so
+# they have to work on their own. No names, addresses or links in here.
+
+[call_hello]
+en = "Hello. This is an automated call from Dellivery about your {brand} order, which we could not deliver."
+hinglish = "Namaste. Yeh Dellivery ki automated call hai, aapke {brand} order ke baare mein, jo deliver nahi ho paya."
+hi = "नमस्ते। यह डेल्हीवरी की ऑटोमेटेड कॉल है, आपके {brand} ऑर्डर के बारे में, जो डिलीवर नहीं हो पाया।"
+ta = "வணக்கம். இது Dellivery தானியங்கி அழைப்பு. உங்கள் {brand} ஆர்டரை எங்களால் டெலிவரி செய்ய முடியவில்லை."
+
+[call_when]
+en = "When should we bring it?"
+hinglish = "Hum ise kab laayein?"
+hi = "हम इसे कब लाएँ?"
+ta = "எப்போது கொண்டு வரலாம்?"
+
+[call_press]
+en = "{label}: press {number}."
+hinglish = "Agar {label}, to {number} dabaiye."
+hi = "अगर {label}, तो {number} दबाइए।"
+ta = "{label} என்றால் {number} ஐ அழுத்துங்கள்."
+
+[call_again]
+en = "Sorry, I did not get that."
+hinglish = "Maaf kijiye, samajh nahi aaya."
+hi = "माफ़ कीजिए, समझ नहीं आया।"
+ta = "மன்னிக்கவும், புரியவில்லை."
+
+[call_wait]
+en = "One moment, please."
+hinglish = "Ek minute rukiye."
+hi = "एक मिनट रुकिए।"
+ta = "ஒரு நிமிடம் காத்திருங்கள்."
+
+[call_visit]
+en = "Delivery {visit}."
+hinglish = "Delivery {visit} ko."
+hi = "डिलीवरी {visit} को।"
+ta = "டெலிவரி {visit}."
+
+[call_new_address]
+en = "Delivery to the new address you wrote in the chat."
+hinglish = "Delivery us naye address par, jo aapne chat mein likha hai."
+hi = "डिलीवरी उस नए पते पर, जो आपने चैट में लिखा है।"
+ta = "நீங்கள் சாட்டில் எழுதிய புதிய முகவரிக்கு டெலிவரி."
+
+[call_prepaid]
+en = "Online payment of ₹{amount}. The link comes in the chat."
+hinglish = "₹{amount} ka online payment. Link chat mein aayega."
+hi = "₹{amount} का ऑनलाइन पेमेंट। लिंक चैट में आएगा।"
+ta = "₹{amount} ஆன்லைன் கட்டணம். லிங்க் சாட்டில் வரும்."
+
+[call_return]
+en = "We cancel the delivery and send the parcel back to {brand}."
+hinglish = "Hum delivery cancel karke parcel {brand} ko wapas bhej denge."
+hi = "हम डिलीवरी रद्द करके पार्सल {brand} को वापस भेज देंगे।"
+ta = "டெலிவரியை ரத்து செய்து பார்சலை {brand} க்கு திருப்பி அனுப்புவோம்."
+
+[call_right]
+en = "Is that right?"
+hinglish = "Kya yeh sahi hai?"
+hi = "क्या यह सही है?"
+ta = "இது சரியா?"
+
+[call_address]
+en = "We need your correct address. I cannot take it on a call, so please write it in our chat."
+hinglish = "Humein aapka sahi address chahiye. Call par main address nahi le sakta, isliye chat mein likh dijiye."
+hi = "हमें आपका सही पता चाहिए। कॉल पर मैं पता नहीं ले सकता, इसलिए चैट में लिख दीजिए।"
+ta = "உங்கள் சரியான முகவரி தேவை. அழைப்பில் முகவரியைப் பெற முடியாது, எனவே சாட்டில் எழுதுங்கள்."
+
+[call_booked]
+en = "Your delivery is booked for {visit}."
+hinglish = "Aapki delivery {visit} ke liye book ho gayi hai."
+hi = "आपकी डिलीवरी {visit} के लिए बुक हो गई है।"
+ta = "உங்கள் டெலிவரி {visit} பதிவாகிவிட்டது."
+
+[call_link]
+en = "The payment link is in the chat."
+hinglish = "Payment link chat mein hai."
+hi = "पेमेंट लिंक चैट में है।"
+ta = "பேமெண்ட் லிங்க் சாட்டில் உள்ளது."
+
+[call_person]
+en = "A person from our team will write to you in the chat."
+hinglish = "Hamari team se koi aapko chat mein likhega."
+hi = "हमारी टीम से कोई आपको चैट में लिखेगा।"
+ta = "எங்கள் குழுவில் ஒருவர் சாட்டில் உங்களுக்கு எழுதுவார்."
+
+[call_saving]
+en = "I have noted that. Our system is slow right now, so we will confirm it in the chat."
+hinglish = "Maine note kar liya hai. System abhi slow hai, isliye confirmation chat mein aayega."
+hi = "मैंने नोट कर लिया है। सिस्टम अभी धीमा है, इसलिए पुष्टि चैट में आएगी।"
+ta = "குறித்துக்கொண்டேன். சிஸ்டம் இப்போது மெதுவாக உள்ளது, உறுதிப்படுத்தல் சாட்டில் வரும்."
+
+[call_stopped]
+en = "We will not call or message you again."
+hinglish = "Ab hum aapko call ya message nahi karenge."
+hi = "अब हम आपको कॉल या मैसेज नहीं करेंगे।"
+ta = "இனி உங்களை அழைக்கவோ செய்தி அனுப்பவோ மாட்டோம்."
+
+[call_bye]
+en = "Thank you, goodbye."
+hinglish = "Dhanyavaad."
+hi = "धन्यवाद।"
+ta = "நன்றி, வணக்கம்."
+
+[key_yes]
+en = "yes"
+hinglish = "haan"
+hi = "हाँ"
+ta = "ஆம்"
+
+[key_change]
+en = "no, change it"
+hinglish = "badalna hai"
+hi = "बदलना है"
+ta = "மாற்ற வேண்டும்"
+
+[key_other_day]
+en = "another day"
+hinglish = "doosra din chahiye"
+hi = "दूसरा दिन चाहिए"
+ta = "வேறு நாள்"
+
+[key_refuse]
+en = "I do not want the parcel"
+hinglish = "parcel nahi chahiye"
+hi = "पार्सल नहीं चाहिए"
+ta = "பார்சல் வேண்டாம்"
+
+[key_keep]
+en = "I still want the parcel"
+hinglish = "parcel chahiye"
+hi = "पार्सल चाहिए"
+ta = "பார்சல் வேண்டும்"
+
+[key_prepaid]
+en = "I want to pay online"
+hinglish = "online pay karna hai"
+hi = "ऑनलाइन पेमेंट करना है"
+ta = "ஆன்லைனில் பணம் செலுத்த வேண்டும்"
+
+[key_address_right]
+en = "the address on the order is right"
+hinglish = "order ka address sahi hai"
+hi = "ऑर्डर का पता सही है"
+ta = "ஆர்டரில் உள்ள முகவரி சரி"
+
+[key_person]
+en = "I want to talk to a person"
+hinglish = "kisi se baat karni hai"
+hi = "किसी से बात करनी है"
+ta = "ஒருவரிடம் பேச வேண்டும்"
+
+[key_stop]
+en = "no more calls and messages"
+hinglish = "calls aur messages band karne hain"
+hi = "कॉल और मैसेज बंद करने हैं"
+ta = "அழைப்புகளும் செய்திகளும் வேண்டாம்"

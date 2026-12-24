@@ -23,6 +23,10 @@ def is_open(day: date, slot: str, now: datetime) -> bool:
     return day != today or now.astimezone(IST).hour < SLOT_ENDS[slot]
 
 
+def open_slots(day: date, now: datetime) -> list[str]:
+    return [slot for slot in SLOTS if is_open(day, slot, now)]
+
+
 def open_days(slot: str, now: datetime) -> list[date]:
     today = now.astimezone(IST).date()
     days = (today + timedelta(days=n) for n in range(WINDOW_DAYS + 1))
