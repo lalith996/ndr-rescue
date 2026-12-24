@@ -1,6 +1,6 @@
 """The same chats on real WhatsApp, through Meta's Cloud API.
 
-A phone joins by sending us the id of its chat, which is what the "Continue on WhatsApp" link
+A phone joins by sending us the id of its chat, which is what the "Use WhatsApp" link
 types for the customer. We never write first to a number from the TMS: sandbox parcels carry
 strangers' numbers, and WhatsApp wants a template approved by Meta for that.
 

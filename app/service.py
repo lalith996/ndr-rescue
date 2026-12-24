@@ -655,10 +655,18 @@ class Service:
                     await self._keep(c, chat.m, reminded=True)
 
     async def _first_call(self, c: dict, brand: Brand) -> bool:
-        """One call, and only for brands that want it. The demo shows what it is like."""
+        """One call, and only for brands that want it. Somebody with three failed parcels still
+        gets one a day. The demo shows what it is like."""
         if not (brand.calls or c["source"] == "demo"):
             return False
-        if await db.row("select 1 from calls where conversation_id = %s limit 1", c["id"]):
+        if await db.row(
+            """select 1 from conversations c join ndrs n on n.id = c.ndr, calls l
+                   join conversations o on o.id = l.conversation_id join ndrs m on m.id = o.ndr
+               where c.id = %s and (o.id = c.id or (l.way = 'phone' and l.started_at > %s
+                   and m.tenant_id = n.tenant_id and right(regexp_replace(m.phone, '\\D', '', 'g'), 10)
+                       = right(regexp_replace(n.phone, '\\D', '', 'g'), 10))) limit 1""",
+            c["id"], self.clock() - timedelta(days=1),
+        ):  # fmt: skip
             return False
         return await self.calls.ring(c) is None
 

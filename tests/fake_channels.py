@@ -1,5 +1,6 @@
 """Meta and Twilio, as far as we use them. Request and error shapes are from their docs."""
 
+import asyncio
 import json
 from urllib.parse import parse_qs
 
@@ -14,6 +15,7 @@ class FakeChannels(httpx.AsyncBaseTransport):
         # Each entry hits one request: "timeout" does it and drops the answer, "refused" never
         # gets there, a number is an error code (429 and 5xx also as the HTTP status).
         self.faults: list = []
+        self.gate: asyncio.Event | None = None  # holds every answer back until it is set
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         fault = self.faults.pop(0) if self.faults else None
@@ -23,6 +25,8 @@ class FakeChannels(httpx.AsyncBaseTransport):
             status = fault if fault in (429, 500, 503) else 400
             return httpx.Response(status, json={"code": fault, "error": {"code": fault}})
         answer = self._meta(request) if "facebook" in request.url.host else self._twilio(request)
+        if self.gate:
+            await self.gate.wait()
         if fault == "timeout":
             raise httpx.ReadTimeout("no answer", request=request)
         return answer

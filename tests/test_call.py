@@ -328,6 +328,10 @@ async def from_twilio(world, url: str, token="12345", **form):
     return await world.http.post(path, data=form, headers=headers)
 
 
+def somebody(phone: str) -> dict:
+    return {"name": "Ravi Iyer", "phone": phone, "preferred_language": "en"}
+
+
 async def calling(world, awb: str) -> str:
     """A brand that wants calls, and a customer who has not replied for an hour."""
     await db.run("insert into brands (name, calls) values ('Wakefit', true) on conflict do nothing")
@@ -395,7 +399,9 @@ async def test_twilio_refuses_or_does_not_answer(world, twilio):
     assert await status(world, cid) == ("human", "no_reply")
     assert (await events(cid, "call_ended"))[0]["why"] == "Twilio error 21215"
     world.channels.faults = ["timeout"]
-    cid = await calling(world, world.tms.add())  # it may ring all the same
+    cid = await calling(
+        world, world.tms.add(customer=somebody("9000000002"))
+    )  # it may ring all the same
     assert (await status(world, cid))[0] == "open" and len(world.channels.calls) == 1
 
 
@@ -408,6 +414,25 @@ async def test_stop_while_it_rings(world, twilio):
     assert r.text.endswith("<Response><Hangup/></Response>")
     assert await world.service.call(cid, "ops") == "OPTED_OUT"
     assert len(world.channels.calls) == 1
+
+
+async def test_stop_while_we_are_dialling(world, twilio):
+    world.channels.gate = asyncio.Event()
+    cid = await calling(world, world.tms.add())
+    await world.service.hear(cid, "STOP")
+    await asyncio.sleep(0.05)
+    assert world.channels.hung_up == []  # Twilio has not told us yet which call it is
+    world.channels.gate.set()
+    await asyncio.sleep(0.05)
+    assert world.channels.hung_up == ["CA1"]
+
+
+async def test_three_parcels_are_one_call_a_day(world, twilio):
+    await calling(world, world.tms.add())
+    second = await calling(world, world.tms.add(customer=somebody("+91 91670 21521")))
+    assert len(world.channels.calls) == 1 and await status(world, second) == ("human", "no_reply")
+    await calling(world, world.tms.add(customer=somebody("9000000002")))
+    assert len(world.channels.calls) == 2
 
 
 async def test_no_calls_at_night(world, twilio):

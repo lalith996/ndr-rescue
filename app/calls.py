@@ -131,7 +131,23 @@ class Calls:
             return None  # it may be ringing all the same, so do not dial twice
         if not r.is_success:
             return await self.end(call_id, "failed", why=f"Twilio error {_error_code(r)}")
-        await db.run("update calls set provider_id = %s where id = %s", r.json()["sid"], call_id)
+        sid = r.json()["sid"]
+        call = await db.row(
+            "update calls set provider_id = %s where id = %s returning status", sid, call_id
+        )
+        if call["status"] == "ended":  # they said STOP while we were dialling
+            await self._hang_up(sid)
+
+    async def _hang_up(self, sid: str) -> None:
+        s = settings()
+        try:
+            await self.http.post(
+                f"{API}/Accounts/{s.twilio_account_sid}/Calls/{sid}.json",
+                data={"Status": "completed"},
+                auth=(s.twilio_account_sid, s.twilio_auth_token),
+            )
+        except httpx.HTTPError:
+            log.warning("could not stop a call that is ringing")
 
     async def _watch(self, call_id: str) -> None:
         """Nobody picks up, a browser tab is closed, or Twilio's last word gets lost."""
@@ -251,20 +267,14 @@ class Calls:
 
     async def stop_ringing(self, cids: list[str]) -> None:
         """They said STOP. A call that is on its way to them must not arrive."""
-        for call in await db.rows(
-            "select * from calls where conversation_id = any(%s) and status = 'ringing'", cids
+        for ringing in await db.rows(
+            "select id from calls where conversation_id = any(%s) and status = 'ringing'", cids
         ):
+            await self.end(ringing["id"], "canceled")  # if they pick up now, we hang up
+            # Read this only now: _dial stores it, and hangs up itself if the call has ended.
+            call = await db.row("select provider_id from calls where id = %s", ringing["id"])
             if call["provider_id"]:
-                s = settings()
-                try:
-                    await self.http.post(
-                        f"{API}/Accounts/{s.twilio_account_sid}/Calls/{call['provider_id']}.json",
-                        data={"Status": "completed"},
-                        auth=(s.twilio_account_sid, s.twilio_auth_token),
-                    )
-                except httpx.HTTPError:
-                    log.warning("could not stop a call that is ringing")
-            await self.end(call["id"], "canceled")  # if they pick up now, we hang up
+                await self._hang_up(call["provider_id"])
 
     def _tell(self, cid: str) -> None:
         db.on_commit(lambda: live.publish(live.chat(cid), "call"))
