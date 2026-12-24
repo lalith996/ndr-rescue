@@ -450,3 +450,9 @@ en = "The parcel is addressed to {place}. I do not show the full address here, b
 hinglish = "Parcel {place} ke address par hai. Poora address main yahan nahi dikhata, par sahi address aap kabhi bhi bhej sakte hain."
 hi = "पार्सल {place} के पते पर है। पूरा पता मैं यहाँ नहीं दिखाता, पर सही पता आप कभी भी भेज सकते हैं।"
 ta = "பார்சல் {place} முகவரிக்கு உள்ளது. முழு முகவரியை இங்கே காட்டுவதில்லை, ஆனால் சரியான முகவரியை எப்போது வேண்டுமானாலும் அனுப்பலாம்."
+
+[only_text]
+en = "I can only read text here, not pictures, voice notes or locations. Please write it."
+hinglish = "Main yahan sirf text padh sakta hoon, photo, voice note ya location nahi. Likh kar bata dijiye."
+hi = "मैं यहाँ सिर्फ़ लिखा हुआ संदेश पढ़ सकता हूँ, फ़ोटो, वॉइस नोट या लोकेशन नहीं। लिखकर बता दीजिए।"
+ta = "இங்கே எழுத்துச் செய்தியை மட்டுமே என்னால் படிக்க முடியும், படம், குரல் பதிவு அல்லது இருப்பிடம் அல்ல. எழுதி அனுப்புங்கள்."

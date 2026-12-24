@@ -16,6 +16,7 @@ from app.feed import Feed
 from app.main import app
 from app.service import Service
 from app.tms import RateLimiter, Tms
+from tests.fake_channels import FakeChannels
 from tests.fake_tms import FakeTms
 
 settings().eval_enabled = True
@@ -65,8 +66,12 @@ class World:
     def __init__(self):
         self.now = TUESDAY
         self.tms = FakeTms(lambda: self.now)
-        self.service = TestService(transport=self.tms, clock=lambda: self.now)
+        self.channels = FakeChannels()
+        self.service = self._service()
         self.feed = Feed(self.service)
+
+    def _service(self) -> Service:
+        return TestService(self.tms, clock=lambda: self.now, channels=self.channels)
 
     async def chat(self, awb: str, *turns: str) -> tuple[str, list[str]]:
         """Play a customer through the test hooks, exactly as the judges do."""
@@ -87,7 +92,7 @@ class World:
     async def crash(self) -> None:
         """Kill the process in the middle of whatever it is doing and start a new one."""
         await self.service.stop()
-        self.service = TestService(transport=self.tms, clock=lambda: self.now)
+        self.service = self._service()
         self.feed = Feed(self.service)
         app.state.service, app.state.feed = self.service, self.feed
         await self.service.start()
@@ -103,7 +108,7 @@ class World:
 async def world(database):
     await db.run(
         """truncate tenants, ndrs, conversations, messages, events, writes, opt_outs, brands,
-           llm_calls restart identity cascade"""
+           llm_calls, whatsapp, calls restart identity cascade"""
     )
     guard._recent.clear()
     w = World()

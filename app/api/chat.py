@@ -58,6 +58,8 @@ async def read_chat(cid: str, request: Request) -> dict:
     c["messages"] = await db.rows(
         "select id, sender, text, at from messages where conversation_id = %s order by id", cid
     )
+    stopped = c["status"] == "opted_out"
+    c["whatsapp"] = None if stopped else request.app.state.service.whatsapp.link(cid)
     return c
 
 

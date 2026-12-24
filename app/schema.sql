@@ -65,8 +65,45 @@ create table if not exists messages (
     handled         boolean not null default true, -- false: from the customer, and not answered yet
     at              timestamptz not null default now()
 );
+alter table messages add column if not exists meaning jsonb;      -- known without reading: a key on a call
+alter table messages add column if not exists whatsapp text;      -- waiting | sending | sent | failed
+alter table messages add column if not exists whatsapp_id text;   -- Meta's id, because it repeats itself
+create unique index if not exists messages_whatsapp_id on messages (whatsapp_id);
+create index if not exists messages_to_deliver on messages (conversation_id)
+    where whatsapp in ('waiting', 'sending');
 create index if not exists messages_by_conversation on messages (conversation_id, id);
 create index if not exists messages_to_do on messages (conversation_id) where not handled;
+
+-- Phones that wrote to us on WhatsApp, and the chat each one is in now. A phone gets here only by
+-- sending us the id of a chat, never from the TMS.
+create table if not exists whatsapp (
+    contact         text primary key,           -- hash of the number
+    address         text not null,              -- the number, encrypted
+    conversation_id text not null references conversations(id),
+    linked_at       timestamptz not null        -- when they sent it, by WhatsApp's clock
+);
+create index if not exists whatsapp_by_conversation on whatsapp (conversation_id);
+
+-- Calls to customers who do not answer messages.
+create table if not exists calls (
+    id              text primary key,           -- random, part of the address Twilio calls back
+    conversation_id text not null references conversations(id),
+    way             text not null,              -- phone | browser
+    asked_by        text,                       -- who at the desk, or null for the agent
+    status          text not null default 'ringing', -- ringing | talking | ended
+    step            int not null default 0,     -- goes up with every key, so a repeat is noticed
+    view            text,                       -- days | a date: which list of slots is being read
+    menu            jsonb,                      -- what each key means right now
+    seen            bigint,                     -- last message in the chat when we said so
+    silent          boolean not null default false, -- no key the last time we asked
+    provider_id     text,
+    started_at      timestamptz not null default now(),
+    answered_at     timestamptz,
+    ended_at        timestamptz,
+    seconds         int
+);
+create unique index if not exists one_call_at_a_time on calls (conversation_id) where status <> 'ended';
+create index if not exists calls_by_conversation on calls (conversation_id);
 
 -- The shipment timeline. Never holds phone numbers or address text.
 create table if not exists events (
@@ -119,6 +156,7 @@ create table if not exists brands (
     actions   text[] not null default '{reattempt,address,prepaid,rto}',
     languages text[] not null default '{en,hinglish,hi,ta}'
 );
+alter table brands add column if not exists calls boolean not null default false; -- one call if no reply
 
 create table if not exists llm_calls (
     id              bigserial primary key,

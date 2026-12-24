@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db, replay, service
-from app.api import chat, console, eval, guard
+from app.api import channels, chat, console, eval, guard
 from app.config import ROOT, settings
 from app.feed import Feed
 
@@ -82,6 +82,7 @@ app.include_router(eval.router)
 app.include_router(chat.router)
 app.include_router(console.login)
 app.include_router(console.router)
+app.include_router(channels.router)
 
 
 @app.exception_handler(RequestValidationError)

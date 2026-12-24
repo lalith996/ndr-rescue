@@ -85,6 +85,16 @@ def day_name(day: date, today: date, lang: str) -> str:
     return f"{RELATIVE[lang][offset]} ({full})" if offset in (0, 1) else full
 
 
+def spoken_visit(day: date, slot: str, today: date, lang: str) -> str:
+    """ "tomorrow, Wednesday evening". For a call, where nobody wants to hear a date in brackets."""
+    return f"{spoken_day(day, today, lang)} {SLOT_NAMES[lang][slot]}"
+
+
+def spoken_day(day: date, today: date, lang: str) -> str:
+    offset, weekday = (day - today).days, WEEKDAYS[lang][day.weekday()]
+    return f"{RELATIVE[lang][offset]}, {weekday}" if offset in (0, 1) else weekday
+
+
 def day_list(days: list[date], lang: str) -> str:
     names = [f"{WEEKDAYS[lang][d.weekday()]} {d.day}" for d in days]
     return ", ".join(names[:-1]) + AND[lang] + names[-1] if len(names) > 1 else names[0]

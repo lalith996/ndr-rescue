@@ -16,7 +16,7 @@ class Reading:
     # deliver, refuse, not_ordered, prepaid, cash, human, wrong_number, received, never_came,
     # wrong_address, right_address, about_order, where, charges, rider_number,
     # bad_item, not_refused, changed_mind, to_sender, open_box, already_paid, later, off_topic, greeting, thanks, is_bot, reschedule,
-    # payment_trouble, new_phone, what_time, what_address
+    # payment_trouble, new_phone, what_time, what_address, not_text
     wants: set[str] = field(default_factory=set)
     day: date | None = None
     slot: str | None = None
@@ -48,6 +48,22 @@ class Reading:
             or self.any_time
             or self.address
             or self.wants & {"deliver", "prepaid", "cash", "refuse", "not_ordered"}
+        )
+
+    @classmethod
+    def known(cls, meaning: dict, clear: bool = True) -> "Reading":
+        """Not words but a key on a call, or a voice note. There is nothing to interpret."""
+        day, no = meaning.get("day"), meaning.get("no", False)
+        return cls(
+            yes=meaning.get("yes", False),
+            no=no,
+            only_no=no,
+            wants=set(meaning.get("wants", ())),
+            day=date.fromisoformat(day) if day else None,
+            slot=meaning.get("slot"),
+            opt_out=meaning.get("opt_out", False),
+            clear=clear,
+            source=meaning["by"],
         )
 
     def summary(self) -> dict:

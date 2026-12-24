@@ -10,6 +10,7 @@ from fastapi import HTTPException, Request
 from pydantic import AfterValidator, BeforeValidator, StringConstraints
 
 LARGEST_BODY = 64 * 1024  # bytes. The longest message we accept is 4,000 characters.
+LARGER = {"/webhooks/whatsapp": 3 * 1024 * 1024}  # Meta collects events and sends them together
 
 _recent: dict[str, deque] = defaultdict(deque)
 
@@ -23,13 +24,13 @@ class SmallBodies:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
-        size = 0
+        size, largest = 0, LARGER.get(scope["path"], LARGEST_BODY)
 
         async def counted():
             nonlocal size
             message = await receive()
             size += len(message.get("body", b""))
-            if size > LARGEST_BODY:
+            if size > largest:
                 raise HTTPException(413, "This is too large")
             return message
 

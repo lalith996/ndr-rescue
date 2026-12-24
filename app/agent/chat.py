@@ -45,6 +45,7 @@ class Brand:
     tone: str = "friendly"
     actions: tuple[str, ...] = ("reattempt", "address", "prepaid", "rto")
     languages: tuple[str, ...] = replies.LANGUAGES
+    calls: bool = False  # ring once when nobody replies
 
 
 @dataclass
@@ -447,7 +448,7 @@ class Chat:
         day = None if day in r.avoid_days else day
         slot = None if slot in r.avoid_slots else slot
         if r.any_time or (r.avoid_days and not day) or (slot and not day):
-            best_day, best_slot = self._suggest(slot)
+            best_day, best_slot = self.suggest(slot)
             if not (day and slot):
                 m.plan["offered"] = True  # our idea, not theirs, so word it as an offer
             day, slot = day or best_day, slot or best_slot
@@ -456,7 +457,7 @@ class Chat:
             day = slot = None
         m.day, m.slot = day and day.isoformat(), slot
 
-    def _suggest(self, slot: str | None) -> tuple[date, str]:
+    def suggest(self, slot: str | None) -> tuple[date, str]:
         avoid = {date.fromisoformat(d) for d in self.m.ruled_out}
         return suggest(self.now, self.case.failed_at, slot, avoid)
 
@@ -515,7 +516,7 @@ class Chat:
         if "visit" in m.plan or m.booked:
             return
         day = date.fromisoformat(m.day) if m.day else None
-        best_day, best_slot = self._suggest(m.slot)
+        best_day, best_slot = self.suggest(m.slot)
         m.plan["visit"] = {"date": (day or best_day).isoformat(), "slot": m.slot or best_slot}
         m.plan["offered"] = True
         m.day = m.slot = None
@@ -539,7 +540,7 @@ class Chat:
                 s for s in ("evening", "afternoon", "morning") if not problem(day, s, self.now)
             ]
             if len(slots_open) < 2:  # nothing to choose from: a Sunday, too far ahead, or tonight
-                slot = slots_open[0] if slots_open else self._suggest(None)[1]
+                slot = slots_open[0] if slots_open else self.suggest(None)[1]
                 m.plan["visit"] = {"date": m.day, "slot": slot}
                 m.plan["offered"] = True
                 m.day = None
@@ -638,6 +639,8 @@ class Chat:
             self.say("payment_not_visible")
         elif "is_bot" in r.wants:
             self.say("is_bot")
+        elif "not_text" in r.wants:
+            self.say("only_text")
         elif "open_box" in r.wants:
             self.say("open_box")
         elif "charges" in r.wants:

@@ -16,6 +16,7 @@ import logging
 import re
 import secrets
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timedelta
 from functools import partial
@@ -32,6 +33,7 @@ from app.agent.understand import understand
 from app.config import settings
 from app.outbox import Outbox, is_same
 from app.tms import LONGEST_WAIT, Tms, time_limit
+from app.whatsapp import WhatsApp
 
 log = logging.getLogger(__name__)
 
@@ -43,8 +45,9 @@ CHAT_HOURS = range(9, 21)  # IST. We do not start or remind outside these.
 
 
 class Service:
-    def __init__(self, transport=None, clock=lambda: datetime.now(IST), gemini=None):
+    def __init__(self, transport=None, clock=lambda: datetime.now(IST), gemini=None, channels=None):
         self.transport = transport  # a fake TMS in tests
+        self.whatsapp = WhatsApp(self, channels)  # and a fake Meta
         self.clock = clock
         self.gemini = gemini
         self.fernet = Fernet(_fernet_key(settings().secret_key))
@@ -70,6 +73,7 @@ class Service:
                union select id from conversations where memory->>'saving' = 'true'"""
         ):
             self.finish_later(c["id"])
+        await self.whatsapp.start()
         self.spawn(self._timers())
 
     async def stop(self) -> None:
@@ -80,11 +84,13 @@ class Service:
         await asyncio.gather(*tasks, return_exceptions=True)
         for client in self.clients.values():
             await client.close()
+        await self.whatsapp.http.aclose()
 
-    def spawn(self, work) -> None:
+    def spawn(self, work) -> asyncio.Task:
         task = asyncio.create_task(work)
         self.tasks.add(task)
         task.add_done_callback(self._task_done)
+        return task
 
     def _task_done(self, task: asyncio.Task) -> None:
         self.tasks.discard(task)
@@ -231,20 +237,45 @@ class Service:
                 )
         return None
 
-    async def hear(self, cid: str, text: str) -> str | None:
+    async def hear(
+        self,
+        cid: str,
+        text: str,
+        *,
+        meaning: dict | None = None,
+        whatsapp_id: str | None = None,
+        stored: Callable[[], None] = lambda: None,
+    ) -> str | None:
         """One customer message in, at most one reply out, after any TMS write is finished."""
         self.hearing[cid] += 1
         try:
             with time_limit(LONGEST_WAIT):
                 c = await self.load(cid)
-                reading, _ = read(text, Memory(**c["memory"]).asked, self.clock())
+                if meaning:
+                    reading = Reading.known(meaning)
+                else:
+                    reading, _ = read(text, Memory(**c["memory"]).asked, self.clock())
+                message = {"text": text, "meaning": meaning, "whatsapp_id": whatsapp_id}
                 if reading.opt_out:  # does not queue: the turn before it may be stuck on the TMS
-                    return await self._stop(c, reading, text)
-                message = await self._send(cid, "customer", text)
+                    return await self._stop(c, reading, message, stored)
+                message = await self._send(cid, "customer", **message)
+                stored()
+                if not message:
+                    return None  # WhatsApp told us twice
                 async with self._turn(cid):
                     return await self._answer(cid, message)
         finally:
             self.hearing[cid] -= 1
+
+    async def hear_soon(self, cid: str, text: str, **more) -> None:
+        """For webhooks: returns once the message is stored, and answers after that."""
+        stored = asyncio.Event()
+        turn = self.spawn(self.hear(cid, text, stored=stored.set, **more))
+        waiting = asyncio.create_task(stored.wait())
+        await asyncio.wait({turn, waiting}, return_when=asyncio.FIRST_COMPLETED)
+        waiting.cancel()
+        if turn.done():
+            turn.result()  # it broke before anything was stored, so whoever sent it must know
 
     @asynccontextmanager
     async def _turn(self, cid: str):
@@ -262,9 +293,12 @@ class Service:
             await self._tick_off(cid, message=message["id"])
             return None
         chat = await self._chat(c)
-        reading, usage = await understand(
-            message["text"], chat.case, chat.m, self.clock(), self.gemini
-        )
+        if message["meaning"]:
+            reading, usage = Reading.known(message["meaning"]), None
+        else:
+            reading, usage = await understand(
+                message["text"], chat.case, chat.m, self.clock(), self.gemini
+            )
         if usage:
             await db.run(
                 """insert into llm_calls (conversation_id, model, tokens_in, tokens_out, ms, ok)
@@ -336,7 +370,13 @@ class Service:
         self._changed(cid)
         return True
 
-    async def _stop(self, c: dict, reading: Reading, text: str | None = None) -> str | None:
+    async def _stop(
+        self,
+        c: dict,
+        reading: Reading,
+        message: dict | None = None,
+        stored: Callable[[], None] = lambda: None,
+    ) -> str | None:
         """STOP covers the person, not the parcel. One step silences all their chats, cancels what
         was not sent yet and stores the opt-out for the TMS. A slow TMS or a restart cannot undo
         it. Returns the goodbye, or None if they had said STOP before."""
@@ -347,12 +387,12 @@ class Service:
             chat.m.lang = reading.lang
         goodbye = chat.goodbye()
         async with self.locks[contact], db.transaction():
-            if text:
-                await self._send(cid, "customer", text)
+            db.on_commit(stored)
+            if message:
+                await self._send(cid, "customer", **message)
             await db.run("update messages set handled = true where conversation_id = %s", cid)
             await self.log(cid, "understood", **reading.summary())
-            if not await self._send(cid, "agent", goodbye):
-                goodbye = None
+            last = await self._send(cid, "agent", goodbye)
             await db.run(
                 "insert into opt_outs (tenant_id, contact) values (%s, %s) on conflict do nothing",
                 ndr["tenant_id"], contact,
@@ -372,6 +412,11 @@ class Service:
                 ndr["id"], phone, ndr["tenant_id"], phone,
             )  # fmt: skip
             ids = [other["id"] for other in silenced]
+            await db.run(
+                """update messages set whatsapp = null
+                   where conversation_id = any(%s) and whatsapp = 'waiting' and id <> %s""",
+                ids, last["id"] if last else 0,
+            )  # fmt: skip
             # One of these may be on its way right now, so they stay open until we know.
             unwanted = await db.rows(
                 """update writes set withdrawn = true
@@ -395,21 +440,37 @@ class Service:
                 db.on_commit(partial(self.finish_later, chat_id))
         await chat.desk.work()
         await self._tick_off(cid, chat.desk.heard)
-        return goodbye
+        return goodbye if last else None
 
-    async def _send(self, cid: str, sender: str, text: str) -> dict | None:
+    async def _send(
+        self,
+        cid: str,
+        sender: str,
+        text: str,
+        meaning: dict | None = None,
+        whatsapp_id: str | None = None,
+    ) -> dict | None:
         """The only way a message gets out. After STOP it lets nothing pass."""
         from_customer = sender == "customer"
         message = await db.row(
-            """insert into messages (conversation_id, sender, text, at, handled)
-               select id, %s, %s, %s, %s from conversations
-               where id = %s and (status <> 'opted_out' or %s) for no key update
-               returning id, sender, text, at""",
-            sender, text, self.clock(), not from_customer, cid, from_customer,
+            """insert into messages (conversation_id, sender, text, at, handled, meaning,
+                                     whatsapp_id, whatsapp)
+               select id, %s, %s, %s, %s, %s::jsonb, %s::text,
+                      (select 'waiting' from whatsapp where conversation_id = c.id and not %s
+                       limit 1)
+               from conversations c
+               where id = %s and (status <> 'opted_out' or %s) for no key update of c
+               on conflict (whatsapp_id) do nothing
+               returning id, sender, text, at, meaning, whatsapp""",
+            sender, text, self.clock(), not from_customer, meaning, whatsapp_id, from_customer,
+            cid, from_customer,
         )  # fmt: skip
         if message:
-            shown = {**message, "at": message["at"].isoformat()}
+            shown = {k: message[k] for k in ("id", "sender", "text")}
+            shown["at"] = message["at"].isoformat()
             db.on_commit(lambda: live.publish(live.chat(cid), "message", message=shown))
+            if message["whatsapp"]:
+                db.on_commit(lambda: self.whatsapp.deliver_soon(cid))
         return message
 
     def _changed(self, cid: str) -> None:

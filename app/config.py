@@ -20,6 +20,21 @@ class Settings(BaseSettings):
     tms_base_url: str = "https://d2fx6o52qv8n2b.cloudfront.net"
     tms_api_key: str = ""
 
+    # WhatsApp, through Meta's Cloud API. All five, or the chat stays on the web page.
+    whatsapp_token: str = ""
+    whatsapp_phone_id: str = ""  # Meta's id of our number, not the number itself
+    whatsapp_number: str = ""  # the number, for the link customers tap
+    whatsapp_app_secret: str = ""  # signs what Meta sends us
+    whatsapp_verify_token: str = ""  # any words, typed into Meta's page as well
+
+    # Phone calls, through Twilio. Without these a call only rings in the browser of a demo.
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_number: str = ""
+    # Who to ring. A number: always that phone, because sandbox parcels carry other people's
+    # numbers. "customer": the phone on the parcel.
+    call_to: str = ""
+
     eval_enabled: bool = False
 
     replay_samples: int = 0  # play this many pilot conversations into an empty console
