@@ -43,12 +43,12 @@ The console counts a parcel as "rescued" when the change is confirmed in the TMS
 
 ## Scope
 
-**In:** failed COD deliveries for the pilot brands, in English, Hinglish, Hindi and Tamil. A web chat standing in for WhatsApp. New slot, address, prepaid, return, opt-out. A desk console with takeover. Settings per brand.
+**In:** failed COD deliveries for the pilot brands, in English, Hinglish, Hindi and Tamil. A web chat that can continue on WhatsApp. New slot, address, prepaid, return, opt-out. One phone call after the reminder, if the brand wants it. A desk console with takeover. Settings per brand.
 
 **Out, and why:**
 
-- **The real WhatsApp Business API.** Template approval takes longer than the pilot build.
-- **Voice calls.** The problem in the brief is that people do not pick up.
+- **Writing first on WhatsApp.** It needs templates approved by Meta, which takes longer than the pilot build.
+- **Calling first.** The problem in the brief is that people do not pick up. A call is the last try, not the first.
 - **Moving a booked slot.** The TMS can only book another one, which is how the last vendor double-booked. These go to the desk.
 - **Refunds, discounts and waivers.** The agent has no way to grant one.
 

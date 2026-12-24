@@ -15,12 +15,14 @@ flowchart LR
     end
     DB[(Postgres)]
     Gemini[Gemini Flash-Lite<br/>masked text only]
-    Customer([Customer<br/>web chat])
+    Customer([Customer<br/>web chat, WhatsApp,<br/>phone call])
+    Channels[WhatsApp and calls<br/>Meta, Twilio]
     Desk([NDR desk<br/>console])
 
     TMS -- ndr.created --> Feed
     Feed --> Service
     Customer <--> Service
+    Customer <--> Channels <--> Service
     Desk <--> Service
     Service --> Understand --> Chat --> Outbox --> Client <--> TMS
     Understand -. unsure .-> Gemini
@@ -43,7 +45,9 @@ flowchart LR
 | `app/agent/text.py`, `phrases.toml` | Spelling variants, and most phrases the rules know, grouped by meaning |
 | `app/agent/replies.toml` | Every sentence the agent can say, in four languages |
 | `app/agent/understand.py`, `app/llm.py` | Masking, and Gemini as a second opinion |
-| `app/api/` | Test hooks, customer chat, desk console |
+| `app/whatsapp.py` | The same chats on WhatsApp: linking a phone, sending what waits |
+| `app/calls.py`, `app/agent/call.py` | Phone calls: running one, and what is said and what each key means |
+| `app/api/` | Test hooks, customer chat, desk console, webhooks from Meta and Twilio |
 | `evals/` | 300 pilot samples, 440 unseen conversations, and a live check against a deployment |
 
 ## A write, step by step
@@ -72,6 +76,21 @@ Only unsure messages go to Gemini, as a masked copy, and it can only fill in a f
 
 Replies are fixed sentences, not generated text. That is what lets us tell Ritu the agent **cannot** offer a discount, rather than that it has been asked not to.
 
+## WhatsApp and phone calls
+
+They are other ways into the same chat, not other agents.
+
+**WhatsApp.** A phone joins a chat by sending its id, which the "Use WhatsApp" link types for them. We never write first to a number from the TMS. Answers wait in the `messages` table and go out in order. Meta has no idempotency key, so when it does not answer we do not send again: rather one message missing than the same one twice. The desk sees which one is in doubt.
+
+**Calls.** If a customer does not answer the one reminder, and the brand wants it, the assistant calls once. It reads out where the chat stands and offers keys. A key goes back into the chat as a message whose meaning is already known, so the read-back, the yes and the write are the same code as in writing, and the parcel is still booked once.
+
+- Every request names its step. The network can repeat one, and it counts once.
+- If the customer also wrote something while the call was reading out a plan, "1" for yes no longer counts, and the plan is read out again.
+- Twilio wants an answer within seconds and the TMS can need longer, so the caller hears "one moment". After three of those the call ends, and the chat confirms it later.
+- It never says a name, an address or a link. Somebody else may have picked up.
+- STOP hangs up a phone that is still ringing. Nobody is called from 9 pm to 9 am, and one person gets at most one automatic call a day, however many parcels they have.
+- In the demo it rings in the browser. Demo and test chats can never ring a real phone.
+
 ## Data model
 
 ```mermaid
@@ -82,6 +101,8 @@ erDiagram
     conversations ||--o{ events : "timeline"
     conversations ||--o{ writes : "outbox"
     conversations ||--o{ llm_calls : "cost"
+    conversations ||--o{ calls : "one at a time"
+    conversations ||--o{ whatsapp : "linked phones"
     tenants ||--o{ opt_outs : "hashed contact"
     brands
 ```
@@ -89,8 +110,10 @@ erDiagram
 - `conversations.memory` is the agent's notes as JSON (what it asked, the plan so far). `status` and `outcome` are columns because the console filters on them.
 - `messages.handled` says whether a customer's message has been answered.
 - `writes` is `pending`, `done`, `rejected`, `mismatch` (the TMS shows something else), or never sent: `cancelled` (a newer wish replaced it, or a STOP) or `skipped` (an earlier part of the same plan was refused, or the customer took it back). It has a unique `idem_key`, plus the partial unique index `one_reattempt_per_ndr`.
+- `messages.whatsapp` is where an answer stands on its way out: `waiting`, `sending`, `sent` or `failed`.
+- `calls.step` and `calls.menu` say which keys count right now, so a restart does not end a call.
 - `events` never holds a name, a phone number or address text.
-- TMS keys are encrypted. Opt-outs store a hash of the phone number.
+- TMS keys and WhatsApp numbers are encrypted. Opt-outs store a hash of the phone number.
 
 ## Trade-offs
 
@@ -102,6 +125,9 @@ erDiagram
 | A change after booking goes to the desk | Booking again | The TMS can only add a re-attempt, not move one | The TMS gets a reschedule call |
 | 30 TMS calls a minute shared by queueing | Failing fast | Live chats go first, reading the feed keeps to 18 a minute | One key serves more than about 15 new chats a minute |
 | One process with in-memory locks and timers | Redis and a worker queue | 400 chats a day. Fewer parts to fail or explain | We need a second instance: move the locks to Postgres advisory locks |
+| Keys on a call | Speech recognition | It understands every key in every language, and nobody's voice goes to an AI service | Customers get stuck in the menu |
+| A call only if the brand wants it | Calling everyone who is silent | Ritu asked for one reminder and no spam, and a call costs more than ten chats | The pilot shows that calls save parcels which chats do not |
+| Meta's Cloud API | WhatsApp through Twilio | Free test number, free text for 24 hours after the customer writes, no middleman | |
 | Polling plus webhook | Webhook only | Karan told us it drops events | |
 | Backlog stays with the desk | Messaging everyone at go-live | The first read brings in days of old failures | |
 
@@ -111,6 +137,7 @@ erDiagram
 - A customer's chat link contains a random 96-bit id. There is no list of chats without the desk login.
 - STOP is stored for the whole person before we call the TMS. One function sends every message, and it refuses anyone who has opted out, whether the sender is the agent, a late retry or the desk.
 - The TMS does not sign its webhook, so the address we register contains a secret. The body is still not trusted: we take the AWB from it and read the NDR from the TMS ourselves.
+- Meta and Twilio sign what they send, and we check it. Anything unsigned is refused.
 - Logs hide phone numbers, pincodes, keys and the text of errors, and leave out request lines, because those contain chat links.
 - The login, the demo and the test hooks are rate limited per visitor, and messages per chat.
 - The test hooks are switched on by `EVAL_ENABLED` and off by default in a real deployment.

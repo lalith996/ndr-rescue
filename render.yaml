@@ -11,6 +11,24 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: WHATSAPP_TOKEN # these are optional, see the README
+        sync: false
+      - key: WHATSAPP_PHONE_ID
+        sync: false
+      - key: WHATSAPP_NUMBER
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_NUMBER
+        sync: false
+      - key: CALL_TO
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: OPS_USER
