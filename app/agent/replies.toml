@@ -197,6 +197,13 @@ hinglish = "{pincode} sahi pincode nahi hai. Pincode 6 digit ka hota hai. Check 
 hi = "{pincode} सही पिनकोड नहीं है। पिनकोड 6 अंकों का होता है। देखकर दोबारा भेज दीजिए।"
 ta = "{pincode} சரியான பின்கோடு அல்ல. பின்கோடு 6 இலக்கங்கள் இருக்கும். சரிபார்த்து மீண்டும் அனுப்புங்கள்."
 
+# The TMS did not answer. It checks the pincode again when we save the address.
+[pincode_unchecked]
+en = "I could not check yet if we deliver to {pincode}. I will tell you if it does not work."
+hinglish = "Abhi check nahi ho paya ki {pincode} par delivery hoti hai ya nahi. Dikkat hui to main bata dunga."
+hi = "अभी यह जाँच नहीं हो पाई कि {pincode} पर डिलीवरी होती है या नहीं। दिक्कत हुई तो मैं बता दूँगा।"
+ta = "{pincode} க்கு டெலிவரி உண்டா என்று இப்போது சரிபார்க்க முடியவில்லை. பிரச்சினை இருந்தால் சொல்கிறேன்."
+
 [pincode_not_served]
 en = "Sorry, our couriers do not cover pincode {pincode}. If that was a typo, send the right one. You can also give an address in another area."
 hinglish = "Sorry, pincode {pincode} par hamari delivery nahi hai. Galti se likha ho to sahi pincode bhej dijiye. Kisi aur area ka address bhi de sakte hain."
@@ -391,6 +398,12 @@ hinglish = "Main yeh hamari team ko de raha hoon. Koi vyakti yahin reply karega.
 hi = "मैं यह हमारी टीम को दे रहा हूँ। कोई व्यक्ति यहीं जवाब देगा।"
 ta = "இதை எங்கள் குழுவிடம் ஒப்படைக்கிறேன். ஒருவர் இங்கே பதிலளிப்பார்."
 
+[landed_late]
+en = "An earlier request of yours went through after all, although you had changed your mind. I am passing this to our team to put it right. A person will reply to you here."
+hinglish = "Aapki pehle wali request baad mein ho gayi, jabki aapne mana kar diya tha. Main yeh hamari team ko de raha hoon, woh ise theek karegi. Koi vyakti yahin reply karega."
+hi = "आपकी पहले वाली रिक्वेस्ट बाद में हो गई, जबकि आपने मना कर दिया था। मैं यह हमारी टीम को दे रहा हूँ, वह इसे ठीक करेगी। कोई व्यक्ति यहीं जवाब देगा।"
+ta = "நீங்கள் மனம் மாறிய பிறகும், உங்கள் முந்தைய கோரிக்கை பதிவாகிவிட்டது. இதைச் சரிசெய்ய எங்கள் குழுவிடம் ஒப்படைக்கிறேன். ஒருவர் இங்கே பதிலளிப்பார்."
+
 [handoff_change]
 en = "Your delivery is booked for {day}, {slot}. To avoid booking the courier twice, a person from our team will change it and reply here."
 hinglish = "Aapki delivery {day}, {slot} ke liye book hai. Courier do baar book na ho, isliye hamari team ise badlegi aur yahin reply karegi."
@@ -438,6 +451,27 @@ en = "I cannot change the phone number myself, so I will pass it to our team."
 hinglish = "Phone number main khud nahi badal sakta, isliye team ko bata dunga."
 hi = "फ़ोन नंबर मैं खुद नहीं बदल सकता, इसलिए टीम को बता दूँगा।"
 ta = "தொலைபேசி எண்ணை என்னால் மாற்ற முடியாது, எங்கள் குழுவிடம் சொல்கிறேன்."
+
+# "Tomorrow after 9 pm". The brief names no hours, eight in the evening is our assumption.
+[no_such_hours]
+en = "Our couriers deliver from the morning until about 8 pm, so I cannot book that time."
+hinglish = "Hamare courier subah se shaam ke lagbhag 8 baje tak hi delivery karte hain, isliye woh time book nahi ho sakta."
+hi = "हमारे कूरियर सुबह से शाम के लगभग 8 बजे तक ही डिलीवरी करते हैं, इसलिए वह समय बुक नहीं हो सकता।"
+ta = "எங்கள் கூரியர் காலை முதல் இரவு சுமார் 8 மணி வரை மட்டுமே வருவார், அதனால் அந்த நேரத்தைப் பதிவு செய்ய முடியாது."
+
+# "Call first or don't come"
+[only_if_call]
+en = "I will ask the courier to call you before coming, but I cannot promise that they will."
+hinglish = "Main courier se kahunga ki aane se pehle aapko call kare, lekin iska vaada nahi kar sakta."
+hi = "मैं कूरियर से कहूँगा कि आने से पहले आपको कॉल करे, लेकिन इसका वादा नहीं कर सकता।"
+ta = "வருவதற்கு முன் உங்களை அழைக்கும்படி கூரியரிடம் சொல்கிறேன், ஆனால் அழைப்பார் என்று உறுதி தர முடியாது."
+
+# "Only if my brother is home", "come on time or cancel it"
+[only_if]
+en = "I cannot make the delivery depend on that."
+hinglish = "Delivery ke saath main aisi shart nahi rakh sakta."
+hi = "डिलीवरी के साथ मैं ऐसी शर्त नहीं रख सकता।"
+ta = "டெலிவரிக்கு அப்படி ஒரு நிபந்தனை வைக்க என்னால் முடியாது."
 
 [no_exact_time]
 en = "I can book the morning, afternoon or evening, but not an exact time."

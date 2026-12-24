@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from app.agent.clock import AFTER_THAT, find_clock
+from app.agent.clock import AFTER_THAT, NIGHT, find_clock
 from app.agent.slots import IST, SLOTS, WINDOW_DAYS
 from app.agent.text import WORDS, phrases
 
@@ -195,14 +195,19 @@ class When:
     avoid_days: set[date] = field(default_factory=set)
     avoid_slots: set[str] = field(default_factory=set)
     clock: str | None = None  # "after 6 pm": passed to the courier as a note
+    closed: str | None = None  # "after 9 pm", nobody delivers then: the slot closest to it
     spans: list[tuple[int, int]] = field(default_factory=list)
 
     def blank(self, t: str) -> str:
         """The message without its times."""
+        return self.blank_from(t, 0)
+
+    def blank_from(self, t: str, first: int) -> str:
         rest = list(t)
         for start, end in self.spans:
-            rest[start:end] = " " * (end - start)
-        return re.sub(r" +", " ", "".join(rest))
+            if end <= len(t):
+                rest[start:end] = " " * (end - start)
+        return re.sub(r" +", " ", "".join(rest[first:]))
 
 
 @dataclass
@@ -248,7 +253,8 @@ def read_when(
 
     without_days = list(t)
     for a, b, _ in days:
-        without_days[a:b] = " " * (b - a)
+        if not NIGHT.search(f" {t[a:b].strip()} "):  # "tonight at 9" is not nine in the morning
+            without_days[a:b] = " " * (b - a)
     loose = bool(days or slots) or asked in ("slot", "visit", "confirm")
     # Blanking leaves double spaces, which the clock patterns do not expect, so a day acts as a break.
     clock = find_clock(
@@ -258,13 +264,21 @@ def read_when(
     )
     if clock:
         out.spans.append(clock.span)
-        out.slot = out.slot or clock.slot
-        out.clock = clock.text
+        if not clock.closed:
+            out.slot = out.slot or clock.slot
+            out.clock = clock.text
+        elif not (out.slot and _said_apart(t, slots, clock.span)):
+            out.slot, out.closed = None, clock.slot
     out.avoid_slots.discard(out.slot)
     if m := WORDS.any_time.search(t) or re.match(r"^ any $", t):
         out.any_time = True
         out.spans.append(m.span())
     return out
+
+
+def _said_apart(t: str, slots: list[tuple], span: tuple[int, int]) -> bool:
+    """ "I am back at 9 pm, my son takes it in the evening": then the evening stands."""
+    return any(start > span[1] and "|" in t[span[1] : start] for start, _, _ in slots)
 
 
 def _start(m: Mention) -> int:

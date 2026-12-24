@@ -103,7 +103,9 @@ async def understand(
     asked = memory.asked
     if asked == "confirm" and "address" in memory.plan and OTHER_HOUSE.fullmatch(text.strip()):
         asked = "address"
-    reading, masked = read(text, asked, now, agreed_slot, case.name)
+    reading, masked = read(
+        text, asked, now, agreed_slot, case.name, said_no_sunday=memory.said_no_sunday
+    )
     if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
         return reading, None
     shown = mask(masked, case)
@@ -188,7 +190,8 @@ def merge(rules: Reading, gemini: Reading) -> Reading:
 
     A write needs a yes from the customer that our own lists can see. If that yes comes with
     words we do not know, Gemini may settle it. Without one, whatever Gemini hears only moves the
-    chat along, and then we read the plan back and ask. It may always stop a confirmation.
+    chat along, and then we read the plan back and ask. It may always stop a confirmation, and
+    it may turn a refusal into a "wait" or an "only if", because those write nothing.
     """
     heard = (rules.yes, set(rules.wants), rules.day, rules.slot)
     rules.source = "rules and gemini"
@@ -197,23 +200,35 @@ def merge(rules: Reading, gemini: Reading) -> Reading:
     rules.concession = rules.concession or gemini.concession
     rules.no = rules.no or gemini.no
     # An opt-out cannot be undone, so on Gemini's word alone we only ask.
+    # If our lists were close to one as well, that makes two of us.
+    rules.opt_out = rules.maybe_stop and gemini.opt_out
     rules.maybe_stop = rules.maybe_stop or gemini.opt_out
 
     rejects = {"refuse", "not_ordered"}
-    wants_it = rules.day or rules.slot or "deliver" in rules.wants
+    if gemini.pause or gemini.condition:
+        rules.pause = rules.pause or gemini.pause
+        rules.condition = rules.condition or gemini.condition
+        rules.wants -= rejects
+        gemini.wants -= rejects
+        if gemini.condition == "call":
+            rules.note = "Please call the customer before coming"
+    wants_it = rules.day or rules.slot or "deliver" in rules.wants or rules.condition
     added = gemini.wants - (rejects if wants_it else set())
     if rules.wants & rejects:
         added -= {"deliver", "prepaid", "cash"}
+    rules.hedged = rules.hedged or bool(added & rejects)
     rules.wants |= added
     if not rules.wants & rejects:
         if not rules.day and gemini.day not in rules.avoid_days:
             rules.day = gemini.day
-        if not rules.slot and gemini.slot not in rules.avoid_slots:
+        if not rules.slot and not rules.closed and gemini.slot not in rules.avoid_slots:
             rules.slot = gemini.slot
-        rules.any_time = rules.any_time or gemini.any_time
+        rules.any_time = rules.any_time or (gemini.any_time and not rules.closed)
 
     rules.yes = rules.yes or gemini.yes
-    objects = gemini.no or gemini.opt_out or gemini.concession or gemini.abuse
+    doubts = gemini.pause or gemini.condition
+    objects = gemini.no or gemini.opt_out or gemini.concession or gemini.abuse or doubts
+    rules.vague = False
     agrees = gemini.yes or gemini.wants & AGREEING
     # Next to a yes from the customer it may say "wants the parcel" as well. That is not news.
     old_news = AGREEING if heard[0] else set()

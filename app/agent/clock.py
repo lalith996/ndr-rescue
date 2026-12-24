@@ -39,6 +39,9 @@ LOOSE = [
         rf"(?<= ){_HOUR.format('hour')}{_LIMIT_AFTER}(?= (?:\| |$|is |hi |only |par |pe |ok ))"
     ),
 ]
+STARTS_AT = re.compile(
+    r"after|post|between|baad|ke bad|onwards|बाद|மேல|அப்புறம்|பிறகு|mela|appuram|apparam|appram"
+)
 ENDS_BY = re.compile(
     r"before|by|till|until|se pehle|se pahle|tak|से पहले|तक|முன்|க்குள்|வரை|munnadi|kulla|ulla|varai|ke pehle"
 )
@@ -84,6 +87,14 @@ SPOKEN_HOUR = re.compile(
 )
 
 
+# "5 in the morning", "10 at night"
+IN_THE_MORNING = re.compile(
+    r"(?<= )(\d{1,2}(?:_\d\d)?)(?: (?:oclock|o clock))? (?:in the|at) (morning|night|evening|afternoon)(?= )"
+)
+TWELVE_AT_NIGHT = re.compile(r"(?<= )(?:12|twelve)(?:_00)? (?:in the|at) night(?= )")
+_PART_OF_DAY = {"morning": "am", "night": "pm", "evening": "pm", "afternoon": "pm"}
+
+
 def spoken_times(t: str) -> str:
     """Rewrite times in words as digits, the way tokens() writes 5:30: "5_30 baje"."""
 
@@ -91,6 +102,8 @@ def spoken_times(t: str) -> str:
         hour, minutes = _HOURS.get(m[2]) or int(m[2]), _QUARTERS[m[1]]
         return f"{hour}_{minutes}" if minutes > 0 else f"{hour - 1 or 12}_45"
 
+    t = TWELVE_AT_NIGHT.sub("midnight", t)
+    t = IN_THE_MORNING.sub(lambda m: f"{m[1]} {_PART_OF_DAY[m[2]]}", t)
     t = SPOKEN_QUARTER.sub(quarter, SPOKEN_HALF.sub(lambda m: f"{_HALVES[m[1]]}_30", t))
     return SPOKEN_HOUR.sub(lambda m: str(_HOURS[m[1]]), t)
 
@@ -103,6 +116,12 @@ NOT_BEFORE = re.compile(
     rf"(?<= )(?:but )?(?:dont|do not|never|not)(?: (?:come|deliver|send|bring)(?: it)?)? (?:before|till|until) ({_H})(?= )"
     rf"|(?<= )({_H}) (?:(?:se|ke|से|के) (?:pehle|पहले)|(?:(?:ku|kku|க்கு) )?(?:munnadi|munnaadi|முன்னாடி|முன்|முன்பு))"
     r" (?:(?:mat|na|nahi|मत|न|ना|नहीं) (?:aana|aao|aaiye|bhejna|bhejo|lana|आना|आओ|आइए|भेजना|भेजो|लाना)|vara[a-z]*[dt]h?[ie][a-z]*|வராதீ[^ |]*|வராதே|வர வேண்டாம்|vara vendam)(?= )"
+)
+# "Not after 8 pm", "8 baje ke baad mat aana": both want us before eight.
+NOT_LATER = re.compile(
+    rf"(?<= )(?:but )?(?:dont|do not|never|not|no)(?: (?:come|deliver|send|bring)(?: it)?)? (?:after|later than|post) ({_H})(?= )"
+    rf"|(?<= )({_H}) (?:(?:ke|k|के) (?:baad|bad|बाद)|(?:(?:ku|kku|க்கு) )?(?:mela|மேல|மேலே|appuram|apparam|அப்புறம்|பிறகு))"
+    r" (?:(?:mat|na|nahi|मत|न|ना|नहीं)(?: (?:aana|aao|aaiye|bhejna|bhejo|lana|आना|आओ|आइए|भेजना|भेजो|लाना))?|vara[a-z]*[dt]h?[ie][a-z]*|வராதீ[^ |]*|வராதே|வர வேண்டாம்|vara vendam|வேண்டாம்|வேணாம்|vendam)(?= )"
 )
 # "5 baje nahi 6 baje", "change 5 pm to 7 pm", "6 pm not 5 pm": only the right hour stays.
 OTHER_HOUR = re.compile(
@@ -148,6 +167,7 @@ def plain_hours(t: str, day_in) -> str:
     """
     t = OTHER_HOUR.sub(lambda m: m[1] or m[2], t)
     t = NOT_BEFORE.sub(_not_before, t)
+    t = NOT_LATER.sub(lambda m: f"before {m[1] or m[2]} aana", t)
     if not (m := BUSY_HOURS.search(t)) or TWO_DATES.search(m.group()):
         return t
     start, end = t.rfind("|", 0, m.start()) + 1, t.find("|", m.end())
@@ -178,6 +198,17 @@ class Clock:
     slot: str
     text: str  # for the courier, in the customer's words
     span: tuple[int, int]
+    closed: bool = False  # nobody delivers at that hour
+
+
+# The brief names no hours, so these are our assumption, like the slot ends in slots.py.
+FIRST_HOUR, LAST_HOUR = 7, SLOT_ENDS["evening"]
+NIGHT = re.compile(
+    r"(?<= )(?:night|nights|nite|nyt|tonight|tonite|2nite|2night|raat|raathiri|rathiri|रात|नाइट|नाईट|ராத்திரி[^ |]*|இரவு[^ |]*|நைட்[^ |]*)(?= )"
+)
+LATE_NIGHT = re.compile(
+    r"(?<= )(?:(?<!not )(?<!no )late (?:at )?night|mid ?night|aadhi raat|adhi raat|der raat|देर रात|आधी रात|நள்ளிரவு[^ |]*|நடு ?ராத்திரி[^ |]*|nadu ?raathiri[a-z]*)(?= )"
+)
 
 
 def find_clock(t: str, slot: str | None, loose: bool) -> Clock | None:
@@ -196,10 +227,43 @@ def find_clock(t: str, slot: str | None, loose: bool) -> Clock | None:
             elif late and unit.startswith("p") and hour > late:
                 unit = "am"  # "11 to 2 pm" starts in the morning
             limits = f"{got.get('limit') or ''} {got.get('after') or ''} {unit}"
-            hour = _on_the_clock(hour, unit, slot, ends=bool(ENDS_BY.search(limits)))
+            ends, near = bool(ENDS_BY.search(limits)), _words_around(t, m)
+            if got.get("limit") == "by" and unit.startswith("p") and hour in (10, 11):
+                ends = False  # nobody sets 10 pm as a deadline, they mean "about ten"
+            if NIGHT.search(near) and 8 <= hour <= 12 and not unit.startswith("a"):
+                ends = ends and got.get("limit") != "by"  # "come by 10 in the night" is about ten
+                hour = hour + 12 - ends  # "raat 10 baje"
+            elif WORDS.morning.search(near) and hour < FIRST_HOUR and not unit.startswith("p"):
+                hour -= ends  # "subah 5 baje"
+            else:
+                hour = _on_the_clock(hour, unit, slot, ends=ends)
+            closed = _is_closed(hour, m.group(), limits, ends, late)
+            if closed and WORDS.unavailable.search(_clause(t, m)):
+                continue  # "after 9 I am not home"
             text = m.group().replace("_", ":").replace(" | ", "-").strip()
-            return Clock(slot_for_hour(hour), text, m.span())
+            return Clock(slot_for_hour(hour), text, m.span(), closed)
+    if (m := LATE_NIGHT.search(t)) and not WORDS.unavailable.search(_clause(t, m)):
+        return Clock("evening", m.group(), m.span(), closed=True)
     return None
+
+
+def _is_closed(hour: int, words: str, limits: str, ends: bool, late: int | None) -> bool:
+    if ends and not late:
+        return hour < FIRST_HOUR  # "before 7 am"
+    if late or STARTS_AT.search(limits):
+        return hour >= LAST_HOUR  # "after 8 pm", "9 to 11 pm"
+    # "At 8 pm" can still work out, "at 8:30 pm" cannot.
+    past_eight = hour == LAST_HOUR and re.search(r"_(?!00)", words)
+    return hour < FIRST_HOUR or hour > LAST_HOUR or bool(past_eight)
+
+
+def _words_around(t: str, m: re.Match) -> str:
+    return f" {' '.join(t[: m.start()].split()[-2:])} | {' '.join(t[m.end() :].split()[:3])} "
+
+
+def _clause(t: str, m: re.Match) -> str:
+    end = t.find("|", m.end())
+    return f" {t[t.rfind('|', 0, m.start()) + 1 : end if end >= 0 else None].strip()} "
 
 
 WORKING = range(7, 22)  # hours. "11 baje" after "kal shaam" is the morning, not eleven at night

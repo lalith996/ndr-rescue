@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app import db
 from app.agent.slots import IST
-from app.api import guard
+from app.api import eval, guard
 from app.config import ROOT, settings
 from app.feed import Feed
 from app.main import app
@@ -77,7 +77,8 @@ class World:
         """Play a customer through the test hooks, exactly as the judges do."""
         body = {"awb": awb, "tms_api_key": "judge-key"}
         started = (await self.http.post("/api/eval/conversations", json=body)).json()
-        cid, heard = started["conversation_id"], [m["text"] for m in started["messages"]]
+        cid = started["conversation_id"].split(".")[0]  # without the signature
+        heard = [m["text"] for m in started["messages"]]
         for turn in turns:
             heard += await self.say(cid, turn)
         return cid, heard
@@ -103,7 +104,9 @@ class World:
         await asyncio.sleep(0)
 
     async def say(self, cid: str, text: str) -> list[str]:
-        r = await self.http.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})
+        r = await self.http.post(
+            f"/api/eval/conversations/{eval._seal(cid)}/messages", json={"text": text}
+        )
         assert r.status_code == 200, r.text
         return [m["text"] for m in r.json()["messages"]]
 

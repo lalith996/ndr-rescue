@@ -8,7 +8,7 @@ import asyncio
 import random
 import time
 from collections import deque
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -144,11 +144,21 @@ class Tms:
     # Writes
 
     async def write(
-        self, awb: str, action: str, body: dict, key: str, *, lose_response: bool = False
+        self,
+        awb: str,
+        action: str,
+        body: dict,
+        key: str,
+        *,
+        lose_response: bool = False,
+        wanted: Callable[[], Awaitable[bool]] | None = None,
     ) -> tuple[dict, list[str]]:
-        """Send one write until the TMS answers. Returns the shipment and a log of the tries."""
+        """Send one write until the TMS answers. Returns the shipment and a log of the tries.
+        `wanted` is asked before each try, because a customer can say STOP while we wait."""
         path = f"/v1/shipments/{awb}/{ACTIONS[action]}"
-        return await self._request("POST", path, json=body, key=key, lose_response=lose_response)
+        return await self._request(
+            "POST", path, json=body, key=key, lose_response=lose_response, wanted=wanted
+        )
 
     async def create_test_ndr(self, reason: str, language: str, name: str) -> dict:
         body = {"reason_code": reason, "language": language, "customer_name": name}
@@ -173,6 +183,7 @@ class Tms:
         background: bool = False,
         lose_response: bool = False,
         max_tries: int | None = None,
+        wanted: Callable[[], Awaitable[bool]] | None = None,
     ) -> tuple[dict, list[str]]:
         headers = {"Idempotency-Key": key} if key else {}
         give_up_at = time.monotonic() + self.patience
@@ -185,6 +196,8 @@ class Tms:
                 raise TmsUnavailable(e.code, [*tries, *e.tries]) from None
             if not tries:
                 give_up_at += waited  # queueing for our first turn is not the TMS failing
+            if wanted and not await wanted():
+                raise TmsUnavailable("no longer wanted", tries)
             delay = self.backoff * 2 ** len(tries) * random.uniform(0.7, 1.3)
             try:
                 r = await self.http.request(method, path, params=params, json=json, headers=headers)

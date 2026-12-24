@@ -47,6 +47,31 @@ HOW = re.compile(
 )
 
 
+# "The guard refused to let him in", "mera order cancel ho gaya": that happened. It asks for nothing.
+ALREADY = re.compile(
+    r"(?<= )(?:refused|returned|cancelled|canceled|rejected|(?:wapas|return|cancel|reject|refuse|mana) (?:[^ |]+ ){0,2}?(?:diya|diye|gaya|gayi|gya|kiya|ho gaya|chuka)"
+    r"|(?:वापस|रिटर्न|कैंसल|कैंसिल|रद्द|रिजेक्ट|मना) (?:[^ |]+ ){0,2}?(?:दिया|दिए|गया|गई|किया|चुका)"
+    r"|(?:thirup+i|thirumb[ai]|திருப்பி|திரும்ப) (?:[^ |]+ )?(?:anup+it|anup+in|kudut|அனுப்பிட்|அனுப்பின|கொடுத்த|குடுத்த)[^ |]*|(?:cancel|கேன்சல்|return|ரிட்டர்ன்) (?:aagi|aayi|pann?it|pann?in|ஆகி|ஆயி|பண்ணிட்|பண்ணின)[^ |]*)(?= )"
+)
+
+
+_I_NOW = re.compile(
+    r"(?<= )(?:maine|humne|मैंने|मैने|हमने|any ?more|no more|ab|अब|ini|இனி|இனிமே[^ |]*|by mistake|its|it is|really|actually|thing|product|one|at all|bilkul|बिल्कुल)(?= )"
+)
+
+
+def is_plain_refusal(t: str) -> bool:
+    """ "Nahi chahiye, wapas le jao", and nothing else in it. Then an "ok" is enough to return it."""
+    left = _I_NOW.sub(" ", t)
+    for words in (
+        WORDS.send_back, WORDS.dont_want, WORDS.dont_come, WORDS.not_ordered, WORDS.never_did,
+        WORDS.order_word, WORDS.changed_mind, WORDS.greeting, WORDS.thanks, WORDS.yes, WORDS.no,
+        WORDS.no_problem, WORDS.courtesy, WORDS.courtesy_return, WORDS.approves, WORDS.today,
+    ):  # fmt: skip
+        left = words.sub(" ", left)
+    return not left.strip(" |") and not ALREADY.search(t)
+
+
 def read_refusal(t: str, now: datetime, asked: str = "") -> tuple[bool, bool]:
     """Return (refuses, keeps). Both can be true, and then nobody should guess."""
     refuses = False

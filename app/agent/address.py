@@ -15,6 +15,11 @@ PRICE = re.compile(  # "200 rs cheaper" is not house number 200
     r"(?:\brs\.? ?|₹ ?)\d+(?:/-)?|(?<![\w-])\d+ ?(?:rs|rupees?|rupaye|rupay|/-|रुपये|रुपए|ரூபாய்|ரூபா)(?!\w)",
     re.IGNORECASE,
 )
+# "Mere paas 500 ka note hai": they have money, they do not live near it.
+I_HAVE_MONEY = re.compile(
+    r"\d+ ?(?:ka |ke |ki |का |के |की |rupees? |rs )?(?:notes?|change|chhutt\w*|chutt\w*|cash|नोट|छुट्ट\S*|खुल्ल\S*|कैश|நோட்ட?\S*|சில்லற\S*)(?!\w)",
+    re.IGNORECASE,
+)
 AT_SIGN = re.compile(r"\S+ ?@ ?\S+")  # emails and UPI ids
 _STREET_NAME = (
     r"(?:[A-Za-z]+ ){1,3}(?:road|rd|street|nagar|colony|marg|villa|apartments?|society|lane)"
@@ -144,6 +149,11 @@ HOUSE_NUMBER = re.compile(
 _FLOOR_WORD = r"(?:floor|flr|manzil|mala|मंज़िल|मंजिल|மாடி)"
 _FLOOR = rf"\d{{1,2}}(?:st|nd|rd|th|वीं|வது)? ?{_FLOOR_WORD}"
 _ANY_FLOOR = rf"(?:{_FLOOR}|\d{{1,2}}(?:st|nd|rd|th)\b)"  # "4th floor, not 3rd"
+# "The lift in our building is broken and I am on the 6th floor" is about the stairs. We have the
+# address. ("3rd floor, no lift" is short enough to add the floor to it.)
+THE_LIFT = re.compile(
+    r"\b(?:lift|elevator|stairs|seedhi\w*)\b|लिफ्ट|लिफ़्ट|सीढ़ी|லிஃப்ட்|லிப்ட்|படி ஏறி", re.IGNORECASE
+)
 FLOOR_NOT = re.compile(rf"({_FLOOR}),? not (?:the )?{_ANY_FLOOR}", re.IGNORECASE)
 FLOOR_NAHI = re.compile(rf"{_ANY_FLOOR} {_NOT},? ({_FLOOR})", re.IGNORECASE)
 _BLOCK = r"\b(block|wing|tower|sector)"
@@ -391,7 +401,7 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
             chunk = SLASHED_HOUSE.sub("", chunk)
         return not HOUSE_ONLY.match(chunk) and talks_of_other(NAMED_PLACE.sub(" ", chunk))
 
-    text = AT_SIGN.sub("[NUMBER]", clean(text))
+    text = I_HAVE_MONEY.sub("[NUMBER]", AT_SIGN.sub("[NUMBER]", clean(text)))
     if asked == "landmark" and WHOLE_ADDRESS.match(text):
         asked = "address"
     text = PHONE.sub("[NUMBER]", text)
@@ -437,7 +447,10 @@ def read_address(text: str, asked: str, is_other_talk) -> tuple[dict[str, str], 
             parts["landmark"] = LANDMARK_TAIL.sub("", place) or place
         text = f"{text[:start]} | [ADDRESS] | {text[end:]}"
 
+    before = text
     line, text = _read_line(text, asked, bool(parts.keys() - {"wrong", "right"}), is_other_talk)
+    if line and asked == "opening" and THE_LIFT.search(before) and not is_piece(line):
+        line, text = "", before
     if line:
         parts["line1"] = line
         if same:

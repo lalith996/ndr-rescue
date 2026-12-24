@@ -14,7 +14,7 @@ from zlib import crc32
 from app.agent import replies
 from app.agent.address import city_for, is_piece, merge_line, names_a_place
 from app.agent.reading import Reading
-from app.agent.slots import IST, nearest, open_days, problem, suggest
+from app.agent.slots import IST, SUNDAY, nearest, open_days, problem, suggest
 
 # When the chat gets nowhere, a person takes over: after three messages we cannot read, five
 # that change nothing ("yes", "yes", "yes"), or this many in all without a booking.
@@ -48,6 +48,9 @@ class Brand:
     calls: bool = False  # ring once when nobody replies
 
 
+REJECTS = {"refuse", "not_ordered"}  # the wishes that lead to a return
+
+
 @dataclass
 class Memory:
     """What the agent remembers between messages. Stored as JSON."""
@@ -66,16 +69,21 @@ class Memory:
     declined: dict = field(default_factory=dict)  # a visit they chose and then said no to
     ruled_out: list[str] = field(default_factory=list)  # days the customer cannot do
     clock: str | None = None  # "after 7 pm"
+    closest: str | None = None  # the slot next to an hour at which nobody delivers
     note: str = ""  # for the courier
     booked: dict | None = None
     turns: int = 0
     stuck: int = 0
     seen: list[int] = field(default_factory=list)  # points of the chat we have been at
-    waiting: bool = False  # we said "take your time", so an "ok" is not an answer yet
+    # An "ok" is no answer yet. "pause": we said "take your time". "doubt": there was a condition
+    # in their message, or more than we understood.
+    waiting: str = ""
     old_address: dict = field(default_factory=dict)  # read back, and they said no to it
     link_sent: bool = False  # the payment link, in this chat
     told_last_day: bool = False  # that the days they want are too far ahead
+    said_no_sunday: bool = False  # they asked for a Sunday, and our last message turned it down
     new_phone: bool = False  # they gave another number. The TMS cannot take it, a person has to
+    unchecked_pincode: str = ""  # the TMS did not answer, and we have said so
     refused_pincode: str = ""  # invalid | not_served: what was wrong with the last one
     asked_to_stop: bool = False  # we have told them how, because it sounded like it
     saving: bool = False  # the customer said yes and the TMS has not confirmed everything yet
@@ -89,9 +97,12 @@ class Memory:
         return asdict(self)
 
 
+LATE = "LANDED_LATE"  # they had changed their mind, and then the old request went through
+
+
 @dataclass
 class Written:
-    """How one change to the TMS ended."""
+    """How one change to the TMS ended. The code says why not, or that it landed too late."""
 
     # done | rejected | pending | skipped (not sent: an earlier part was refused, or they
     # changed their mind in time)
@@ -103,9 +114,13 @@ class Written:
     by_desk: bool = False
     withdrawn: bool = False  # the customer had changed their mind before it landed
 
+    @property
+    def unwanted(self) -> bool:
+        return self.withdrawn or self.code == LATE
+
 
 class Desk(Protocol):
-    async def check_pincode(self, pincode: str) -> str: ...  # ok | invalid | not_served
+    async def check_pincode(self, pincode: str) -> str: ...  # ok | invalid | not_served | unknown
 
     async def send(self, parts: list[tuple[str, dict]]) -> list[Written]:
         """Write the parts one by one, in this order, and stop at the first that fails."""
@@ -144,7 +159,7 @@ class Chat:
         return self._message()
 
     def remind(self) -> str:
-        self.m.waiting = False
+        self.m.waiting = ""
         self.say("reminder")
         self._ask_again()
         return self._message()
@@ -167,6 +182,10 @@ class Chat:
         self.say("opted_out")
         return self._message()
 
+    def ask_a_person(self, reason: str) -> str:
+        self.hand_off(reason)
+        return self._message()
+
     def heard_late(self, results: list[Written], *, too_slow: bool = False) -> str | None:
         """What the TMS did after we had told the customer that it is slow."""
         self._take_in(results)
@@ -178,7 +197,11 @@ class Chat:
         """A person at the desk changed the delivery. Tell the customer in their language."""
         m = self.m
         if own.status != "rejected":  # the desk decided, so older plans no longer count
-            for part in ("visit", "return", "offered") if own.action != "prepaid" else ("prepaid",):
+            for part in (
+                ("visit", "return", "offered", "unsure")
+                if own.action != "prepaid"
+                else ("prepaid",)
+            ):
                 m.plan.pop(part, None)
         self._take_in([w for w in results if w is not own or w.status != "rejected"])
         if own.status == "done" and own.action in ("reattempt", "rto"):
@@ -190,6 +213,7 @@ class Chat:
     async def _respond(self, r: Reading) -> None:
         m = self.m
         m.turns += 1
+        m.said_no_sunday = False
         await self._decide(r)
         if m.status not in ("open", "resolved") or m.saving:
             return
@@ -222,12 +246,15 @@ class Chat:
 
     @staticmethod
     def _understood(r: Reading) -> bool:
-        return bool(r.usable or r.yes or r.no or r.wants or r.note or r.concession or r.maybe_stop)
+        return bool(
+            r.usable or r.yes or r.no or r.wants or r.note or r.concession or r.maybe_stop
+            or r.condition or r.closed
+        )  # fmt: skip
 
     async def _decide(self, r: Reading) -> None:
         m = self.m
         agreed = False
-        waiting, m.waiting = m.waiting, False
+        waiting, m.waiting = m.waiting, ""
         if m.saving and "human" not in r.wants:
             if not self._changes_something(r):
                 return self._still_saving(r)
@@ -266,8 +293,14 @@ class Chat:
             return self._say_visit("handoff_change", m.booked)
         if m.booked and "new_phone" in r.wants:
             return self.hand_off("new_phone_number")
-        if m.booked and (r.note or (r.clock and r.clock != m.clock)):
+        if m.booked and r.clock and not (r.note or r.condition):
+            self.say("no_exact_time")  # "around 6" is in the slot they have
+            return self._ask_visit()
+        if m.booked and (r.note or r.condition):
             return self.hand_off("note_after_booking")
+        if m.booked and r.pause:  # "wait, don't book it yet", and it is booked
+            m.status, m.handoff_reason = "human", "change_after_booking"
+            return self._say_visit("handoff_change", m.booked)
 
         self._settle_meaning(r)
         if "never_came" in r.wants:
@@ -283,6 +316,9 @@ class Chat:
         if r.note and r.note not in m.note:
             m.note = f"{m.note}; {r.note}".strip("; ")
 
+        if r.closed:
+            m.closest = r.closed
+            self.say("no_such_hours")
         # "Ok, but give me 10% off" is not a yes.
         if r.concession:
             self.say("no_promise_short")
@@ -291,6 +327,9 @@ class Chat:
                     return self._ask_again()
                 self.said = []
                 return self.say("no_promise")
+        elif r.condition:
+            by_the_clock = "no_exact_time" if r.clock else "only_if"  # "before 11 or cancel it"
+            self.say("only_if_call" if r.condition == "call" else by_the_clock)
 
         # The day or the slot alone does not agree to a visit that was our idea, and an hour
         # alone ("after 7") does not agree to any.
@@ -303,8 +342,21 @@ class Chat:
             m.plan.pop("address", None)
             m.address, m.asked = {}, "address"
             return self.say("ask_address")
+        waits = r.hold and not changed and "deliver" not in r.wants
+        if r.pause or waits or ("later" in r.wants and r.yes and not r.clear):
+            return self._hold_on(changed)
         if m.asked in ("confirm", "confirm_return") and m.plan and not changed:
-            if waiting and r.only_ok:  # "Take your time." "Ok thanks."
+            nods = r.only_ok
+            if waiting == "pause":  # nothing was asked, so "haan theek hai" is no answer either
+                nods = r.clear and (r.nods or not r.says_yes)
+                # "Take it back." "Wait." "Yes." Yes to what? A parcel cannot be called back.
+                nods = nods or ("return" in m.plan and r.clear and not r.wants & REJECTS)
+            if r.condition or (waiting and nods):
+                # "I cannot promise that they call." "Take your time." An "ok" to either of these
+                # may only mean that they have read it.
+                m.waiting = "doubt" if r.condition else ""
+                if not r.condition:
+                    self.say("just_check")
                 return self._ask_confirm()
             if (self._agrees(r) and not half_answer) or (agreed and not r.no):
                 return await self._carry_out()
@@ -317,9 +369,20 @@ class Chat:
         elif changed or self._answers_our_question(r):
             if "about_order" in r.wants:
                 self._introduce()
+            m.waiting = "doubt" if r.condition or r.vague else ""
             return await self._next_step()
+        elif r.condition or r.closed:
+            return self._ask_again()
         if m.status != "human":
             self._side_answer(r)
+
+    def _hold_on(self, changed: bool) -> None:
+        """ "Yes, but don't book it yet." From here on it takes a new yes."""
+        m = self.m
+        m.waiting = "pause"
+        if changed and ("visit" in m.plan or m.day):
+            m.asked = "visit"  # we have not read this back, so the next yes only gets them that
+        self.say("take_your_time")
 
     def _settle_meaning(self, r: Reading) -> None:
         """Some words mean opposite things, depending on what we asked."""
@@ -332,7 +395,7 @@ class Chat:
             r.wants.add("deliver" if refused or "return" in self.m.plan else "refuse")
         if refused and r.wants & {"not_refused", "never_came"}:
             r.no = False  # "No, nobody came" denies the refusal. It does not refuse the parcel.
-            if not r.wants & {"refuse", "not_ordered"}:
+            if not r.wants & REJECTS:
                 r.wants.add("deliver")
 
     def _agrees(self, r: Reading) -> bool:
@@ -340,7 +403,10 @@ class Chat:
         plan = self.m.plan
         if not r.clear or r.concession or r.question:
             return False
-        rejects = r.wants & {"refuse", "not_ordered"}
+        rejects = r.wants & REJECTS
+        insists = rejects and not r.hedged  # "yep sure, send it back"
+        if plan.get("unsure") and not (r.says_yes or insists):  # nobody can call a parcel back
+            return False
         if "return" in plan:
             return "deliver" not in r.wants and bool(rejects or (r.yes and not r.no))
         if r.no or rejects:
@@ -374,12 +440,14 @@ class Chat:
         before = self._facts()
         wants_it = r.day or r.slot or r.any_time or "deliver" in r.wants
 
-        if r.wants & {"refuse", "not_ordered"} and not (r.day or r.slot):
+        if r.wants & REJECTS and not (r.day or r.slot):
             if "return" in m.plan:  # they insist, or say two things at once and we ask again
                 r.no = False
                 return False
             reason = "not_ordered" if "not_ordered" in r.wants else "refused"
             m.plan, m.day, m.slot = {"return": reason}, None, None
+            if r.hedged:
+                m.plan["unsure"] = True
             return True
         if "return" in m.plan and (wants_it or r.address or "prepaid" in r.wants):
             m.plan = {}
@@ -403,7 +471,7 @@ class Chat:
             m.plan["prepaid"] = True
         if "cash" in r.wants:
             m.plan.pop("prepaid", None)
-        if r.day or r.slot or r.any_time or r.avoid_days or r.avoid_slots:
+        if r.day or r.slot or r.any_time or r.avoid_days or r.avoid_slots or r.closed:
             self._update_visit(r)
         return before != self._facts()
 
@@ -427,13 +495,18 @@ class Chat:
         address.update(new)
         if address.get("pincode") == "":  # "the pincode is wrong", without the right one
             del address["pincode"]
-            address.setdefault("line1", self.case.address.get("line1", ""))
+            if line := self.case.address.get("line1"):
+                address.setdefault("line1", line)
 
     def _update_visit(self, r: Reading) -> None:
         m = self.m
         if m.booked:
             return
-        if r.clock or (r.slot and r.slot != (m.plan.get("visit") or m.declined).get("slot")):
+        if (
+            r.clock
+            or r.closed
+            or (r.slot and r.slot != (m.plan.get("visit") or m.declined).get("slot"))
+        ):
             m.clock = r.clock  # "Make it evening instead" also drops the "at 10 am"
         m.ruled_out = sorted(
             {*m.ruled_out, *(d.isoformat() for d in r.avoid_days)} - {r.day and r.day.isoformat()}
@@ -446,7 +519,7 @@ class Chat:
         day = r.day or (date.fromisoformat(old["date"]) if old["date"] else None)
         slot = r.slot or old["slot"]
         day = None if day in r.avoid_days else day
-        slot = None if slot in r.avoid_slots else slot
+        slot = None if slot in r.avoid_slots or r.closed else slot
         if r.any_time or (r.avoid_days and not day) or (slot and not day):
             best_day, best_slot = self.suggest(slot)
             if not (day and slot):
@@ -459,6 +532,7 @@ class Chat:
 
     def suggest(self, slot: str | None) -> tuple[date, str]:
         avoid = {date.fromisoformat(d) for d in self.m.ruled_out}
+        slot = slot or self.m.closest
         return suggest(self.now, self.case.failed_at, slot, avoid)
 
     def _answers_our_question(self, r: Reading) -> bool:
@@ -507,6 +581,8 @@ class Chat:
             self._offer_default()
         elif m.asked == "keep" or (m.asked, self.case.reason) == ("opening", "CUSTOMER_REFUSED"):
             m.plan = {"return": "refused"}
+            if not r.only_no:  # "No, I did not" may well mean "I did not refuse it"
+                m.plan["unsure"] = True
         else:
             return False
         return True
@@ -566,6 +642,7 @@ class Chat:
             return self._no_day_fits(max(days), visit["slot"])
         if why:
             self.say(f"no_{why}", last=self._day(max(days)))
+            self.m.said_no_sunday = day.weekday() == SUNDAY
         visit["date"] = nearest(day, visit["slot"], self.now, away).isoformat()
         self.m.plan["offered"] = True
 
@@ -593,6 +670,9 @@ class Chat:
                 key = "bad_pincode" if state == "invalid" else "pincode_not_served"
                 self.say(key, pincode=pincode)
                 return False
+            if state == "unknown" and m.unchecked_pincode != pincode:
+                m.unchecked_pincode = pincode
+                self.say("pincode_unchecked", pincode=pincode)
         house_missing = "house" in self.case.remark.lower()
         if "line1" not in given and (house_missing or not file.get("line1")):
             m.asked = "address"
@@ -646,11 +726,12 @@ class Chat:
         elif "charges" in r.wants:
             self.say("charges")
         elif "later" in r.wants:
-            m.waiting = True
+            m.waiting = "pause"
             return self.say("take_your_time")
         elif "where" in r.wants and not m.booked:
             self.say("where")
         elif m.asked.startswith("confirm") and m.plan and (r.yes or r.question or r.usable):
+            m.waiting = "" if r.half_yes else "doubt"
             self.say("just_check")
         elif r.note:
             self.say("note_added")
@@ -659,6 +740,7 @@ class Chat:
         elif self.m.is_settled and "thanks" in r.wants:
             return self.say("welcome")
         elif not self._understood(r):
+            m.waiting = "doubt"
             self.say("unclear")
         if m.asked == "opening" and (r.no or r.wants & {"off_topic", "about_order", "where"}):
             return self._ask_opening_again()
@@ -740,7 +822,7 @@ class Chat:
                 self._back_to_plan(w)
             elif w.status == "done":
                 # Somebody at the desk explains a change the customer had taken back.
-                self._landed(w, quietly=w.withdrawn and m.status == "human")
+                self._landed(w, quietly=w.unwanted and m.status == "human")
         for w in refused:
             self._refused(w)
         if m.saving or refused:
@@ -789,6 +871,9 @@ class Chat:
                 self.say("note_added")
         if quietly:
             self.said = before
+        elif w.code == LATE and w.action != "reattempt":  # we cannot undo this from the chat
+            self.said = before
+            self.hand_off("landed_late", key="landed_late")
 
     def _settled(self, outcome: str) -> None:
         m = self.m
@@ -847,7 +932,7 @@ class Chat:
             "wrong_address", "wrong_number",
         }  # fmt: skip
         when = r.day or r.slot or r.avoid_days or r.avoid_slots
-        return bool(r.no or r.address or when or r.wants & changes)
+        return bool(r.no or r.pause or r.address or when or r.wants & changes)
 
     def _still_saving(self, r: Reading) -> None:
         if r.note and r.note not in self.m.note:
@@ -886,7 +971,8 @@ class Chat:
             "name": case.name.split()[0] if case.name else "",
             **values,
         }
-        self.said.append(replies.render(key, self.m.lang, **values))
+        text = replies.render(key, self.m.lang, **values)
+        self.said.append(text[:1].upper() + text[1:])  # some start with a day: "Tomorrow (...)"
 
     def _message(self) -> str | None:
         text = " ".join(s for s in self.said if s).replace("  ", " ")

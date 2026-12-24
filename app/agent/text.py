@@ -34,6 +34,7 @@ _SAME_WORD = """
     vaanga: vanga vaango | anuppunga: anupunga anuppungo | pannunga: panunga pannungo
     pannidunga: panidunga pannirunga | seri: serii | illa: ille illaa
     before: b4 bfr befor | after: aftr afta | day after: dayafter
+    maattanga: maatanga matanga mattanga maataanga maattaanga | maattaru: maataru mataru maataaru maattaaru
     maaten: maatten matten maatein maaden | maattom: maatom matom maatoom mattom
     irukku: iruku irukkku irukuu | sollunga: solunga | enakku: enaku yenaku
 """
@@ -83,6 +84,14 @@ MESSAGE_SPELLINGS = [
 ]
 # "msg mt bhejo", but not "MT Nagar"
 MAT = re.compile(r"(?<= )mt(?= (?:bhej|kar|aa|de|la|le|do|call|phone|message)[a-z]* )")
+# "aaj k baad", "bete k paas", but not a lone "k"
+KE = re.compile(
+    r"(?<=[a-z] )k(?= (?:baad|bad|paas|pas|liye|saath|sath|andar|upar|niche|badle|ghar|time) )"
+)
+# "s pa anuppunga": yes, not size S
+S_FOR_YES = re.compile(
+    r"^ s(?= (?:pa |da |bro |sir |anna |akka |ji |bhai |please |ok |send |anuppu|bhej|book|come |confirm))"
+)
 
 
 def _spell_word(word: str) -> str:
@@ -118,7 +127,8 @@ def tokens(text: str) -> str:
     t = re.sub(r"([a-z])\1{2,}", r"\1", t)  # pleaseee -> please
     t = re.sub(r"[,.!?।;:\n()\-–—…/]+", " | ", t)
     t = re.sub(r"[\"'“”*_~](?!\d)", " ", t)
-    return MAT.sub("mat", " " + spell(re.sub(r"\s+", " ", t).strip()) + " ")
+    t = " " + spell(re.sub(r"\s+", " ", t).strip()) + " "
+    return S_FOR_YES.sub(" yes", KE.sub("ke", MAT.sub("mat", t)))
 
 
 PHRASES = {

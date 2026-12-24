@@ -158,27 +158,39 @@ async def conversation(cid: str, request: Request) -> dict:
 
 @router.get("/conversations/{cid}/tms")
 async def tms_state(cid: str, request: Request) -> dict:
-    """The shipment and its timeline, straight from the TMS."""
+    """The shipment and its timeline, straight from the TMS. Each call counts against the
+    thirty a minute of the brand's key, so nobody may use them up from here."""
     n = await db.row(
-        """select n.tenant_id, n.awb from conversations c join ndrs n on n.id = c.ndr
+        """select n.tenant_id, n.awb, c.source from conversations c join ndrs n on n.id = c.ndr
            where c.id = %s""",
         cid,
     )
     if not n:
         raise HTTPException(404)
+    limit_calls(f"desk tms {n['source']}", 6 if n["source"] == "eval" else 20)
     try:
         return await (await request.app.state.service.tms(n["tenant_id"])).shipment(n["awb"])
     except TmsError as e:
         raise HTTPException(503, f"TMS is not answering ({e.code})") from None
 
 
-@router.post("/conversations/{cid}/takeover")
+async def not_in_a_test(cid: str, request: Request) -> None:
+    if wait := await request.app.state.service.test_running(cid):
+        raise HTTPException(
+            409, f"A scripted test is using this chat. You can step in after {wait} quiet seconds."
+        )
+
+
+STEPS_IN = [Depends(not_in_a_test)]
+
+
+@router.post("/conversations/{cid}/takeover", dependencies=STEPS_IN)
 async def take_over(cid: str, request: Request, user: User) -> dict:
     await request.app.state.service.take_over(cid, user)
     return {}
 
 
-@router.post("/conversations/{cid}/release")
+@router.post("/conversations/{cid}/release", dependencies=STEPS_IN)
 async def release(cid: str, request: Request, user: User) -> dict:
     await request.app.state.service.release(cid, user)
     return {}
@@ -197,7 +209,7 @@ WHY_NO_CALL = {
 }
 
 
-@router.post("/conversations/{cid}/call")
+@router.post("/conversations/{cid}/call", dependencies=STEPS_IN)
 async def call(cid: str, request: Request, user: User) -> dict:
     if refused := await request.app.state.service.call(cid, user):
         raise HTTPException(409, WHY_NO_CALL[refused])
@@ -208,7 +220,7 @@ class Reply(BaseModel):
     text: Text = Field(min_length=1, max_length=1000)
 
 
-@router.post("/conversations/{cid}/reply")
+@router.post("/conversations/{cid}/reply", dependencies=STEPS_IN)
 async def reply(cid: str, body: Reply, request: Request, user: User) -> dict:
     if not await request.app.state.service.desk_reply(cid, body.text, user):
         raise HTTPException(409, "This customer said STOP. They must not be messaged.")
@@ -221,7 +233,7 @@ class DeskAction(BaseModel):
     slot: str = ""
 
 
-@router.post("/conversations/{cid}/action")
+@router.post("/conversations/{cid}/action", dependencies=STEPS_IN)
 async def act(cid: str, body: DeskAction, request: Request, user: User) -> dict:
     service = request.app.state.service
     if body.action == "reattempt":
@@ -248,6 +260,7 @@ async def act(cid: str, body: DeskAction, request: Request, user: User) -> dict:
             "NEWER_CHAT": "A newer chat has started for this parcel. Open that one.",
             "NOT_WAITING": "The TMS says this parcel is no longer waiting for a re-attempt.",
             "BAD_DATE": "That slot is already over. Pick a later one.",
+            "LANDED_LATE": "An older request went through after all. Check the parcel first.",
         }
         raise HTTPException(409, why.get(written.code, f"TMS said {written.code}"))
     return {"status": written.status}

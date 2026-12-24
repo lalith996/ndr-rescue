@@ -1,11 +1,13 @@
 """STOP, reminders, people taking over, and the console's view of it all."""
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import psycopg
 
 from app import db, metrics, replay
+from app.agent.slots import IST
+from app.api.console import _signer
 from app.config import settings
 from tests.test_replies import SITUATIONS
 
@@ -372,3 +374,98 @@ async def test_a_new_console_gets_all_its_demo_chats_also_the_hinglish_ones(worl
     await replay.fill_empty_console(world.service, world.feed)
     chats = await db.rows("select lang from conversations where source = 'replay'")
     assert len(chats) == 40 and "hinglish" in {c["lang"] for c in chats}
+
+
+async def test_the_desk_cannot_step_into_a_running_test(world):
+    """The desk login is in the README. It must not be able to spoil a scripted run."""
+    world.http.cookies.set("desk", _signer().dumps("ops"))
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    for what, body in (
+        ("takeover", {}),
+        ("reply", {"text": "hello"}),
+        ("action", {"action": "rto"}),
+        ("call", {}),
+    ):
+        r = await world.http.post(f"/api/console/conversations/{cid}/{what}", json=body)
+        assert r.status_code == 409 and "scripted test" in r.json()["detail"], what
+    await world.say(cid, "yes")
+    # Booked, and whoever runs the test reads the parcel next.
+    for what, body in (("action", {"action": "rto"}), ("takeover", {}), ("release", {})):
+        r = await world.http.post(f"/api/console/conversations/{cid}/{what}", json=body)
+        assert r.status_code == 409, what
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+
+
+async def test_only_who_started_a_test_can_speak_in_it(world):
+    """The desk shows the id of every chat, and its login is public."""
+    cid, _ = await world.chat(world.tms.add(), "tomorrow evening")
+    for path in (f"/api/eval/conversations/{cid}", f"/api/chat/{cid}"):
+        r = await world.http.post(f"{path}/messages", json={"text": "STOP"})
+        assert r.status_code in (403, 404), path
+    assert (await world.service.load(cid))["status"] == "open"
+
+
+async def test_the_desk_cannot_use_up_the_calls_of_a_test_key(world):
+    world.http.cookies.set("desk", _signer().dumps("ops"))
+    cid, _ = await world.chat(world.tms.add())
+    url = f"/api/console/conversations/{cid}/tms"
+    assert [(await world.http.get(url)).status_code for _ in range(7)] == [200] * 6 + [429]
+
+
+async def test_the_desk_gives_back_only_what_it_took(world):
+    world.http.cookies.set("desk", _signer().dumps("ops"))
+    awb = world.tms.add("CUSTOMER_REFUSED")
+    tenant = await world.service.tenant(DESK_KEY, "desk")
+    cid = (await world.service.open(tenant, awb, "live"))["id"]
+    await db.run("update conversations set status = 'closed' where id = %s", cid)
+    assert (await world.http.post(f"/api/console/conversations/{cid}/release")).status_code == 200
+    assert (await world.service.load(cid))["status"] == "closed"
+
+
+async def test_the_desk_can_step_in_once_a_test_is_quiet_or_needs_a_person(world):
+    world.http.cookies.set("desk", _signer().dumps("ops"))
+    quiet, _ = await world.chat(world.tms.add(), "tomorrow evening")
+    asks, _ = await world.chat(world.tms.add(), "I want to talk to a person")
+    url = "/api/console/conversations/{}/{}"
+    r = await world.http.post(url.format(asks, "reply"), json={"text": "Ritu here"})
+    assert r.status_code == 200
+    await db.run("update messages set at = at - interval '1 minute'")
+    await db.run("update conversations set created_at = created_at - interval '1 minute'")
+    assert (await world.http.post(url.format(quiet, "takeover"))).status_code == 200
+    assert (await world.service.load(quiet))["status"] == "human"
+
+
+async def test_brand_settings_do_not_change_a_scripted_test(world):
+    world.http.cookies.set("desk", _signer().dumps("ops"))
+    body = {"name": "Wakefit", "tone": "formal", "actions": [], "languages": ["ta"]}
+    assert (await world.http.put("/api/console/brands", json=body)).status_code == 200
+    awb = world.tms.add("COD_NOT_READY")
+    _, heard = await world.chat(awb, "I will pay online", "yes")
+    assert "PAYMENT_LINK_SENT" in world.tms.events(awb)
+    assert heard[0].startswith("Hi Kavya 👋")  # friendly, and not in Tamil
+    # A real chat does follow them.
+    tenant = await world.service.tenant(DESK_KEY, "desk")
+    live = (await world.service.open(tenant, world.tms.add("COD_NOT_READY"), "live"))["id"]
+    await world.service.hear(live, "I will pay online")
+    assert (await world.service.load(live))["status"] == "human"
+
+
+async def test_reach_keeps_old_failures_apart(world):
+    tenant = await world.service.tenant(DESK_KEY, "desk")
+    soon, late, _never, old = (world.tms.add() for _ in range(4))
+    for awb in (soon, late, _never, old):
+        await world.service.save_ndr(tenant, world.tms.ndrs[awb], world.tms.shipments[awb])
+    await db.run("update ndrs set backlog = true where awb = %s", old)
+    world.now = datetime(2026, 12, 22, 11, 20, tzinfo=IST)  # it failed at 11:00
+    await world.service.open(tenant, soon, "live")
+    world.now += timedelta(hours=1)
+    await world.service.open(tenant, late, "live")
+    await world.chat(world.tms.add())  # a test chat does not count
+    settled = world.tms.add()  # by the brand's own team, before we wrote
+    world.tms.shipments[settled]["status"] = "REATTEMPT_SCHEDULED"
+    await world.service.save_ndr(tenant, world.tms.ndrs[settled], world.tms.shipments[settled])
+    expected = {"new": 3, "new_contacted": 2, "in_time": 1, "old": 1, "old_contacted": 0}
+    assert (await metrics.summary(""))["reach"] == expected
+    assert (await metrics.summary("live"))["reach"] == expected
+    assert set((await metrics.summary("eval"))["reach"].values()) == {0}

@@ -112,9 +112,15 @@ class WhatsApp:
         )
 
     async def _connect(self, phone: str, cid: str, message: dict) -> bool:
-        """Move this phone to the chat it sent us the id of. False if there is no such chat."""
+        """Move this phone to the chat it sent us the id of. False if there is no such chat, or if
+        it is not theirs: a scripted test, or a chat another phone already continues."""
         c = await self.service.load(cid)
-        if not c or c["superseded"]:
+        if not c or c["superseded"] or c["source"] == "eval":
+            return False
+        if await db.row(
+            "select 1 from whatsapp where conversation_id = %s and contact <> %s limit 1",
+            cid, _hash(phone),
+        ):  # fmt: skip
             return False
         sent_at = datetime.fromtimestamp(int(message["timestamp"]), UTC)
         async with db.transaction():

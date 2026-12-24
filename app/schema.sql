@@ -135,6 +135,7 @@ create table if not exists writes (
     created_at      timestamptz not null default now(),
     done_at         timestamptz
 );
+alter table writes add column if not exists unanswered_at timestamptz; -- sent then, and no answer so far
 create index if not exists writes_by_conversation on writes (conversation_id, id);
 create index if not exists writes_to_do on writes (conversation_id) where status = 'pending' or not told;
 

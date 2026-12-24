@@ -7,7 +7,7 @@ import sys
 import pytest
 
 from app import db, live
-from app.api import guard
+from app.api import eval, guard
 from app.config import settings
 from app.main import PrivateFormatter
 from tests.test_service import DESK_KEY, live_chat
@@ -61,7 +61,7 @@ async def test_a_key_the_tms_does_not_know_is_not_kept(world):
 async def test_odd_characters_in_a_message_are_dropped(world, text):
     cid, _ = await world.chat(world.tms.add())
     r = await world.http.post(
-        f"/api/eval/conversations/{cid}/messages",
+        f"/api/eval/conversations/{eval._seal(cid)}/messages",
         content=f'{{"text": {text}}}',
         headers={"content-type": "application/json"},
     )
@@ -137,3 +137,28 @@ async def test_a_busy_tms_tells_the_caller_when_to_come_back(world):
         "/api/eval/conversations", json={"awb": awb, "tms_api_key": "judge-key"}
     )
     assert (r.status_code, r.headers["retry-after"]) == (503, "60")
+
+
+async def test_ready_means_the_database_answers(world, monkeypatch):
+    r = await world.http.get("/readyz")
+    assert r.status_code == 200 and r.json()["database"] == "up"
+
+    async def broken(*_):
+        raise OSError("connection refused to db.internal")
+
+    monkeypatch.setattr(db, "row", broken)
+    r = await world.http.get("/readyz")
+    assert r.status_code == 503 and "internal" not in r.text
+    assert (await world.http.get("/healthz")).json() == {"ok": True}  # the process is fine
+
+
+async def test_a_database_that_went_to_sleep_costs_no_message(world):
+    """Neon drops every connection when it suspends."""
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    await db.run(
+        """select pg_terminate_backend(pid) from pg_stat_activity
+           where datname = current_database() and pid <> pg_backend_pid()"""
+    )
+    assert "booked" in (await world.say(cid, "yes"))[0]
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]

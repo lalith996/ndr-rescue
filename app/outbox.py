@@ -2,12 +2,12 @@
 
 import hashlib
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from psycopg.errors import UniqueViolation
 
 from app import db
-from app.agent.chat import Memory, Written
+from app.agent.chat import LATE, Memory, Written
 from app.agent.slots import problem
 from app.tms import TmsError, TmsRejected, TmsUnavailable
 
@@ -15,6 +15,9 @@ Part = tuple[str, dict]  # an action and its body
 
 
 UNWANTED = "the customer no longer wants it"
+LANDS_WITHIN = timedelta(seconds=30)  # after that, a request without an answer is dead
+# Nobody wants these any more, but they were sent and never answered.
+MAY_LAND = "status in ('cancelled', 'skipped', 'rejected') and unanswered_at is not null"
 NOT_SENT = ("found it on read-back", "could not read the shipment", "queue full")
 
 
@@ -27,11 +30,11 @@ class Outbox:
         tms = await self.service.tms(self.ndr["tenant_id"])
         try:
             found = await tms.pincode(pincode)
+            state = "ok" if found["serviceable"] else "not_served" if found["valid"] else "invalid"
         except TmsUnavailable:
-            return "ok"  # the TMS checks again when we write the address
+            state = "unknown"  # we do not claim that it is fine. The TMS checks it with the address
         except TmsRejected:
-            return "invalid"
-        state = "ok" if found["serviceable"] else "not_served" if found["valid"] else "invalid"
+            state = "invalid"
         await self.service.log(self.c["id"], "pincode_checked", result=state)
         return state
 
@@ -79,12 +82,15 @@ class Outbox:
         if not await self._make_room(parts):
             return _refuse(parts, "STILL_SAVING", by_desk)
         answers, new, again = [], [], []
-        earlier = await self._earlier()
+        earlier, may_land = await self._earlier(), await self._may_land()
         for n, (action, body) in enumerate(parts):
             # Asking for the same thing twice is one write. Only the latest counts: an address
-            # changed from A to B and back to A needs a third write.
+            # changed from A to B and back to A needs a third write, even if B got no answer.
             latest = next((w for w in earlier if w["action"] == action), None)
             same = latest and _essence(latest["body"]) == _essence(body)
+            in_doubt = latest and any(
+                w["action"] == action and w["id"] > latest["id"] for w in may_land
+            )
             code = None
             if action != "rto" and any(
                 (w["action"], w["status"]) == ("rto", "done") for w in earlier
@@ -98,7 +104,7 @@ class Outbox:
             if code:
                 answers += _refuse(parts[n:], code, by_desk, latest)
                 break
-            if not latest or not same:
+            if not latest or not same or (in_doubt and latest["status"] == "done"):
                 new.append((action, body))
             elif latest["status"] == "pending":
                 again.append(latest["id"])
@@ -165,6 +171,8 @@ class Outbox:
         while waiting := [w for w in await self._open() if w["status"] == "pending"]:
             if not await self._deliver(waiting[0]):
                 break
+        else:
+            await self._look_back()
         return await self._results()
 
     async def _deliver(self, row: dict) -> bool:
@@ -174,16 +182,28 @@ class Outbox:
             if shipment := await self._shipment():
                 await self._settle(row, shipment, "cancelled", UNWANTED)
             return bool(shipment)
+        if action != "opt_out":  # a STOP never waits
+            landed = await self._look_back()
+            if landed is None:
+                await self._finish(row, "pending", [], error="an earlier request may still land")
+                return False
+            if landed:
+                return True  # this one may be refused by now, so look again what is waiting
         if action == "reattempt" and (answered := await self._look_first(row)) is not None:
             return answered
         tms = await self.service.tms(self.ndr["tenant_id"])
         lose = self.c["lose_responses"] and row["attempts"] == 0
         try:
             shipment, tries = await tms.write(
-                self.ndr["awb"], action, body, row["idem_key"], lose_response=lose
+                self.ndr["awb"],
+                action,
+                body,
+                row["idem_key"],
+                lose_response=lose,
+                wanted=lambda: self._still_wanted(row),
             )
             # The TMS answers a repeated key with a copy of its first answer, which can be old.
-            only = action if row["attempts"] or len(tries) > 1 else None
+            only = action if row["unanswered_at"] or row["attempts"] or len(tries) > 1 else None
         except TmsRejected as e:
             await self._finish(row, "rejected", e.tries, error=e.code)
             return True
@@ -201,6 +221,54 @@ class Outbox:
             await self._finish(row, "mismatch", tries, shipment=shipment, error=error)
         else:
             await self._finish(row, "done", tries, shipment=shipment, only=only)
+        return True
+
+    async def _still_wanted(self, row: dict) -> bool:
+        """Asked before each try. It also notes the time, so if we are cut off in the middle, the
+        next write still knows that this one may be on its way."""
+        return bool(await db.row(
+            """update writes set unanswered_at = %s where id = %s and not withdrawn returning id""",
+            self.service.clock(), row["id"],
+        ))  # fmt: skip
+
+    async def _look_back(self) -> list[dict] | None:
+        """They changed their mind after a request that got no answer. The TMS may still be working
+        on that one: an old booking, return or address would then come on top of the new wish. So
+        wait a little, and then see what the parcel says. None while we have to wait, otherwise
+        what did land."""
+        old = await self._may_land()
+        if not old:
+            return []
+        if max(w["unanswered_at"] for w in old) > self.service.clock() - LANDS_WITHIN:
+            return None
+        shipment = await self._shipment()
+        if not shipment:
+            return None
+        landed = [w for w in old if await self._landed_late(w, shipment)]
+        await db.run(
+            "update writes set unanswered_at = null where id = any(%s)", [w["id"] for w in old]
+        )
+        return landed
+
+    async def _landed_late(self, old: dict, shipment: dict) -> bool:
+        """True if an old request went through, and what we do next has to change."""
+        action = old["action"]
+        going_back = action != "rto" and shipment.get("status") == "RTO_CONFIRMED"
+        if going_back or not _landed(action, old["body"], shipment):
+            return False
+        earlier = await self._earlier()
+        latest = next((w for w in earlier if w["action"] == action), None)
+        same = latest and _essence(latest["body"]) == _essence(old["body"])
+        if same and latest["status"] == "pending":  # they came back to it
+            await self._finish(latest, "done", ["found it on read-back"], shipment=shipment)
+            return True
+        waiting = [w for w in earlier if w["status"] == "pending" and not w["withdrawn"]]
+        if same or any(w["action"] in (action, "rto") for w in waiting):
+            return False  # known already, or about to be replaced
+        if action != "reattempt":  # what they agreed to since does not go together with this
+            for w in [w for w in reversed(waiting) if w["action"] != "opt_out"][:1]:
+                await self._finish(w, "rejected", [], shipment=shipment, error=LATE)
+        await self._finish(old, "done", ["found it on read-back"], shipment=shipment, error=LATE)
         return True
 
     async def _look_first(self, row: dict) -> bool | None:
@@ -237,13 +305,18 @@ class Outbox:
         only: str | None = None,
     ) -> None:
         sent = sum(t not in NOT_SENT for t in tries)
+        unanswered = self.service.clock() if "no response" in tries else row["unanswered_at"]
+        if status == "done" or (status == "rejected" and tries):
+            unanswered = None  # the TMS has answered this key, so nothing new comes of it
         body, cid = row["body"], row["conversation_id"]
         async with db.transaction():
             await db.run(
                 """update writes set status = %s, attempts = attempts + %s, error = %s, told = %s,
-                          result = coalesce(%s, result), done_at = %s where id = %s""",
+                          result = coalesce(%s, result), done_at = %s, unanswered_at = %s
+                   where id = %s""",
                 status, sent, error, status == "cancelled", shipment,
-                self.service.clock() if status == "done" else None, row["id"],
+                self.service.clock() if status == "done" else None,
+                unanswered, row["id"],
             )  # fmt: skip
             if status == "rejected" and not row["by_desk"]:
                 await db.run(  # the customer said yes to all of it together
@@ -252,6 +325,8 @@ class Outbox:
                          and not by_desk and not withdrawn and action <> 'opt_out'""",
                     cid, row["id"],
                 )  # fmt: skip
+            if unanswered and status != "pending":
+                db.on_commit(lambda: self.service.finish_later(cid))  # see if it lands after all
             if shipment:
                 await self._remember(shipment, only)
             what = f"{body['date']} {body['slot']}" if row["action"] == "reattempt" else None
@@ -297,6 +372,11 @@ class Outbox:
             self.ndr["id"],
         )
 
+    async def _may_land(self) -> list[dict]:
+        return await db.rows(
+            f"select * from writes where ndr = %s and {MAY_LAND} order by id", self.ndr["id"]
+        )
+
     async def _open(self) -> list[dict]:
         return await db.rows(
             """select * from writes where conversation_id = %s and (status = 'pending' or not told)
@@ -316,7 +396,7 @@ def _written(row: dict) -> Written:
     code = "STATE_DIFFERS" if row["status"] == "mismatch" else row["error"]
     return Written(
         status,
-        code if status == "rejected" else None,
+        code if status == "rejected" or code == LATE else None,
         row["result"] or {},
         row["action"],
         row["body"],

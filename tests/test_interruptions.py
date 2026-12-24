@@ -161,8 +161,9 @@ async def test_stop_does_not_wait_behind_a_slow_write(world):
     turn = asyncio.create_task(world.service.hear(cid, "yes"))
     await asyncio.sleep(0.05)
     stop = asyncio.create_task(world.service.hear(cid, "STOP"))
-    await asyncio.sleep(0.05)
-    assert (await world.service.load(cid))["status"] == "opted_out"  # while the write still hangs
+    async with asyncio.timeout(2):  # while the write still hangs
+        while (await world.service.load(cid))["status"] != "opted_out":
+            await asyncio.sleep(0.01)
     world.tms.gate.set()
     assert await turn is None and GOODBYE in await stop
     await world.retries()
@@ -182,9 +183,26 @@ async def test_a_restart_right_after_stop_forgets_nothing(world):
     await asyncio.gather(*turns, return_exceptions=True)
     world.tms.gate = None
     await world.crash()
+    world.now += timedelta(seconds=31)  # then we look if the booking landed after all
     await world.retries()
     assert await events(world, cid) == ["CUSTOMER_OPTED_OUT"]
     assert GOODBYE in (await texts(cid))[-1]
+
+
+async def test_a_message_cut_off_by_a_shutdown_is_answered_after_it(world):
+    """Our connections close under a running turn. That is no bug for a person to look at."""
+    cid = await chat_ready_to_book(world)
+    world.tms.gate = asyncio.Event()
+    turn = asyncio.create_task(world.service.hear(cid, "yes"))
+    await asyncio.sleep(0.05)
+    await world.service.stop()
+    world.tms.gate.set()
+    await asyncio.gather(turn, return_exceptions=True)
+    world.tms.gate = None
+    await world.crash()
+    await world.retries()
+    assert (await world.service.load(cid))["status"] == "resolved"
+    assert await events(world, cid) == ["REATTEMPT_SCHEDULED"]
 
 
 async def test_a_second_stop_repairs_what_the_first_could_not_do(world):
@@ -356,8 +374,9 @@ async def test_a_change_they_took_back_is_told_when_the_desk_has_left(world):
 
 async def test_a_desk_booking_replaces_only_the_visit(world):
     cid = await three_parts_with_the_tms_down(world)
-    world.tms.faults = []
-    await world.service.desk_action(cid, "reattempt", {**THURSDAY, "note": ""}, "ops")
+    async with world.before_any_retry():
+        world.tms.faults = []
+        await world.service.desk_action(cid, "reattempt", {**THURSDAY, "note": ""}, "ops")
     await world.retries()
     assert await events(world, cid) == [
         "ADDRESS_UPDATED", "PAYMENT_LINK_SENT", "REATTEMPT_SCHEDULED",

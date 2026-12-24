@@ -15,13 +15,16 @@ import hashlib
 import logging
 import re
 import secrets
+import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
-from contextlib import asynccontextmanager, nullcontext
+from contextlib import asynccontextmanager, nullcontext, suppress
 from datetime import datetime, timedelta
 from functools import partial
 from itertools import chain, repeat
+from math import ceil
 
+import psycopg
 from cryptography.fernet import Fernet
 
 from app import db, live, llm
@@ -32,17 +35,27 @@ from app.agent.slots import IST
 from app.agent.understand import understand
 from app.calls import Calls
 from app.config import settings
-from app.outbox import Outbox, is_same
+from app.outbox import MAY_LAND, Outbox, is_same
 from app.tms import LONGEST_WAIT, Tms, time_limit
 from app.whatsapp import WhatsApp
 
 log = logging.getLogger(__name__)
 
-RETRY_AFTER = [20, 60, 120, 300, 600, 900]  # seconds, for writes the TMS never answered
+# Seconds between the retries of a write. The third comes after 31, when a new wish no longer has to
+# wait for an old request to land (outbox.LANDS_WITHIN).
+RETRY_AFTER = [5, 10, 16, 30, 60, 120, 300, 600, 900]
 THEN_EVERY = 1800  # a person knows by now, but the write is still ours to finish
 TELL_A_PERSON_AFTER = timedelta(minutes=30)
 RETRY_WITHIN = 20  # seconds, because a customer who writes meanwhile has to wait for it
+FINISH_WITHIN = 40  # seconds, how much longer the test hook waits for a write to land
+TEST_IS_QUIET = 45  # seconds without a message, and the desk may step into a test chat
 CHAT_HOURS = range(9, 21)  # IST. We do not start or remind outside these.
+
+UNFINISHED = """
+select conversation_id as id from writes where status = 'pending' or not told
+union select conversation_id from messages where not handled
+union select id from conversations where memory->>'saving' = 'true'
+"""
 
 
 class Service:
@@ -57,9 +70,13 @@ class Service:
         self.stored: set[str] = set()  # tenants we know to be in the database
         self.locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self.due: dict[str, datetime] = {}
+        self.finish_within = 0 if transport else FINISH_WITHIN  # tests set their own
         self.wake = asyncio.Event()
         self.tasks: set[asyncio.Task] = set()
         self.finishing: dict[str, asyncio.Event] = {}  # chats somebody has to come back to
+        self.in_hand: set[int] = set()  # messages whose own request is still going to answer them
+        # What the test hook hears while it waits, one list for each request
+        self.listening: defaultdict[str, list[list[str]]] = defaultdict(list)
         self.hearing: Counter[str] = Counter()  # chats with a customer waiting for an answer
         self.stopping = False
 
@@ -69,11 +86,8 @@ class Service:
         self.stopping = False
         for c in await db.rows("select id, due_at from conversations where due_at is not null"):
             self.due[c["id"]] = c["due_at"]
-        for c in await db.rows(
-            """select conversation_id as id from writes where status = 'pending' or not told
-               union select conversation_id from messages where not handled
-               union select id from conversations where memory->>'saving' = 'true'"""
-        ):
+        late = f"select conversation_id from writes where {MAY_LAND}"
+        for c in await db.rows(f"{UNFINISHED} union {late}"):
             self.finish_later(c["id"])
         await self.whatsapp.start()
         await self.calls.start()
@@ -168,7 +182,7 @@ class Service:
                 return None  # someone already sorted it out, so leave the customer alone
 
             case, contact = _case(ndr_row), _contact(ndr_row, source)
-            chat = Chat(case, await self.brand(case.brand), Memory(), None, self.clock())
+            chat = Chat(case, await self.brand(case.brand, source), Memory(), None, self.clock())
             # The lock keeps a STOP in another chat from slipping in between the check and the
             # first message.
             async with self.locks[contact], db.transaction():
@@ -250,8 +264,9 @@ class Service:
         whatsapp_id: str | None = None,
         stored: Callable[[], None] = lambda: None,
     ) -> str | None:
-        """One customer message in, at most one reply out, after any TMS write is finished."""
+        """One customer message in, at most one reply to it out, after any TMS write is finished."""
         self.hearing[cid] += 1
+        mine = None
         try:
             with time_limit(LONGEST_WAIT):
                 c = await self.load(cid)
@@ -266,10 +281,42 @@ class Service:
                 stored()
                 if not message:
                     return None  # WhatsApp told us twice
+                mine = message["id"]
+                self.in_hand.add(mine)
                 async with self._turn(cid):
+                    await self._answer_older(cid, message)
                     return await self._answer(cid, message)
         finally:
             self.hearing[cid] -= 1
+            self.in_hand.discard(mine)
+
+    async def hear_out(self, cid: str, text: str) -> list[str]:
+        """For the test hook: everything we say until the writes are through. Normally that is one
+        answer. If the TMS was too slow, "I will message you" and what the retry then tells them."""
+        said: list[str] = []
+        self.listening[cid].append(said)
+        try:
+            if answer := await self.hear(cid, text):
+                said.append(answer)
+            with suppress(psycopg.Error):  # the answer above is worth more than a complete list
+                await self._finished(cid)
+            return said
+        finally:
+            self.listening[cid] = [other for other in self.listening[cid] if other is not said]
+
+    async def _finished(self, cid: str) -> None:
+        """Wait until nothing is left to write in this chat. If the TMS is still down by then, the
+        retries go on without anybody waiting."""
+        until = time.monotonic() + self.finish_within
+        while cid in self.finishing and time.monotonic() < until:
+            if not await db.row(f"select id from ({UNFINISHED}) u where id = %s", cid):
+                return
+            await asyncio.sleep(0.1)
+
+    def _also_said(self, cid: str, text: str | None) -> None:
+        """Something that answers no request, so the longest waiting one takes it along."""
+        if text and self.listening[cid]:
+            self.listening[cid][0].append(text)
 
     async def hear_soon(self, cid: str, text: str, **more) -> None:
         """For webhooks: returns once the message is stored, and answers after that."""
@@ -291,7 +338,34 @@ class Service:
                 self.finish_later(cid)
                 raise
 
+    async def _answer_older(self, cid: str, message: dict) -> None:
+        """Earlier messages whose turn broke off come first, or the "yes" that follows would agree
+        to a plan they had just changed."""
+        older = await db.rows(
+            """select * from messages where conversation_id = %s and not handled and id < %s
+               order by id""",
+            cid, message["id"],
+        )  # fmt: skip
+        for m in older:
+            if m["id"] not in self.in_hand:  # else its own request is about to answer
+                self._also_said(cid, await self._answer(cid, m))
+
     async def _answer(self, cid: str, message: dict) -> str | None:
+        try:
+            return await self._understand_and_act(cid, message)
+        except (psycopg.Error, OSError):  # the database is away, so a retry will do
+            raise
+        except Exception:
+            if self.stopping:  # our own connections are closing. The next start answers it
+                raise
+            # Trying again would break again, and hold up everything they write after it.
+            log.exception("could not handle a message in chat %s", _short(cid))
+            c = await self.load(cid)
+            chat = await self.agent(c)
+            answer = chat.ask_a_person("agent_failed")
+            return answer if await self._save(c, chat, answer, message=message["id"]) else None
+
+    async def _understand_and_act(self, cid: str, message: dict) -> str | None:
         c = await self.load(cid)
         if c["status"] == "opted_out" or c["superseded"]:
             await self._tick_off(cid, message=message["id"])
@@ -335,7 +409,7 @@ class Service:
         ndr = await db.row("select * from ndrs where id = %s", c["ndr"])
         case, memory = _case(ndr), Memory(**c["memory"])
         desk = Outbox(self, c, ndr, memory)
-        return Chat(case, await self.brand(case.brand), memory, desk, self.clock())
+        return Chat(case, await self.brand(case.brand, c["source"]), memory, desk, self.clock())
 
     async def _save(
         self, c: dict, chat: Chat, answer: str | None, *, message: int | None = None
@@ -355,8 +429,7 @@ class Service:
             await db.run("update writes set told = true where id = any(%s)", writes)
         if message:
             await db.run(
-                """update messages set handled = true
-                   where conversation_id = %s and id <= %s and not handled""",
+                "update messages set handled = true where conversation_id = %s and id = %s",
                 cid, message,
             )  # fmt: skip
 
@@ -499,7 +572,10 @@ class Service:
         )  # fmt: skip
         db.on_commit(lambda: live.publish(live.chat(cid), "event"))
 
-    async def brand(self, name: str) -> Brand:
+    async def brand(self, name: str, source: str) -> Brand:
+        """The desk login is public, so its settings must not change how a scripted test runs."""
+        if source == "eval":
+            return Brand()
         row = await db.row("select * from brands where name = %s", name)
         if not row:
             return Brand()
@@ -527,13 +603,30 @@ class Service:
 
     # The desk
 
+    async def test_running(self, cid: str) -> int:
+        """Seconds until the desk may touch this chat, or 0. Anybody can sign in to the demo desk,
+        and nobody should be able to silence the agent in the middle of a scripted test."""
+        c = await db.row(
+            """select c.source, c.status, greatest(c.created_at, max(m.at)) as last from conversations c
+               left join messages m on m.conversation_id = c.id where c.id = %s group by c.id""",
+            cid,
+        )
+        # Booked is not over: the test reads the parcel next, or its customer changes their mind.
+        if not c or c["source"] != "eval" or c["status"] in ("human", "opted_out"):
+            return 0
+        if self.hearing[cid]:
+            return TEST_IS_QUIET
+        return max(0, ceil(TEST_IS_QUIET - (self.clock() - c["last"]).total_seconds()))
+
     async def take_over(self, cid: str, who: str) -> None:
         async with self._turn(cid):
             await self._change_hands(await self.load(cid), "human", "desk_took_over", who)
 
     async def release(self, cid: str, who: str) -> None:
         async with self._turn(cid):
-            await self._change_hands(await self.load(cid), "open", "back_to_agent", who)
+            c = await self.load(cid)
+            if c["status"] == "human":
+                await self._change_hands(c, "open", "back_to_agent", who)
 
     async def _change_hands(self, c: dict, status: str, event: str, who: str) -> None:
         m = Memory(**c["memory"])
@@ -710,6 +803,9 @@ class Service:
                     continue
                 except TimeoutError:
                     pass
+                if self.hearing[cid]:  # that turn may be sending the write, so come back soon after
+                    waits = _waits()
+                    continue
                 try:
                     # One at a time, or a crowd of them would use up each other's calls.
                     async with self.locks["catching up"]:
@@ -730,13 +826,14 @@ class Service:
             )
             if not self.hearing[cid]:  # else their own request is about to answer
                 for message in unheard:
-                    await self._answer(cid, message)
+                    self._also_said(cid, await self._answer(cid, message))
             c = await self.load(cid)
             chat = await self.agent(c)
             results = await chat.desk.work()
             pending = await db.row(
-                """select min(created_at) as since from writes
-                   where conversation_id = %s and status = 'pending'""",
+                f"""select min(created_at) filter (where status = 'pending') as since,
+                           count(*) filter (where {MAY_LAND}) as may_land
+                    from writes where conversation_id = %s""",
                 cid,
             )
             since = pending["since"]
@@ -744,8 +841,11 @@ class Service:
                 await self._tick_off(cid, chat.desk.heard)
             elif results or chat.m.saving:
                 too_slow = since is not None and since < self.clock() - TELL_A_PERSON_AFTER
-                await self._save(c, chat, chat.heard_late(results, too_slow=too_slow))
-            return since is None and not (unheard and self.hearing[cid])
+                news = chat.heard_late(results, too_slow=too_slow)
+                if await self._save(c, chat, news):
+                    self._also_said(cid, news)
+            nothing_left = since is None and not pending["may_land"]
+            return nothing_left and not (unheard and self.hearing[cid])
 
 
 def _waits():
@@ -755,6 +855,9 @@ def _waits():
 def _short(cid: str) -> str:
     """For the logs. The whole id is the link to the chat."""
     return cid[:6]
+
+
+NO_ADDRESS = dict.fromkeys(("line1", "landmark", "city", "pincode"), "")
 
 
 def _case(ndr: dict) -> Case:
@@ -767,7 +870,7 @@ def _case(ndr: dict) -> Case:
         item=ndr["item"],
         amount=int(ndr["cod_amount"]),
         language=ndr["language"],
-        address=ndr["address"],
+        address={**NO_ADDRESS, **{k: v for k, v in ndr["address"].items() if v is not None}},
         prepaid=ndr["payment_mode"] != "COD",
         failed_at=ndr["failed_at"],
         status=ndr["tms_status"],

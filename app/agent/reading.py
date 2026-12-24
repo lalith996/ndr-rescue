@@ -11,6 +11,8 @@ class Reading:
     no: bool = False
     only_no: bool = False  # a no and nothing else
     only_ok: bool = False  # "ok", "theek hai, thanks": may just mean "I heard you"
+    says_yes: bool = False  # has a "yes" or a "book it" in it, not just "sure" or "great"
+    nods: bool = False  # "haan theek hai": the yes comes with an "ok" and without an order
     question: bool = False
     # Wants, in the customer's words: any of
     # deliver, refuse, not_ordered, prepaid, cash, human, wrong_number, received, never_came,
@@ -27,6 +29,12 @@ class Reading:
     address: dict[str, str] = field(default_factory=dict)
     swap: tuple[str, str] | None = None  # "flat 19 not 9": ("9", "19")
     clock: str | None = None  # "after 7 pm", in their words
+    closed: str | None = None  # "after 9 pm", nobody delivers then: the slot closest to it
+    condition: str | None = None  # call | other: "call first or don't come", "only if ..."
+    hedged: bool = False  # a refusal with more in it: an "if", a story, or only Gemini heard it
+    vague: bool = False  # more words in it than we know. An "ok" to our answer proves little
+    pause: bool = False  # "don't book it yet"
+    hold: bool = False  # starts with a "wait" or "one second"
     note: str | None = None  # for the courier: "call before coming"
     opt_out: bool = False
     maybe_stop: bool = False  # mentions stopping, but also wants something from us
@@ -63,6 +71,7 @@ class Reading:
             slot=meaning.get("slot"),
             opt_out=meaning.get("opt_out", False),
             clear=clear,
+            says_yes=clear,
             source=meaning["by"],
         )
 

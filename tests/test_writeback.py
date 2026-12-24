@@ -2,13 +2,16 @@
 
 import asyncio
 from datetime import timedelta
+from itertools import accumulate
 
+import httpx
 import psycopg
 import pytest
 
-from app import db
-from app.agent.chat import Memory
-from app.outbox import Outbox
+from app import db, service
+from app.agent.chat import Chat, Memory
+from app.main import app
+from app.outbox import LANDS_WITHIN, Outbox
 
 BOOK = ("tomorrow evening", "yes")
 WANTED = {"date": "2026-12-23", "slot": "evening"}
@@ -287,3 +290,415 @@ async def test_a_booked_chat_is_never_asked_for_a_day_again(world):
     await world.service.release(cid, "ops")
     c = await world.service.load(cid)
     assert (c["status"], c["due_at"]) == ("resolved", None)
+
+
+# The test hook answers when the write is finished
+
+
+async def test_the_hook_waits_for_a_write_that_needed_a_retry(world):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    world.service.finish_within = 3
+    world.tms.faults = DOWN * 2
+    said = await world.say(cid, "yes")
+    # Whoever reads the shipment right after this answer sees the booking.
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+    assert len(said) == 2 and "booked" in said[1]
+    assert (await world.service.load(cid))["status"] == "resolved"
+
+
+async def test_the_hook_does_not_wait_for_ever(world):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    world.service.finish_within = 0.2
+    world.tms.faults = ["500"] * 5000
+    said = await world.say(cid, "yes")
+    assert len(said) == 1 and "booked" not in said[0]
+    world.tms.faults = []
+    await world.retries()
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+
+
+async def test_the_hook_waits_for_an_opt_out_too(world):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb)
+    world.service.finish_within = 3
+    world.tms.faults = DOWN
+    said = await world.say(cid, "STOP")
+    assert len(said) == 1 and world.tms.shipments[awb]["opted_out"]
+
+
+async def test_a_pincode_we_could_not_check_is_not_called_fine(world):
+    awb = world.tms.add("ADDRESS_ISSUE")
+    cid, _ = await world.chat(awb)
+    world.tms.read_faults = ["500"] * 5
+    said = await world.say(cid, ADDRESS_A)
+    assert "could not check yet if we deliver to 400021" in " ".join(said)
+    checked = await db.row(
+        "select detail from events where conversation_id = %s and kind = 'pincode_checked'", cid
+    )
+    assert checked["detail"]["result"] == "unknown"
+    await world.say(cid, "yes")  # the TMS checks it again with the address
+    assert world.tms.events(awb) == ["ADDRESS_UPDATED"]
+
+
+async def test_the_hook_does_not_wait_when_all_is_done(world, monkeypatch):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    world.service.finish_within = 60
+    # The timer that would come back to this write is still running after it has landed.
+    monkeypatch.setattr(world.service, "_finish_later", lambda _: asyncio.sleep(60))
+    async with asyncio.timeout(2):
+        said = await world.say(cid, "yes")
+    assert len(said) == 1 and world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+
+
+async def test_stop_while_we_look_at_the_parcel_books_nothing(world):
+    """The TMS is slow, nothing is sent yet, and the customer has had enough."""
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    world.tms.read_gate = asyncio.Event()
+    yes = asyncio.create_task(world.service.hear(cid, "yes"))
+    await asyncio.sleep(0.05)
+    stop = asyncio.create_task(world.service.hear(cid, "STOP"))
+    await asyncio.sleep(0.05)
+    world.tms.read_gate.set()
+    await asyncio.gather(yes, stop)
+    await world.retries()
+    assert world.tms.events(awb) == ["CUSTOMER_OPTED_OUT"]
+
+
+async def test_stop_between_two_tries_books_nothing(world):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    real, stops = world.tms.handle_async_request, []
+
+    async def handle(request):
+        if request.url.path.endswith("/reattempt") and not stops:
+            stops.append(asyncio.create_task(world.service.hear(cid, "STOP")))
+            await asyncio.sleep(0.05)
+            return httpx.Response(500, json={})
+        return await real(request)
+
+    world.tms.handle_async_request = handle
+    await world.service.hear(cid, "yes")
+    await asyncio.gather(*stops)
+    await world.retries()
+    assert world.tms.events(awb) == ["CUSTOMER_OPTED_OUT"]
+
+
+async def test_a_message_that_broke_off_comes_before_the_next_one(world, monkeypatch):
+    """ "No, make it Thursday morning" got lost in a database error. Then they write "yes"."""
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    answer = world.service._answer
+
+    async def broken(*_):
+        raise psycopg.OperationalError("connection lost")
+
+    async with world.before_any_retry():
+        monkeypatch.setattr(world.service, "_answer", broken)
+        with pytest.raises(psycopg.OperationalError):
+            await world.service.hear(cid, "no, make it Thursday morning")
+        monkeypatch.setattr(world.service, "_answer", answer)
+        said = await world.say(cid, "yes")
+    assert "Thursday" in said[0] and "booked for Thursday" in said[1]
+    assert world.tms.shipments[awb]["next_attempt"] == {"date": "2026-12-24", "slot": "morning"}
+
+
+def no_answer(world, ending: str, times: int = 5) -> list[httpx.Request]:
+    """The first tries get no answer. The TMS may still be working on them, so a test can let one
+    of them land later."""
+    real, late = world.tms.handle_async_request, []
+
+    async def handle(request):
+        if request.url.path.endswith(ending) and len(late) < times:
+            late.append(request)
+            raise httpx.ReadTimeout("no answer", request=request)
+        return await real(request)
+
+    world.tms.handle_async_request = handle
+    return late
+
+
+async def change_of_mind(
+    world, reason: str, ending: str, *turns: str, lands: bool, before: tuple = ()
+) -> str:
+    """Nothing comes back for the first wish, then they want something else. Returns the AWB."""
+    awb = world.tms.add(reason)
+    cid, _ = await world.chat(awb, *before)
+    events = world.tms.events(awb)
+    late = no_answer(world, ending)
+    async with world.before_any_retry():
+        for text in turns:
+            await world.say(cid, text)
+        assert world.tms.events(awb) == events  # the new wish waits for the old one
+        if lands:
+            await world.tms.handle_async_request(late[0])
+    world.now += timedelta(seconds=31)
+    await world.retries()
+    return awb
+
+
+async def last_words(awb: str) -> str:
+    said = await db.rows(
+        """select m.text from messages m join conversations c on c.id = m.conversation_id
+           join ndrs n on n.id = c.ndr where n.awb = %s and m.sender = 'agent' order by m.id""",
+        awb,
+    )
+    return said[-1]["text"]
+
+
+THURSDAY_INSTEAD = (*BOOK, "no, make it Thursday morning", "yes")
+
+
+async def test_a_booking_that_lands_late_is_not_booked_twice(world):
+    """Every try for Wednesday timed out, and they want Thursday now. The TMS may still be working
+    on Wednesday, so we give it half a minute and look again before we send Thursday."""
+    awb = await change_of_mind(
+        world, "CUSTOMER_NOT_REACHABLE", "/reattempt", *THURSDAY_INSTEAD, lands=True
+    )
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+    assert world.tms.shipments[awb]["next_attempt"]["date"] == "2026-12-23"
+    assert "booked for tomorrow (Wednesday, 23 Dec)" in await last_words(awb)
+
+
+async def test_if_the_old_booking_never_lands_the_new_one_goes_out(world):
+    awb = await change_of_mind(
+        world, "CUSTOMER_NOT_REACHABLE", "/reattempt", *THURSDAY_INSTEAD, lands=False
+    )
+    assert world.tms.shipments[awb]["next_attempt"] == {"date": "2026-12-24", "slot": "morning"}
+
+
+WANTS_IT_AFTER_ALL = ("I don't want it, send it back", "yes", "no wait, I want it, deliver tomorrow evening", "yes")  # fmt: skip
+
+
+async def test_no_delivery_is_promised_on_a_parcel_that_goes_back(world):
+    """The return went through after all. Then "booked for tomorrow" would be a lie."""
+    awb = await change_of_mind(
+        world, "CUSTOMER_NOT_REACHABLE", "/rto", *WANTS_IT_AFTER_ALL, lands=True
+    )
+    assert world.tms.events(awb) == ["RTO_CONFIRMED"]
+    assert "A person will reply" in await last_words(awb)
+
+
+async def test_the_delivery_goes_out_if_the_return_never_lands(world):
+    awb = await change_of_mind(
+        world, "CUSTOMER_NOT_REACHABLE", "/rto", *WANTS_IT_AFTER_ALL, lands=False
+    )
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+
+
+async def test_the_newest_address_is_the_last_one_the_tms_gets(world):
+    turns = (ADDRESS_A, "yes", ADDRESS_B, "yes")
+    awb = await change_of_mind(world, "ADDRESS_ISSUE", "/address", *turns, lands=True)
+    assert world.tms.shipments[awb]["address"]["pincode"] == "560038"
+    assert "address is updated" in await last_words(awb)
+
+
+async def state(awb: str) -> tuple[str, str | None]:
+    c = await db.row(
+        "select status, handoff_reason from conversations c join ndrs n on n.id = c.ndr where awb = %s",
+        awb,
+    )
+    return c["status"], c["handoff_reason"]
+
+
+SEND_BACK = ("I don't want it, send it back", "yes")
+BY_HAND = ("human", "landed_late")
+
+
+@pytest.mark.parametrize(
+    "reason, ending, turns, landed",
+    [
+        # No new write follows, because the delivery was booked before
+        ("CUSTOMER_NOT_REACHABLE", "/rto", ("no wait, I want it, please deliver", "ok thanks"), "RTO_CONFIRMED"),
+        # No payment link and no "address is updated" on a parcel that goes back
+        ("CUSTOMER_REFUSED", "/rto", ("no wait, I want it, I will pay online, deliver tomorrow evening", "yes"), "RTO_CONFIRMED"),
+        ("CUSTOMER_REFUSED", "/rto", (f"no wait, I want it. deliver tomorrow evening to {ADDRESS_B}", "yes"), "RTO_CONFIRMED"),
+    ],
+)  # fmt: skip
+async def test_a_return_that_lands_late_goes_to_a_person(world, reason, ending, turns, landed):
+    before = BOOK if turns[-1] == "ok thanks" else ()
+    turns = (*SEND_BACK, *turns)
+    awb = await change_of_mind(world, reason, ending, *turns, lands=True, before=before)
+    assert world.tms.events(awb)[-1] == landed
+    assert "PAYMENT_LINK_SENT" not in world.tms.events(awb)
+    assert await state(awb) == BY_HAND
+    assert "went through after all" in await last_words(awb)
+
+
+async def test_nothing_is_booked_to_an_address_they_took_back(world):
+    turns = (f"my address is {ADDRESS_A}", "yes", "no", "right address", "tomorrow evening", "yes")
+    awb = await change_of_mind(world, "CUSTOMER_NOT_REACHABLE", "/address", *turns, lands=True)
+    assert "REATTEMPT_SCHEDULED" not in world.tms.events(awb)
+    assert await state(awb) == BY_HAND
+
+
+async def test_no_cash_is_asked_for_when_the_online_switch_lands_late(world):
+    turns = ("I will pay online, deliver tomorrow evening", "yes", "no, I will pay cash", "yes")
+    awb = await change_of_mind(world, "COD_NOT_READY", "/payment-mode", *turns, lands=True)
+    assert await state(awb) == BY_HAND
+    assert "399" not in await last_words(awb)
+
+
+async def test_back_to_the_first_address_is_a_third_write(world):
+    """A is saved, B gets no answer, then A again. B may still land, so A has to go out once more."""
+    turns = (ADDRESS_B, "yes", ADDRESS_A, "yes")
+    awb = await change_of_mind(
+        world, "ADDRESS_ISSUE", "/address", *turns, lands=True, before=(ADDRESS_A, "yes")
+    )
+    assert world.tms.shipments[awb]["address"]["pincode"] == "400021"
+    assert "address is updated" in await last_words(awb)
+
+
+async def test_they_hear_about_a_booking_they_wanted_to_wait_with(world):
+    turns = (*BOOK, "wait, don't book it yet")
+    awb = await change_of_mind(world, "CUSTOMER_NOT_REACHABLE", "/reattempt", *turns, lands=True)
+    assert "booked for tomorrow (Wednesday, 23 Dec)" in await last_words(awb)
+    assert await state(awb) == ("resolved", None)
+
+
+async def test_a_slot_that_closed_while_we_tried_is_not_booked_twice(world):
+    """Today's evening closes between the "yes" and the retry, so we offer tomorrow. Then today's
+    booking lands."""
+    world.now = world.now.replace(hour=19, minute=59, second=57)
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "today evening")
+    late = no_answer(world, "/reattempt")
+    async with world.before_any_retry():
+        await world.say(cid, "yes")
+        world.now += timedelta(seconds=5)
+    while (await db.row("select status from writes"))["status"] == "pending":
+        await asyncio.sleep(0.01)
+    async with world.before_any_retry():
+        await world.say(cid, "yes")
+        await world.tms.handle_async_request(late[0])
+    world.now += timedelta(seconds=31)
+    await world.retries()
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+    assert await state(awb) == ("human", "booked_elsewhere")
+
+
+async def test_after_a_restart_we_still_look_if_the_old_request_landed(world):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, *BOOK)
+    late = no_answer(world, "/rto")
+    async with world.before_any_retry():
+        for text in (*SEND_BACK, "no wait, I want it, please deliver"):
+            await world.say(cid, text)
+        await world.service.stop()
+    await world.tms.handle_async_request(late[0])
+    world.now += timedelta(seconds=31)
+    await world.crash()
+    await world.retries()
+    assert await state(awb) == BY_HAND
+
+
+async def test_once_the_tms_has_answered_nothing_is_on_its_way(world):
+    awb = world.tms.add("ADDRESS_ISSUE")
+    no_answer(world, "/address", times=1)
+    await world.chat(awb, ADDRESS_A, "yes")
+    assert world.tms.events(awb) == ["ADDRESS_UPDATED"]
+    assert not await db.rows("select 1 from writes where unanswered_at is not null")
+
+
+async def test_a_restart_does_not_forget_a_request_on_its_way(world):
+    """The process died while the TMS was working on Wednesday. They write "Thursday" before our
+    first retry, and Wednesday lands after that."""
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    real, late = world.tms.handle_async_request, []
+
+    async def handle(request):
+        if request.url.path.endswith("/reattempt") and not late:
+            late.append(request)
+            await asyncio.sleep(60)
+        return await real(request)
+
+    world.tms.handle_async_request = handle
+    turn = asyncio.create_task(world.service.hear(cid, "yes"))
+    while not late:
+        await asyncio.sleep(0.01)
+    turn.cancel()
+    await asyncio.gather(turn, return_exceptions=True)
+    await world.service.stop()
+    world.service = app.state.service = world._service()
+    async with world.before_any_retry():
+        await world.service.start()
+        for text in ("no, make it Thursday morning", "yes"):
+            await world.say(cid, text)
+    await real(late[0])
+    world.now += timedelta(seconds=31)
+    await world.retries()
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+
+
+def test_the_hook_waits_long_enough_for_a_wish_that_was_held_back():
+    looks = list(accumulate(service.RETRY_AFTER))
+    first = next(at for at in looks if at > LANDS_WITHIN.total_seconds())
+    assert first < service.FINISH_WITHIN
+
+
+async def test_one_message_that_breaks_us_does_not_block_the_chat(world, monkeypatch):
+    """A bug of ours. A person gets the chat, and nothing is tried again and again."""
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    hear = Chat.hear
+
+    async def broken(chat, reading):
+        if "human" not in chat.m.status and reading.day:
+            raise KeyError("line1")
+        return await hear(chat, reading)
+
+    monkeypatch.setattr(Chat, "hear", broken)
+    said = await world.say(cid, "no, on Thursday")
+    assert "A person will reply" in said[0]
+    assert await world.say(cid, "yes") == []  # they had changed something, so this books nothing
+    c = await world.service.load(cid)
+    assert (c["status"], c["handoff_reason"]) == ("human", "agent_failed")
+    assert not await db.rows("select 1 from messages where not handled")
+    assert not world.service.finishing and world.tms.events(awb) == []
+
+
+@pytest.mark.parametrize("line", [{}, {"line1": None}])
+async def test_a_parcel_without_a_street_can_be_rescued(world, line):
+    awb = world.tms.add("ADDRESS_ISSUE", address={**line, "city": "Mumbai", "pincode": "400013"})
+    turns = ("the pincode is wrong", "400021", "Flat 9, Lake Road, near City Mall", "yes")
+    await world.chat(awb, *turns)
+    assert world.tms.shipments[awb]["address"]["line1"] == "Flat 9, Lake Road"
+
+
+async def test_the_retry_comes_soon_after_a_turn_that_took_long(world, monkeypatch):
+    """The short waits are for the TMS, not for a turn that still runs."""
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+    monkeypatch.setattr(service, "RETRY_AFTER", [0.05, 0.1, 30])
+    world.service.transport = None  # so that the waits above count
+    world.service.finish_within = 1
+    world.tms.gate = asyncio.Event()
+    asyncio.get_running_loop().call_later(0.4, world.tms.gate.set)
+    world.tms.faults = DOWN
+    said = await world.say(cid, "yes")
+    assert "booked" in said[-1]
+    assert world.tms.events(awb) == ["REATTEMPT_SCHEDULED"]
+
+
+async def test_two_messages_at_once_get_one_answer_each(world):
+    cid, _ = await world.chat(world.tms.add(), "tomorrow evening")
+    booked, amount = await asyncio.gather(
+        world.say(cid, "yes"), world.say(cid, "how much do I have to pay?")
+    )
+    assert len(booked) == len(amount) == 1
+    assert "booked" in booked[0] and "399" in amount[0]
+
+
+async def test_the_answer_is_not_lost_when_the_database_fails_after_it(world, monkeypatch):
+    awb = world.tms.add()
+    cid, _ = await world.chat(awb, "tomorrow evening")
+
+    async def broken(*_):
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(world.service, "_finished", broken)
+    assert "booked" in (await world.say(cid, "yes"))[0]

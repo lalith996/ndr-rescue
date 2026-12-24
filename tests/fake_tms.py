@@ -32,6 +32,7 @@ class FakeTms(httpx.AsyncBaseTransport):
         self.retry_after = "0"
         self.known_keys: set[str] | None = None  # None accepts every API key
         self.gate: asyncio.Event | None = None  # when set, writes wait here
+        self.read_gate: asyncio.Event | None = None  # and reads here
 
     def add(self, reason="CUSTOMER_NOT_REACHABLE", language="en", **extra) -> str:
         n = len(self.ndrs) + 1
@@ -80,6 +81,8 @@ class FakeTms(httpx.AsyncBaseTransport):
         if self.known_keys is not None and api_key not in self.known_keys:
             return _error(401, "UNAUTHORIZED")
         if request.method == "GET":
+            if self.read_gate:
+                await self.read_gate.wait()
             if self.read_faults and (fault := self.read_faults.pop(0)) != "ok":
                 return self._fault(fault)
             return self._read(path, request.url.params)

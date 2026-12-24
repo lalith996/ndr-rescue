@@ -97,6 +97,20 @@ async def test_we_never_write_first_and_ignore_strangers(world):
     assert world.channels.sent == []
 
 
+async def test_a_second_phone_cannot_take_over_a_chat(world):
+    """The desk shows the id of every chat, and its login is public."""
+    cid, kavya, stranger = await live_chat(world), Phone(world), Phone(world, "919800000001")
+    await kavya.say(f"My delivery chat: {cid}")
+    assert await stranger.say(f"My delivery chat: {cid}") == []
+    assert await stranger.say("STOP") == []
+    assert "Is that right?" in (await kavya.say("tomorrow evening"))[0]
+
+
+async def test_a_scripted_test_cannot_be_continued_on_whatsapp(world):
+    cid, _ = await world.chat(world.tms.add(), "tomorrow evening")
+    assert await Phone(world).say(f"My delivery chat: {cid}") == []
+
+
 async def test_the_number_is_stored_encrypted_and_not_on_the_timeline(world):
     cid = await live_chat(world)
     await Phone(world).say(cid)

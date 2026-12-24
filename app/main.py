@@ -2,6 +2,7 @@ import asyncio
 import hmac
 import logging
 import re
+import time
 import traceback
 from contextlib import asynccontextmanager
 
@@ -94,7 +95,23 @@ async def bad_input(request: Request, error: RequestValidationError) -> JSONResp
 
 @app.api_route("/healthz", methods=["GET", "HEAD"])
 async def healthz() -> dict:
-    return {"ok": True}  # does not touch the database, so Neon can sleep
+    """Is the process alive? Render asks every few seconds, so this leaves Neon asleep."""
+    return {"ok": True}
+
+
+@app.api_route("/readyz", methods=["GET", "HEAD"])
+async def readyz(request: Request) -> JSONResponse:
+    """Can it do its work? Wakes the database if it sleeps, which takes about a second."""
+    guard.limit_calls(f"ready:{guard.caller(request)}", 60)
+    started = time.monotonic()
+    try:
+        async with asyncio.timeout(10):
+            await db.row("select 1 from conversations limit 1")
+    except Exception as e:  # whatever it is, the answer is no
+        logging.getLogger(__name__).warning("database not ready: %s", type(e).__name__)
+        return JSONResponse({"ok": False, "database": "down"}, 503)
+    ms = round((time.monotonic() - started) * 1000)
+    return JSONResponse({"ok": True, "database": "up", "ms": ms})
 
 
 @app.post("/webhooks/tms/{secret}", status_code=202)

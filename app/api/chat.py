@@ -70,8 +70,11 @@ async def read_chat(cid: str, request: Request) -> dict:
 async def send(cid: str, body: Incoming, request: Request) -> dict:
     limit_calls(f"chat:{cid}", 30)
     service = request.app.state.service
-    if not await service.load(cid):
+    c = await service.load(cid)
+    if not c:
         raise HTTPException(404, "This chat does not exist")
+    if c["source"] == "eval":
+        raise HTTPException(403, "This chat belongs to a scripted test")
     return {"reply": await service.hear(cid, body.text)}
 
 
