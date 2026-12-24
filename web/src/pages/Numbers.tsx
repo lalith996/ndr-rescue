@@ -21,12 +21,14 @@ type Metrics = {
   never_came: number;
   tms: { writes: number; done: number; recovered: number; pending: number; blocked: number };
   usage: { messages: number; heard: number; llm_calls: number; tokens_in: number; tokens_out: number };
+  calls: { made: number; answered: number; minutes: number };
   cost: {
     whatsapp: number;
+    calls: number;
     gemini: number;
     per_rescue: number | null;
     freight_saved: number;
-    assumptions: { whatsapp_rupees: number; rupees_per_dollar: number; gemini_in: number; gemini_out: number; rto_rupees: number };
+    assumptions: { whatsapp_rupees: number; rupees_per_dollar: number; gemini_in: number; gemini_out: number; call_rupees: number; rto_rupees: number };
   };
 };
 
@@ -82,13 +84,15 @@ export function Numbers() {
             <dd className="ledger-main">{m.cost.per_rescue === null ? "–" : rupees(m.cost.per_rescue, 2)}</dd>
             <dt>{m.usage.messages} messages at {rupees(a.whatsapp_rupees, 3)}</dt>
             <dd>{rupees(m.cost.whatsapp, 2)}</dd>
+            <dt>{m.calls.minutes} call minutes at {rupees(a.call_rupees)}</dt>
+            <dd>{rupees(m.cost.calls, 2)}</dd>
             <dt>{m.usage.llm_calls} Gemini calls</dt>
             <dd>{rupees(m.cost.gemini, 2)}</dd>
             <dt>Return freight avoided if all are delivered</dt>
             <dd>{rupees(m.cost.freight_saved)}</dd>
           </dl>
           <p className="quiet">
-            Assumes the top WhatsApp utility rate quoted for India, ₹{a.rupees_per_dollar} to a dollar, Gemini at $
+            Assumes the top WhatsApp utility rate quoted for India, Twilio’s rate for an Indian mobile with speech, ₹{a.rupees_per_dollar} to a dollar, Gemini at $
             {a.gemini_in.toFixed(2)} in and ${a.gemini_out.toFixed(2)} out per million tokens, and {rupees(a.rto_rupees)} per return.
           </p>
         </section>
@@ -103,6 +107,7 @@ export function Numbers() {
           <Fact name="Going back to seller" value={m.returned} />
           <Fact name="Said STOP" value={m.opted_out} />
           <Fact name="Say the courier never came" value={m.never_came} />
+          <Fact name="Calls answered" value={`${m.calls.answered} of ${m.calls.made}`} />
         </dl>
       </section>
 

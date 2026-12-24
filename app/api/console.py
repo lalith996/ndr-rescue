@@ -130,7 +130,9 @@ async def conversation(cid: str, request: Request) -> dict:
                   n.brand, n.reason, n.remark, n.customer_name, right(n.phone, 4) as phone_end,
                   n.address, n.item, n.payment_mode, n.cod_amount::int as amount, n.attempt_no,
                   n.failed_at, n.tms_status, n.next_attempt, n.phone,
-                  exists (select 1 from whatsapp where conversation_id = c.id) as on_whatsapp
+                  exists (select 1 from whatsapp where conversation_id = c.id) as on_whatsapp,
+                  coalesce((select calls from brands where name = n.brand), false)
+                      or c.source = 'demo' as calls_if_silent
            from conversations c join ndrs n on n.id = c.ndr where c.id = %s""",
         cid,
     )

@@ -41,7 +41,7 @@ export const SOURCES: Record<string, string> = {
 };
 
 export const HANDOFFS: Record<string, string> = {
-  no_reply: "No reply after one reminder",
+  no_reply: "Did not reply",
   asked_for_person: "Asked for a person",
   change_after_booking: "Wants to change a booked slot",
   change_while_saving: "Changed their mind while the TMS was slow",

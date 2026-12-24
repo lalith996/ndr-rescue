@@ -160,7 +160,8 @@ function Facts({ c }: { c: Conversation }) {
         <dt>Chat</dt>
         <dd>
           {LANGS[c.lang]}, {SOURCES[c.source].toLowerCase()}
-          {c.due_at && <small>{c.reminded_at ? "Goes to the desk" : "Reminder goes out"} at {when(c.due_at)}</small>}
+          {c.on_whatsapp && ", on WhatsApp"}
+          {c.due_at && <small>{nextStep(c)} at {when(c.due_at)}</small>}
           <small>
             <a href={`/c/${c.id}`} target="_blank" rel="noreferrer">
               Open the customer’s side
@@ -172,8 +173,15 @@ function Facts({ c }: { c: Conversation }) {
   );
 }
 
+/** What happens by itself if the customer stays silent. */
+function nextStep(c: Conversation) {
+  if (!c.reminded_at) return "Reminder goes out";
+  const called = c.events.some((e) => e.kind === "call_started");
+  return c.calls_if_silent && !called ? "We call them" : "Goes to the desk";
+}
+
 function Actions({ c, busy, act }: { c: Conversation; busy: boolean; act: (path: string, body: unknown) => Promise<boolean> }) {
-  const [open, setOpen] = useState<"" | "reattempt" | "prepaid" | "rto">("");
+  const [open, setOpen] = useState<"" | "reattempt" | "prepaid" | "rto" | "call">("");
   const days = bookableDays();
   const [date, setDate] = useState(days[0]);
   const [slot, setSlot] = useState("evening");
@@ -193,6 +201,17 @@ function Actions({ c, busy, act }: { c: Conversation; busy: boolean; act: (path:
             <button className="button button-quiet" onClick={() => setOpen("prepaid")}>Send payment link</button>
           )}
           <button className="button button-quiet" onClick={() => setOpen("rto")}>Return to seller</button>
+          {c.can_call && (
+            <button className="button button-quiet" onClick={() => setOpen("call")}>Let the assistant call</button>
+          )}
+        </div>
+      )}
+      {open === "call" && (
+        <div className="action-form">
+          <p>Calls this customer now and offers the same choices as the chat. The keys they press show up here.</p>
+          <button className="button" disabled={busy} onClick={async () => (await act("call", undefined)) && setOpen("")}>
+            Call now
+          </button>
         </div>
       )}
       {open === "reattempt" && (

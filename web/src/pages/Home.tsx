@@ -58,6 +58,10 @@ export function Home() {
               <dd>“kal shaam ko bhej do”, “பார்சல் வேண்டாம்”, “पता बदलना है” or just “STOP”</dd>
             </div>
             <div>
+              <dt>If they do not reply</dt>
+              <dd>they get one reminder and, if the seller wants it, one call they answer with a few keys</dd>
+            </div>
+            <div>
               <dt>The desk gets</dt>
               <dd>only the chats that need a person, with everything that happened so far</dd>
             </div>

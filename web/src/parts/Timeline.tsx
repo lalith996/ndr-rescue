@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LogEvent, Shipment } from "../api";
-import { ACTIONS, OUTCOMES, REASONS, day, handoff, when } from "../labels";
+import { ACTIONS, OUTCOMES, REASONS, day, duration, handoff, when } from "../labels";
 
 const TMS_EVENTS: Record<string, string> = {
   DELIVERY_FAILED: "Delivery failed",
@@ -29,6 +29,21 @@ const INTENTS: Record<string, string> = {
   where: "asks where it is",
   charges: "asks about charges",
   off_topic: "off topic",
+  right_address: "says the address is right",
+  not_text: "sent something we cannot read",
+};
+
+const CALLS: Record<string, string> = {
+  completed: "Call ended",
+  busy: "The line was busy",
+  "no-answer": "Nobody answered the call",
+  failed: "The call did not go through",
+  canceled: "Call stopped before it was answered",
+};
+
+const READ_BY: Record<string, string> = {
+  key: "From a key they pressed on the call",
+  "rules and gemini": "Read by Gemini, from a masked copy",
 };
 
 type Row = { tone?: "good" | "warn" | "bad"; title: ReactNode; more?: ReactNode };
@@ -43,7 +58,7 @@ function describe({ kind, detail: d }: LogEvent): Row {
       const words = String(d.intent ?? "").split(", ").map((w) => (w === "yes" || w === "no" ? `“${w}”` : INTENTS[w])).filter(Boolean);
       if (d.day || d.slot) words.push([d.day && day(d.day), d.slot].filter(Boolean).join(", "));
       if (d.address_parts) words.push(`gave ${String(d.address_parts).replace("line1", "house and street")}`);
-      return { title: words.length ? `Understood: ${words.join("; ")}` : "Message not understood", more: String(d.read_by).includes("gemini") && "Read by Gemini, from a masked copy" };
+      return { title: words.length ? `Understood: ${words.join("; ")}` : "Message not understood", more: READ_BY[d.read_by] };
     }
     case "courier_never_came":
       return { tone: "warn", title: "Customer says the courier never came", more: "Counted on the Numbers page as a possible fake attempt" };
@@ -63,7 +78,21 @@ function describe({ kind, detail: d }: LogEvent): Row {
     case "double_booking_blocked":
       return { tone: "warn", title: "Second booking blocked", more: "A re-attempt already exists for this failed delivery" };
     case "reminder_sent":
-      return { title: "Reminder sent", more: "The only one. No reply after this goes to the desk" };
+      return { title: "Reminder sent", more: "The only one they get" };
+    case "call_started":
+      return { title: d.by ? `${d.by} let the assistant call` : "No reply, so we call them", more: d.way === "browser" && "Rings in the browser, because this is a demo" };
+    case "call_answered":
+      return { title: "They picked up" };
+    case "call_ended":
+      return {
+        tone: d.how === "completed" ? undefined : "warn",
+        title: CALLS[d.how] ?? `Call ended: ${d.how}`,
+        more: d.why ?? (d.seconds !== undefined && `After ${duration(d.seconds)}`),
+      };
+    case "whatsapp_connected":
+      return { title: "Continues on the customer’s WhatsApp" };
+    case "whatsapp_failed":
+      return { tone: "bad", title: "A WhatsApp message did not arrive", more: d.why };
     case "desk_took_over":
       return { title: `${d.by} took over the chat` };
     case "back_to_agent":

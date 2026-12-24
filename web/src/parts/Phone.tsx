@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, useData, useStream, type Lang, type Message, type Status } from "../api";
 import { Bubbles } from "./Bubbles";
+import { Call } from "./Call";
 
 export type Chat = {
   id: string;
@@ -12,6 +13,8 @@ export type Chat = {
   awb: string;
   amount: number;
   messages: Message[];
+  call: "ringing" | "talking" | null;
+  whatsapp: string | null;
 };
 
 /** The customer's side of the chat, laid out like the messaging app they know. */
@@ -24,6 +27,10 @@ export function Phone({ id, suggestions, onChange }: {
   const [text, setText] = useState("");
   const [sending, setSending] = useState<string | null>(null);
   const [failed, setFailed] = useState("");
+  const [onCall, setOnCall] = useState(false); // stays until the goodbye has been said
+  useEffect(() => {
+    if (chat?.call) setOnCall(true);
+  }, [chat?.call]);
 
   useStream(`/chat/${id}/stream`, (e) => {
     onChange?.();
@@ -68,7 +75,13 @@ export function Phone({ id, suggestions, onChange }: {
             {chat.brand} order, {chat.awb}
           </span>
         </div>
+        {chat.whatsapp && (
+          <a className="phone-whatsapp" href={chat.whatsapp} target="_blank" rel="noreferrer">
+            Use WhatsApp
+          </a>
+        )}
       </header>
+      {onCall && <Call id={id} brand={chat.brand} status={chat.call} onClose={() => setOnCall(false)} />}
       <Bubbles messages={[...chat.messages, ...pending]} me="customer" typing={answering} />
       {suggestions?.({ ...chat }) && (
         <div

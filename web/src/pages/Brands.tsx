@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, useData, type Lang } from "../api";
 import { LANGS } from "../labels";
 
-type Brand = { name: string; tone: "friendly" | "formal"; actions: string[]; languages: Lang[]; ndrs: number };
+type Brand = { name: string; tone: "friendly" | "formal"; actions: string[]; languages: Lang[]; calls: boolean; ndrs: number };
 
 const ALLOW: [string, string][] = [
   ["address", "Correct the address"],
@@ -44,6 +44,7 @@ export function Brands() {
               <th>Tone</th>
               <th>The agent may</th>
               <th>Languages</th>
+              <th>No reply after the reminder</th>
               <th className="num">Failed deliveries</th>
             </tr>
           </thead>
@@ -85,6 +86,12 @@ export function Brands() {
                       {LANGS[l]}
                     </label>
                   ))}
+                </td>
+                <td>
+                  <label className="check">
+                    <input type="checkbox" checked={b.calls} onChange={() => save({ ...b, calls: !b.calls })} />
+                    Call once
+                  </label>
                 </td>
                 <td className="num">{b.ndrs.toLocaleString("en-IN")}</td>
               </tr>

@@ -34,6 +34,15 @@ export function Demo({ id }: { id: string }) {
     return () => clearTimeout(timer.current);
   }, [id]);
 
+  async function skip() {
+    window.scrollTo(0, 0); // on a small screen the phone is above
+    try {
+      await api(`/chat/${id}/skip`, "POST");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   const suggestions = (chat: Chat) =>
     chat.status === "opted_out" || chat.status === "human"
       ? null
@@ -61,6 +70,7 @@ export function Demo({ id }: { id: string }) {
           {error && <p className="quiet">{error}</p>}
           {side && (
             <>
+              <NoReply events={side.events} skip={skip} />
               <section>
                 <h2>What the TMS has</h2>
                 <ShipmentFacts shipment={side.shipment} />
@@ -75,6 +85,28 @@ export function Demo({ id }: { id: string }) {
         </div>
       </main>
     </div>
+  );
+}
+
+/** What comes next if the customer stays silent, without the wait. */
+function NoReply({ events, skip }: { events: LogEvent[]; skip: () => void }) {
+  const happened = (kind: string) => events.some((e) => e.kind === kind);
+  const state = events.findLast((e) => e.kind.startsWith("now_"))?.kind ?? "now_open";
+  const last = events.findLast((e) => e.kind.startsWith("call_"))?.kind;
+  if (state !== "now_open" || last === "call_started" || last === "call_answered") return null;
+  const next = !happened("reminder_sent")
+    ? "After 30 minutes they get one reminder."
+    : last
+      ? "They have had a reminder and a call. Next, a person takes over."
+      : "They have had their one reminder. After 30 more minutes we call them, once.";
+  return (
+    <section className="no-reply">
+      <h2>And if they do not reply?</h2>
+      <p>{next}</p>
+      <button className="button button-quiet" onClick={skip}>
+        Skip 30 minutes
+      </button>
+    </section>
   );
 }
 
