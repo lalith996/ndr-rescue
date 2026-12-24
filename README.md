@@ -37,7 +37,7 @@ For work on the web app, `npm run dev` in `web/` gives hot reload and passes API
 ```bash
 uv run pytest                   # agent, write-back faults, crashes, reminders, STOP, calls, WhatsApp
 uv run python -m evals.samples  # the 300 pilot conversations, with cost per rescue
-uv run python -m evals.unseen   # 440 conversations whose authors had not seen the parser
+uv run python -m evals.unseen   # 680 conversations whose authors had not seen the parser
 uv run python -m evals.live     # plays customers over HTTP, then checks the real TMS
 ```
 
@@ -55,7 +55,18 @@ uv run python -m evals.live     # plays customers over HTTP, then checks the rea
 | 5 | 60 | 58 (97%) | 60 |
 | 6 | 60 | 57 (95%) | 60 |
 
-All of this is without Gemini. Sets 4 to 6 by language, first run: English 43 of 45, Hinglish 41, Hindi 44, Tamil 45. The customers in all six sets were written by AI agents from the client brief, not by real people, so expect real customers to score lower. That is the first thing to measure in a pilot.
+Then a review of the project found something these sets had not asked for: "call first or do not come", followed by "ok", sent the parcel back. So three more sets went looking for the hard kind: conditions, pauses ("yes, but don't book it yet") and hours at which nobody delivers.
+
+| Hard set | Conversations | Before the fix | First run after it | Now |
+|---|---|---|---|---|
+| 7, used while fixing | 60 | 44 (73%) | 49 (82%) | 59 |
+| 8, kept aside until the fix was done | 60 | 41 (68%) | 44 (73%) | 59 |
+| 9, written after set 8 was fixed too | 60 | 33 (55%) | 43 (72%) | 56 |
+| 10, written after a second review, half of it everyday chats | 60 | 38 (63%) | 46 (77%) | 60 |
+
+What the misses did matters more than how many there were. Before, 43 of these 240 chats ended in something the customer had not asked for: a wrong booking, a return or a STOP that was missed. On the first run after each fix, set 8 still had eight, set 9 had two and set 10 had two. Now there are none. Of the six that still miss, five ask one question too many and one goes to a person. A test fails if any of the 680 ever does harm again.
+
+All of this is without Gemini. On sets 4 to 6, first run: English 43 of 45, Hinglish 41, Hindi 44, Tamil 45. On set 9, out of 15 each: English 10, Hinglish 12, Hindi 13, Tamil 8. On set 10: 14, 11, 12 and 9. Tamil is the weakest. The customers in all ten sets were written by AI agents, not by real people, so expect real customers to score lower. That is the first thing to measure in a pilot.
 
 **Cost:** ₹0.65 per rescued parcel on the pilot conversations (183 rescued, 820 messages at an assumed ₹0.145, no Gemini calls). The target was under ₹10. A phone call adds about ₹8 for every started minute, so a rescue that needs a two-minute call goes over the target. That is one reason why calls are off until a brand switches them on.
 
@@ -66,6 +77,9 @@ One Docker image serves the API and the web app. `render.yaml` describes the fre
 1. Create a Postgres database and copy its connection string.
 2. In Render, choose New, then Blueprint, and pick this repository.
 3. Fill in `DATABASE_URL`, and `GEMINI_API_KEY` if you have one. Render makes the `SECRET_KEY` and tells the app its own address.
+4. For anything but a demo, set your own `OPS_PASSWORD` and take out `EVAL_ENABLED`. `render.yaml` has the public login and the test hooks switched on, because this copy is for judges.
+
+`/healthz` says that the process runs, and is what Render watches. `/readyz` also asks the database. They are apart so that a health check every few seconds does not keep the free database awake.
 
 On first start the app creates its tables and a sandbox tenant, registers its webhook, reads the feed, and plays 60 of the pilot conversations against sandbox shipments so that the console is not empty. Those are labelled "Simulated customer". While it runs, it calls its own address often enough that the free service does not go to sleep.
 
@@ -101,7 +115,9 @@ curl -X POST $APP/api/eval/conversations/CONVERSATION_ID/messages \
 # {"messages": [{"text": "..."}]}
 ```
 
-- The second call returns after the TMS has confirmed the write. If the TMS does not answer, or its 30 calls a minute are used up, it returns "still saving" after at most about 75 seconds, and the app keeps trying in the background. `messages` is empty when the agent stays silent on purpose: after STOP, or while a person has the chat.
+- The second call returns when the write is finished: the TMS has confirmed it, and the shipment shows it. That usually takes about a second. If the TMS is failing, or its 30 calls a minute are used up, the call waits while the app retries, and `messages` then holds both "I am saving this" and the result. That can take almost two minutes, so give your client a timeout of at least 120 seconds. In a test, an outage of 30 seconds was covered. If the TMS fails for 40 seconds or longer, the call can return without a result. The app keeps trying, and the shipment shows the change once the TMS is back.
+- `messages` is empty when the agent stays silent on purpose: after STOP, or while a person has the chat.
+- The desk login is public, so it must not be able to spoil a test run. The id you get ends in a signature, and without it nobody can write in the chat. Test chats always use the default brand settings. The desk can step into one only when it needs a person, or after 45 seconds without a message, also when the parcel is already booked.
 - Starting again on the same AWB returns the same chat until a customer has written in it, then a fresh one.
 - One TMS key allows 30 calls a minute, and starting a chat takes two. A whole rescue takes four, so from about seven rescues a minute on one key, calls wait their turn. A start that would wait more than 75 seconds gets a 503 with `Retry-After`.
 - STOP in a test chat covers that AWB. For real customers it covers the phone number, but all shipments made with the sandbox's own test call share one phone.
@@ -127,14 +143,16 @@ Also there, because the desk will ask for it: customers who say "nobody came" ar
 
 ## Known limits
 
-- New wording is misread now and then. See the table above.
+- New wording is misread now and then. See the tables above. When in doubt the agent asks once more, so a chatty customer may have to say yes twice.
+- It cannot promise a condition ("only if my brother is home"). It says so and asks again. A wish for a call goes to the courier as a note.
 - Gemini runs in the live version, but it has seen few real messages so far. An answer usually takes one to four seconds. After six the phrase lists decide alone, and the app works without it. What a wrong answer from it can do is tested with a stand-in that is wrong on purpose.
 - Without the Meta settings above, customers chat on a web page that looks like WhatsApp. With them, the customer has to write first. Starting a chat on WhatsApp, or answering after 24 hours of silence, needs message templates approved by Meta, and those are not built.
 - WhatsApp and Twilio follow the providers' documents and have not met the real services yet. The first real message or call may show something the documents do not.
 - From Twilio, calls to India come from a foreign number, and key presses are "not guaranteed" there. For a pilot I would look for an Indian provider. The customer has to have agreed to be called.
 - On a call the customer can only press keys, not talk. Correcting an address needs the chat.
 - "Rescued" means the change is in the TMS. The sandbox does not say whether the parcel was then delivered.
-- Slot hours (12:00, 16:00, 20:00) are an assumption. They decide which slot "5 baje" falls in, and how late a slot can still be booked for today.
+- Slot hours (12:00, 16:00, 20:00) are an assumption. They decide which slot "5 baje" falls in, and how late a slot can still be booked for today. "After 9 pm" gets the answer that nobody delivers then.
+- If the TMS never answered a request and the customer then wants something else, the new request waits up to half a minute, because the first may still arrive. If it does and the two do not go together, the desk sorts it out.
 - A booking that the TMS confirms late is told to the customer when it lands, even at night. Only first messages and reminders wait for 9 am.
 - Moving a slot that is already booked goes to the desk, because the TMS can only add a second booking.
 - One instance only. Locks and timers live in memory, and are rebuilt from the database on restart.
@@ -147,8 +165,9 @@ This project was built with AI coding tools, and most of the code, tests and doc
 | Tool | Where | What for |
 |---|---|---|
 | Claude Code (Claude Opus 5.6) | This whole repo | Probed the TMS sandbox, wrote the backend, web app, tests, evals and documents, and checked them in a browser |
-| Claude agents, one or two languages each, six times | `evals/unseen_cases.json` | Wrote 440 test conversations from the client brief, before seeing the parser |
-| Twenty separate Claude agents | Review, in six rounds | Some of them wrote sets 4 to 6 first. Then they tried to break the conversations, the write-back, the public pages and the safety rules. What they found was fixed and turned into tests |
+| Claude agents, one or two languages each, ten times | `evals/unseen_cases.json` | Wrote 680 test conversations without seeing the parser, 440 from the client brief and 240 from a page of rules about conditions and pauses |
+| An AI review against the judging rubric | The whole project, 24 December | Found the "call first or do not come" return, a test hook that could answer before the write was done, a pincode check that said "fine" when the TMS was down, and a public login that could disturb test chats. All fixed |
+| Twenty-seven separate Claude agents | Review, in nine rounds | Some of them wrote sets 4 to 6 first. Then they tried to break the conversations, the write-back, the public pages and the safety rules. The last three rounds, on 24 December, went over the fixes themselves. What they found was fixed and turned into tests |
 | Codex | Not in this repo | A first attempt on 21 December, in another folder. I started again and carried no code over |
 | Gemini 3.5 Flash-Lite | In the running app, optional | Reads masked messages that the phrase lists are not sure about |
 
@@ -156,6 +175,12 @@ I chose the track, the goals, the model and the hosting.
 
 Mistakes the AI made, and how they were caught:
 
+- "Tomorrow morning", "call first or do not come", "ok": the agent read only "do not come", offered a return, took the "ok" for a yes and sent the parcel back. Every test was green, because not one of the 740 test conversations had an "or else" in it. Now a refusal with an "or else" is a condition, and an "ok" confirms only what the agent has fully understood.
+- That fix was not enough. The next reviewers wrote about 960 more messages and still got parcels booked with "Yes, book it. Hmm, I am in Pune tomorrow" and returned with "the guard refused to let him in", "ok". A yes is now read to its end, and a story about a refusal is not a refusal.
+- "Kal ki jagah guruwar" (Thursday instead of tomorrow) was read as tomorrow in three languages, while the English version worked. Nobody had tested the other three. Found by set 10.
+- With a slow TMS, a STOP that came before anything was sent still led to a booking. And if a re-attempt got no answer, was given up and landed after all, the next one was booked on top of it. Now every try first asks if it is still wanted, and a new booking waits until the old one can no longer land. The first version of that wait covered only bookings. The next reviewer let a *return* land late, and the customer had already been told "booked for tomorrow". Now it covers every kind of write. Even then nobody looked if no new request followed: a return that was taken back could land on a parcel we had called booked. The round after that found it. Now the parcel is read once more after half a minute, whatever the customer writes. I then ran about 17,000 random chats with lost and late answers (a one-off script, not in this repo). None ended in a double booking or a wrong promise.
+- Several rules written to pass set 10 took in too much. "Haan, mummy ko aane do" (let mother come first) booked at once, and "online nahi, cancel karo" lost its "cancel". The set scored 60 of 60 while they were in. Two reviewers who saw only the newest changes found them, and the next one found eight more in the repairs. "Take my number off, your people bother me" was no STOP, because the word for "do" at its end was read as "put another number in".
+- When the server shut down in the middle of a message, the new rule "our code failed, so a person takes over" took the closed connection for a bug. Now such a message waits for the restart. A test that failed only now and then led to it.
 - The first idempotency key left out the tenant, so the same NDR id under two TMS keys would have clashed. Found in review, now covered by a test.
 - The first read of the feed would have messaged every old failure at once. Old ones now wait for the desk.
 - After I had fixed set 1, the tests were all green and the next unseen set still scored 69%. The fixes had been phrases, not rules. The rules that replaced them (two signs of agreement make a yes, spellings fold into one word) took the third set to 85%, and the next three to 95% or more.
