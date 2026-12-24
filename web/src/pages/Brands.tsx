@@ -30,7 +30,8 @@ export function Brands() {
       <h1>Brands</h1>
       <p className="lead">
         What the agent may do and how it sounds for each brand. Booking a new slot is always allowed. Anything
-        switched off goes to the desk instead.
+        switched off goes to the desk instead. Chats started by the test hooks always use the defaults, so nothing
+        here can change a scripted test.
       </p>
       <p role="status" className="saved">
         {saved}

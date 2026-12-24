@@ -19,6 +19,7 @@ type Metrics = {
   by_language: Group[];
   handoffs: { name: string; chats: number }[];
   never_came: number;
+  reach: { new: number; new_contacted: number; in_time: number; old: number; old_contacted: number };
   tms: { writes: number; done: number; recovered: number; pending: number; blocked: number };
   usage: { messages: number; heard: number; llm_calls: number; tokens_in: number; tokens_out: number };
   calls: { made: number; answered: number; minutes: number };
@@ -33,6 +34,9 @@ type Metrics = {
 };
 
 const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+
+const share = (part: number, whole: number) =>
+  whole ? `${part.toLocaleString("en-IN")} of ${whole.toLocaleString("en-IN")} (${percent(part, whole)})` : "None yet";
 
 export function Numbers() {
   const [source, setSource] = useState("");
@@ -98,11 +102,26 @@ export function Numbers() {
         </section>
       </div>
 
+      {source !== "eval" && (
+        <section>
+          <h2>Do we reach everybody?</h2>
+          <dl className="glance">
+            <Fact name="New failures contacted" value={share(m.reach.new_contacted, m.reach.new)} />
+            <Fact name="Contacted within 30 minutes" value={share(m.reach.in_time, m.reach.new)} />
+            <Fact name="Typical time from failure to first message" value={duration(m.reach_seconds)} />
+            <Fact name="Older failures contacted" value={share(m.reach.old_contacted, m.reach.old)} />
+          </dl>
+          <p className="quiet">
+            New means it failed after we went live. The older ones came with the first import, and nobody is messaged
+            about those until the desk asks for it. A failure at night waits until 9 am.
+          </p>
+        </section>
+      )}
+
       <section>
         <h2>At a glance</h2>
         <dl className="glance">
           <Fact name="Typical time to settle, real people" value={duration(m.median_seconds)} />
-          <Fact name="Typical time from failure to first message" value={duration(m.reach_seconds)} />
           <Fact name="With the desk now" value={m.with_desk} />
           <Fact name="Going back to seller" value={m.returned} />
           <Fact name="Said STOP" value={m.opted_out} />

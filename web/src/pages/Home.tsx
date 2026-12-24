@@ -121,6 +121,10 @@ export function Home() {
               {failed}
             </p>
           )}
+          <p className="slip-note">
+            This is a public demo. Anyone can sign in to the desk and read its chats, so please do not type real
+            names or addresses. <a href="/privacy.html">Privacy</a>
+          </p>
         </form>
       </main>
     </div>

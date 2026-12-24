@@ -48,6 +48,8 @@ export const HANDOFFS: Record<string, string> = {
   note_after_booking: "Added a note for the courier after booking",
   booked_elsewhere: "Someone already booked it in the TMS",
   not_understood: "Agent could not understand",
+  landed_late: "An older request went through after they had changed their mind",
+  agent_failed: "The agent failed on a message, please read it",
   wrong_number: "Says it is a wrong number",
   says_received: "Says the parcel already came",
   says_already_paid: "Says it is already paid, the TMS says cash",

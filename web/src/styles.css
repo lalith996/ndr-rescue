@@ -131,6 +131,7 @@ h2 { font-size: 1.125rem; font-weight: 650; }
 .slip-switch small { display: block; color: #4a4468; }
 .slip-button { padding: 0.8rem 1rem 0.7rem; border-radius: 0; font-size: 1.125rem; }
 .slip-error { color: var(--bad); font-weight: 600; }
+.slip-note { font-size: 0.875rem; line-height: 1.45; color: #4a4468; }
 
 /* Demo: the chat beside what it changes */
 

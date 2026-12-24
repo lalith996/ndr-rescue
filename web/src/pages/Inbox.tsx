@@ -139,7 +139,7 @@ export function Inbox({ id }: { id?: string }) {
             <p role="status">
               {notice ||
                 (!data.starting
-                  ? `${data.backlog.toLocaleString("en-IN")} failed deliveries not contacted yet`
+                  ? `${data.backlog.toLocaleString("en-IN")} older failures. We only write to them if you ask`
                   : data.chat_hours
                     ? `Messaging ${data.starting} more, as fast as the TMS lets us`
                     : `${data.starting} get their message at 9 am. We do not write at night`)}

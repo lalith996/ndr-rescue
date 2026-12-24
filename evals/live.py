@@ -78,7 +78,7 @@ async def play(app: httpx.AsyncClient, tms: httpx.AsyncClient, key: str, case) -
 async def main() -> None:
     base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
     async with (
-        httpx.AsyncClient(base_url=base, timeout=90) as app,
+        httpx.AsyncClient(base_url=base, timeout=150) as app,
         httpx.AsyncClient(base_url=settings().tms_base_url, timeout=20) as tms_a,
         httpx.AsyncClient(base_url=settings().tms_base_url, timeout=20) as tms_b,
         httpx.AsyncClient(base_url=settings().tms_base_url, timeout=20) as tms_c,

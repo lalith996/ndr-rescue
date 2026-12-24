@@ -41,6 +41,11 @@ const CALLS: Record<string, string> = {
   canceled: "Call stopped before it was answered",
 };
 
+const PINCODE: Record<string, string> = {
+  invalid: "Pincode checked: it does not exist",
+  unknown: "Pincode not checked yet: the TMS did not answer",
+};
+
 const READ_BY: Record<string, string> = {
   key: "From a key they pressed on the call",
   "rules and gemini": "Read by Gemini, from a masked copy",
@@ -65,10 +70,11 @@ function describe({ kind, detail: d }: LogEvent): Row {
     case "pincode_checked":
       return d.result === "ok"
         ? { tone: "good", title: "Pincode checked: we deliver there" }
-        : { tone: "warn", title: d.result === "invalid" ? "Pincode checked: it does not exist" : "Pincode checked: not served" };
+        : { tone: "warn", title: PINCODE[d.result as string] ?? "Pincode checked: not served" };
     case "tms_write": {
       const tone = d.status === "done" ? "good" : ["rejected", "mismatch"].includes(d.status) ? "bad" : "warn";
-      const state = { done: "saved in the TMS", pending: "not confirmed yet, will retry", rejected: "refused by the TMS", mismatch: "TMS shows something else", cancelled: "not sent after all", skipped: "not sent after all" }[d.status as string];
+      const late = d.error === "LANDED_LATE";
+      const state = late && d.status === "rejected" ? "not sent" : { done: late ? "went through late" : "saved in the TMS", pending: "not confirmed yet, will retry", rejected: "refused by the TMS", mismatch: "TMS shows something else", cancelled: "not sent after all", skipped: "not sent after all" }[d.status as string];
       return {
         tone,
         title: `${ACTIONS[d.action] ?? d.action}${d.what ? ` (${day(d.what.split(" ")[0])}, ${d.what.split(" ")[1]})` : ""} ${state}`,
@@ -128,7 +134,9 @@ function Tries({ tries, recordKey, error }: { tries: string[]; recordKey: string
         ))}
       </span>
       {failed > 0 && tries.length > 1 && <span>Every try used the same key ({recordKey}), so it counts once</span>}
-      {error && !tries.length && <span>{error}</span>}
+      {error === "LANDED_LATE"
+        ? <span>An older request landed after they had changed their mind</span>
+        : error && !tries.length && <span>{error}</span>}
     </>
   );
 }
