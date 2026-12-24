@@ -244,11 +244,12 @@ async def test_the_desk_beats_an_older_plan_even_while_the_tms_is_slow(
 ):
     cid = await chat_ready_to_book(world)
     world.tms.faults = list(DOWN)
-    await world.service.hear(cid, "yes")
-    if taken_over:
-        await world.service.take_over(cid, "ops")
-    world.tms.faults = list(DOWN)
-    written = await world.service.desk_action(cid, action, body, "ops")
+    async with world.before_any_retry():
+        await world.service.hear(cid, "yes")
+        if taken_over:
+            await world.service.take_over(cid, "ops")
+        world.tms.faults = list(DOWN)
+        written = await world.service.desk_action(cid, action, body, "ops")
     assert written.status in ("pending", "done")
     await world.retries()
     assert await events(world, cid) == [expected]
@@ -271,8 +272,9 @@ async def test_the_desk_beats_an_older_plan_even_while_the_tms_is_slow(
 async def test_what_they_say_while_we_are_saving_counts(world, meanwhile, expected):
     cid = await chat_ready_to_book(world)
     world.tms.faults = list(DOWN)
-    await world.service.hear(cid, "yes")
-    await world.service.hear(cid, meanwhile)
+    async with world.before_any_retry():
+        await world.service.hear(cid, "yes")
+        await world.service.hear(cid, meanwhile)
     await world.retries()
     assert await events(world, cid) == expected
     if not expected:
@@ -299,9 +301,10 @@ async def test_a_change_of_mind_we_cannot_check_goes_to_a_person(world):
 async def test_a_slot_changed_in_time_is_the_only_one_booked(world):
     cid = await chat_ready_to_book(world)
     world.tms.faults = list(DOWN)
-    await world.service.hear(cid, "yes")
-    await world.service.hear(cid, "no, make it Thursday morning")
-    await world.service.hear(cid, "yes")
+    async with world.before_any_retry():
+        await world.service.hear(cid, "yes")
+        await world.service.hear(cid, "no, make it Thursday morning")
+        await world.service.hear(cid, "yes")
     await world.retries()
     assert await events(world, cid) == ["REATTEMPT_SCHEDULED"]
     assert (await shipment(world, cid))["next_attempt"] == THURSDAY

@@ -82,6 +82,10 @@ class World:
             heard += await self.say(cid, turn)
         return cid, heard
 
+    def before_any_retry(self) -> asyncio.Lock:
+        """Tests retry after 10 ms instead of 20 seconds. Hold this to be sure of being first."""
+        return self.service.locks["catching up"]
+
     async def retries(self) -> None:
         """Let the background retries run until nothing is left to finish."""
         await asyncio.sleep(0.02)
