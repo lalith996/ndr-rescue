@@ -201,16 +201,16 @@ function Actions({ c, busy, act }: { c: Conversation; busy: boolean; act: (path:
             <button className="button button-quiet" onClick={() => setOpen("prepaid")}>Send payment link</button>
           )}
           <button className="button button-quiet" onClick={() => setOpen("rto")}>Return to seller</button>
-          {c.can_call && (
+          {c.call_rings && (
             <button className="button button-quiet" onClick={() => setOpen("call")}>Let the assistant call</button>
           )}
         </div>
       )}
       {open === "call" && (
         <div className="action-form">
-          <p>Calls this customer now and offers the same choices as the chat. The keys they press show up here.</p>
+          <CallNote rings={c.call_rings} id={c.id} />
           <button className="button" disabled={busy} onClick={async () => (await act("call", undefined)) && setOpen("")}>
-            Call now
+            {c.call_rings === "test_phone" ? "Ring the test phone" : "Call now"}
           </button>
         </div>
       )}
@@ -246,6 +246,33 @@ function Actions({ c, busy, act }: { c: Conversation; busy: boolean; act: (path:
       )}
     </section>
   );
+}
+
+/** Who is about to pick up. In a sandbox that is never the customer. */
+function CallNote({ rings, id }: { rings: Conversation["call_rings"]; id: string }) {
+  const keys = "It offers the same choices as the chat, and the keys that are pressed show up here.";
+  if (rings === "browser")
+    return (
+      <p>
+        Rings in the browser, on the{" "}
+        <a href={`/c/${id}`} target="_blank" rel="noreferrer">
+          customer’s side of this chat
+        </a>
+        . Open that first. {keys}
+      </p>
+    );
+  if (rings === "test_phone")
+    return (
+      <p>
+        Rings our own test phone, not this customer: sandbox parcels carry numbers of people we do not know. {keys} To
+        take a call yourself, start a chat on the{" "}
+        <a href="/" target="_blank" rel="noreferrer">
+          public demo
+        </a>{" "}
+        and press “Skip 30 minutes” twice.
+      </p>
+    );
+  return <p>Calls this customer now. {keys}</p>;
 }
 
 function InTms({ id, version }: { id: string; version: number }) {

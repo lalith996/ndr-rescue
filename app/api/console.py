@@ -139,7 +139,7 @@ async def conversation(cid: str, request: Request) -> dict:
     if not c:
         raise HTTPException(404, "Unknown conversation")
     calls = request.app.state.service.calls
-    c["can_call"] = calls.can_ring(c["source"], c.pop("phone"), by_desk=True)
+    c["call_rings"] = calls.rings(c["source"], c.pop("phone"))
     memory = c.pop("memory")
     c["note"], c["asked"] = memory.get("note"), memory.get("asked")
     c["messages"] = await db.rows(

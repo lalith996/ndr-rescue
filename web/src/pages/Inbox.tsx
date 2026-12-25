@@ -180,7 +180,8 @@ function Select({ label, options, value, onChange }: {
 
 export function State({ status, outcome, reason }: { status: Status; outcome: string | null; reason?: string | null }) {
   const text =
-    status === "human" ? handoff(reason ?? "taken_over")
+    status === "human" && reason === "no_day" && outcome ? `${OUTCOMES[outcome]}, no day yet`
+    : status === "human" ? handoff(reason ?? "taken_over")
     : outcome && status !== "opted_out" ? OUTCOMES[outcome]
     : STATUSES[status];
   const kind = status === "open" && outcome ? "resolved" : status === "resolved" && outcome === "rto" ? "returned" : status;

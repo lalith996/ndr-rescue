@@ -457,6 +457,16 @@ async def test_strangers_are_never_called(world, twilio, monkeypatch):
     assert await world.service.call(other, "ops") == "NO_PHONE"
 
 
+async def test_the_desk_knows_whose_phone_will_ring(world, twilio, monkeypatch):
+    rings = world.service.calls.rings
+    assert rings("live", "+919812345678") == "customer"
+    assert (rings("demo", "+919812345678"), rings("eval", "+919812345678")) == ("browser", None)
+    monkeypatch.setattr(settings(), "call_to", "+919000000001")
+    assert rings("live", "+919812345678") == "test_phone"
+    monkeypatch.setattr(settings(), "call_to", "")
+    assert (rings("live", "+919812345678"), rings("demo", "")) == (None, "browser")
+
+
 async def test_the_desk_lets_the_assistant_call(world, twilio, monkeypatch):
     cid = await live_chat(world)
     await world.service.take_over(cid, "ops")

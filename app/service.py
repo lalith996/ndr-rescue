@@ -776,7 +776,9 @@ class Service:
                 await self._give_up(c, Memory(**c["memory"]))
 
     async def _give_up(self, c: dict, m: Memory) -> None:
-        m.status, m.handoff_reason = "human", "no_reply"
+        # Each of these needs something else from the desk: a day, a look at the chat, or a call.
+        why = "no_day" if m.outcome else "went_quiet" if c["replied_at"] else "no_reply"
+        m.status, m.handoff_reason = "human", why
         await self._keep(c, m)
 
     # Whatever a turn could not finish

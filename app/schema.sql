@@ -169,3 +169,7 @@ create table if not exists llm_calls (
     ok              boolean not null,
     at              timestamptz not null default now()
 );
+
+-- Until 25 December every customer who stopped answering was filed under "no_reply".
+update conversations set handoff_reason = case when outcome is null then 'went_quiet' else 'no_day' end
+    where handoff_reason = 'no_reply' and (outcome is not null or replied_at is not null);

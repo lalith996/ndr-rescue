@@ -123,7 +123,7 @@ export type Conversation = Omit<ListItem, "city" | "last_text" | "last_sender"> 
   tms_status: string;
   next_attempt: Visit | null;
   note: string;
-  can_call: boolean;
+  call_rings: "browser" | "test_phone" | "customer" | null;
   calls_if_silent: boolean;
   on_whatsapp: boolean;
   unconfirmed: { action: string; date: string | null; slot: string | null }[];

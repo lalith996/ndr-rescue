@@ -59,8 +59,14 @@ class Calls:
 
     # Ringing
 
-    def can_ring(self, source: str, phone: str, by_desk: bool) -> bool:
-        return source == "demo" or bool(self._number(source, phone, by_desk))
+    def rings(self, source: str, phone: str) -> str | None:
+        """What rings if the desk asks for a call: browser, test_phone or customer. The button
+        says so, because the desk should know who is about to pick up."""
+        if source == "demo":
+            return "browser"
+        if not self._number(source, phone, by_desk=True):
+            return None
+        return "customer" if settings().call_to == "customer" else "test_phone"
 
     def _number(self, source: str, phone: str, by_desk: bool) -> str | None:
         """Sandbox parcels carry numbers of people we do not know. So nobody is called unless

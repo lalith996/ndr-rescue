@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime, timedelta
 
 import psycopg
+import pytest
 
 from app import db, metrics, replay
 from app.agent.slots import IST
@@ -111,6 +112,29 @@ async def test_one_reminder_then_a_person(world):
     c = await world.service.load(cid)
     assert len(await texts(cid)) == 2
     assert (c["status"], c["handoff_reason"]) == ("human", "no_reply")
+
+
+@pytest.mark.parametrize(
+    "turns, why",
+    [
+        (["who is this?"], "went_quiet"),
+        (["change it to flat 7, Meher Building, near Jain temple, 400021", "yes"], "no_day"),
+        (["can i pay online?", "yes"], "no_day"),
+    ],
+)
+async def test_the_desk_sees_where_a_silent_customer_stopped(world, turns, why):
+    """It said "did not reply" for all of them, also when the new address was already saved."""
+    cid = await live_chat(world)
+    for text in turns:
+        await world.service.hear(cid, text)
+    for _ in range(3):
+        await pass_time(world, cid, settings().reminder_minutes + 1)
+    c = await world.service.load(cid)
+    assert (c["status"], c["handoff_reason"]) == ("human", why)
+    # A chat from before the change is filed again when the app starts.
+    await db.run("update conversations set handoff_reason = 'no_reply' where id = %s", cid)
+    await db.run(db.SCHEMA.read_text())
+    assert (await world.service.load(cid))["handoff_reason"] == why
 
 
 async def test_no_reminders_at_night(world):
