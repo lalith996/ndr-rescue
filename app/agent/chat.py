@@ -137,6 +137,7 @@ class Chat:
         self.desk = desk
         self.now = now.astimezone(IST)
         self.said: list[str] = []
+        self.named_day = False  # "come on 2 January" in this message, and not "after New Year"
 
     # Entry points. Each returns the one message to send, or None to stay silent.
 
@@ -459,6 +460,7 @@ class Chat:
             m.old_address = {}
         if r.swap and (line := self._corrected_line(*r.swap, r)):
             r.address = {k: v for k, v in r.address.items() if k == "pincode"} | {"line1": line}
+            m.address.pop("line1", None)  # the new line is all of it
             if r.day and str(r.day.day) == r.swap[1]:  # "23 nahi 25" was about the house
                 r.day = None
         if r.address:
@@ -483,7 +485,13 @@ class Chat:
         given = m.address.get("line1") or m.plan.get("address", {}).get("line1")
         line = given or self.case.address.get("line1", "")
         found = re.search(rf"(?<![\w-]){re.escape(wrong)}(?!\w)", line, re.IGNORECASE)
-        return f"{line[: found.start()]}{right}{line[found.end() :]}" if found else None
+        if not found:
+            return None
+        before, after = line[: found.start()], line[found.end() :]
+        first, _, last = right.rpartition(" ")
+        if first and before.lower().endswith(f"{first.lower()} "):
+            right = last  # "Shanti Niketan, not Sadan", and we have "Shanti Sadan"
+        return f"{before}{right}{after}"
 
     def _add_address(self, new: dict) -> None:
         """Customers send an address in pieces, and correct one piece at a time."""
@@ -502,6 +510,7 @@ class Chat:
         m = self.m
         if m.booked:
             return
+        self.named_day = bool(r.day and not r.day_after)
         if (
             r.clock
             or r.closed
@@ -639,7 +648,10 @@ class Chat:
             return
         days = open_days(visit["slot"], self.now)
         if set(days) <= away:  # "I am out till Tuesday", and Monday is the last day we have
-            return self._no_day_fits(max(days), visit["slot"])
+            if why != "too_far" or not self.named_day or self.m.told_last_day:
+                return self._no_day_fits(max(days), visit["slot"])
+            # "Back after New Year, come on the 2nd" names a day, so we can offer our last one.
+            self.m.told_last_day, self.m.ruled_out, away = True, [], set()
         if why:
             self.say(f"no_{why}", last=self._day(max(days)))
             self.m.said_no_sunday = day.weekday() == SUNDAY

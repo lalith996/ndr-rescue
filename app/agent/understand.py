@@ -106,13 +106,26 @@ async def understand(
     reading, masked = read(
         text, asked, now, agreed_slot, case.name, said_no_sunday=memory.said_no_sunday
     )
-    if reading.sure or not gemini or memory.asked in ("address", "landmark", "pincode"):
+    if reading.sure or not gemini or gemini.resting:
+        return reading, None
+    if memory.asked in ("address", "landmark", "pincode"):
         return reading, None
     shown = mask(masked, case)
     if not says_enough(shown):
         return reading, None
     second, usage = await gemini.read(shown, _question(memory), now)
+    if second and memory.plan.get("visit"):
+        _forget_our_words(second, memory.plan["visit"], reading)
     return (merge(reading, second) if second else reading), usage
+
+
+def _forget_our_words(gemini: Reading, visit: dict, rules: Reading) -> None:
+    """Asked about "Monday, afternoon", Gemini fills both in for a "Monday works" as well. Only
+    what differs from the plan is news from the customer."""
+    if not rules.day and gemini.day and gemini.day.isoformat() == visit["date"]:
+        gemini.day = None
+    if not rules.slot and gemini.slot == visit["slot"]:
+        gemini.slot = None
 
 
 def _agrees_to_the_change(text: str) -> bool:

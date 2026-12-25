@@ -30,6 +30,8 @@ CASE = Case(
 class FakeGemini:
     """Remembers what it was shown and gives a prepared answer."""
 
+    resting = False
+
     def __init__(self, answer: Reading | None = None):
         self.answer, self.seen = answer, []
 

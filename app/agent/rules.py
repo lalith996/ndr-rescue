@@ -21,8 +21,11 @@ from app.agent.conditions import (
     tells_us_then,
 )  # fmt: skip
 from app.agent.consent import (
+    AT_HOME,
     DO_IT,
     ELSEWHERE,
+    FAMILY,
+    HAVE_CASH,
     SMALL_CHANGE,
     WILL_HAVE_CASH,
     leftovers_of,
@@ -153,17 +156,17 @@ GATE = re.compile(
 )
 # Who takes the parcel, or where they will meet the courier: "en paiyan kitta kudunga",
 # "मंदिर के पास आकर कॉल करना".
-_FAMILY = (
-    r"(?:paiyan|payyan|ponnu|magan|magal|appa|amma|akka|anna|thambi|husband|wife|manaivi|kanavar|beta|bete|beti|bhai|behen|bahan|mummy|papa|son|daughter"
-    r"|பையன்|பொண்ணு|மகன்|மகள்|அப்பா|அம்மா|அக்கா|அண்ணா|தம்பி|கணவர்|மனைவி|बेटे|बेटी|भाई|बहन|मम्मी|पापा|पत्नी|पति)"
-)
 HAND_OVER = re.compile(
-    rf"(?<= ){_FAMILY} ?(?:kitta|ku|ko|ke paas|ke hath|கிட்ட|க்கு|को|के पास|के हाथ) (?:[^ |]+ ){{0,2}}(?:kudu|kodu|de |dena|dedo|குடு|கொடு|दे)"
+    rf"(?<= ){FAMILY} ?(?:kitta|ku|ko|ke paas|ke hath|கிட்ட|க்கு|को|के पास|के हाथ) (?:[^ |]+ ){{0,2}}(?:kudu|kodu|de |dena|dedo|குடு|கொடு|दे)"
     r"|(?<= )(?:pakkathu|pakathu) (?:veetla|veetula|veettula|veedu)(?= )"
     r"|(?<= )(?:vandhu|vanthu|aakar|aake|aa kar|aa ke|வந்து|आकर|आके|आ कर) (?:call|phone|கால்|போன்|कॉल|फोन|फ़ोन)(?= )"
 )
 # "I dont have cash", "abhi paise nahi hain", "kaasu illa ippo". Then they may pay online.
 NO_CASH = re.compile(
+    # "Who keeps cash these days?"
+    r"(?<= )(?:who|nobody|no one) (?:even |still )?(?:keeps|carries|uses|has) (?:cash|money)(?= )"
+    r"|(?<= )(?:cash|paise|कैश|नकद|पैसे) (?:kaun|कौन|koi nahi|कोई नहीं|yaaru|yaar) (?:rakh|रख|vech|vach)[^ |]*(?: (?:hai|h|है))?(?= )"
+    r"|(?<= )(?:கேஷ்|காசு|பணம்) (?:யாரு|யார்)(?:ங்க)? (?:வெச்|வச்|வைச்)[^ |]*(?= )|"
     r"(?<= )(?:dont have|do not have|have no|no|not having|out of|ran out of|without) (?:any |the |enough |that much |much )?(?:cash|money)(?= )(?! (?:back|on|problem|issue))"
     r"|(?<= )(?:cash|paise|paisa|kaasu|kasu|panam|कैश|पैसे|पैसा|नकद|காசு|பணம்|கேஷ்) (?:abhi |ab |ippo |अभी |இப்போ |இப்ப |கையில |kaila )?(?:nahi|illa|illai|khatam|नहीं|नही|இல்ல|இல்லை|இல்லைங்க)"
     r"(?= (?:hai|hain|h|abhi|ippo|now|right now|mere|है|हैं|अभी|मेरे|இப்போ|இப்ப|\||$))"
@@ -275,19 +278,14 @@ VOCATIVE = re.compile(
 )
 # "Papa office me hai, usko aane do": then "usko" is papa, and not the courier.
 SOMEBODY = re.compile(
-    rf"(?<= )(?:{_FAMILY}|pati|patni|maa|didi|bhabhi|father|mother|mom|dad|brother|sister|माँ|मां|बेटा|दीदी|भाभी)(?= )"
-)
-AT_HOME = re.compile(  # and not "ghar shift kar rahe hai"
-    rf"(?<= )(?:(?:my |meri |mere )?(?:i|we|he|she|they|main|mai|mein|hum|मैं|हम|naan|நான்|{_FAMILY}) )?"
-    r"(?:(?:will|ll|shall|am|is|are|be)(?: be)?(?: there)?(?: at)?(?: my)? home|(?:ghar|घर)(?: (?:pe|par|me|mein|main|पे|पर|में))?(?: (?:hi|ही))? (?:hu|hoon|hun|hai|hain|rah[a-z]*|hong[ai]|honge|hoga|hogi|milung[ai]|हूँ|हूं|है|हैं|रह[^ |]*|होंगे|होगा|होगी|हूँगा|हूँगी|मिलूँग[^ |]*)"
-    r"|(?:veetla|veetula|veettula|வீட்ல|வீட்டுல|வீட்டில்)(?: (?:dhan|thaan|தான்))? (?:irupp[a-z]*|irukk?[a-z]*|இருப்[^ |]*|இருக்[^ |]*))(?= )"
+    rf"(?<= )(?:{FAMILY}|pati|patni|maa|didi|bhabhi|father|mother|mom|dad|brother|sister|माँ|मां|बेटा|दीदी|भाभी)(?= )"
 )
 TAKES_IT = re.compile(  # and not "I will take leave" or "collect it from the hub"
     r"(?<= )(?:(?:will|ll|can) (?:receive|collect|take|accept) (?:it|the parcel|the delivery|the order)(?! from)"
     r"|(?:le|ले) (?:leg|leng|lung|लेग|लेंग|लूँग|लूंग)[^ |]*|vaangi[a-z]*|வாங்கி[^ |]*)(?= )"
 )
 THAT_DAY = re.compile(
-    r"(?<= )(?:(?:on )?that (?:day|time)|us (?:din|time|samay)|उस (?:दिन|टाइम|समय)|andha (?:naal|neram)|அந்த (?:நாள்|நேரம்))(?: (?:ko|pe|को|पे))?(?= )"
+    r"(?<= )(?:(?:on )?that (?:day|time)|us (?:din|time|samay)|उस (?:दिन|टाइम|समय)|andha (?:naal|neram)|அந்த (?:நாள்|நேரம்)|ann?ikku|annaikk?u|அன்னிக்கு|அன்னைக்கு|அன்று)(?: (?:ko|pe|को|पे))?(?= )"
 )
 _WILL = (  # the verb after "online nahi". Anything else, like a day or "cancel", is the next wish
     r"(?:kar|karta|karti|karte|karna|karni|karunga|karungi|karenge|karo|karwana|ho|hoga|hogi|hota|hoti|hai|hain|chalta|chalega|chalegi|chahiye|aata|aati|ata|ati"
@@ -338,9 +336,63 @@ COMING = re.compile(  # "kal aane ki jagah", "நாளைக்கு வர்
 DONT_THEN = re.compile(
     rf"(?<= )(?:(?:mat|nahi|na|मत|नहीं|ना) (?:aana|aao|aaiye|aaiyega|aaye|bhejo|bhejna|bhejiye|karo|karna|laana|lana|आना|आओ|आइए|भेजो|भेजना|भेजिए|करो|करना|लाना)|vara vendam|varavendam|வர வேண்டாம்|வர வேணாம்|{TAMIL_DONT.pattern[len('(?<= )') : -len('(?= )')]})(?= )"
 )
+# "How many times will you ask?" next to a yes is no question.
+HOW_OFTEN = re.compile(
+    r"(?<= )(?:how many times|how often|kitni (?:baar|bar|dafa)|कितनी (?:बार|दफ़ा|दफा)|(?:evlo|evalo|evvalavu|eth?ana|eththana|ethanai) (?:thadav|thadhav|dhadav|vaati|vatti|murai)[a-z]*"
+    r"|(?:எத்தனை|எத்தன|எவ்வளவு|எவ்ளோ) (?:தடவ[^ |]*|முறை|வாட்டி))(?: [^ |]+){0,4}?"
+    r" (?:ask|asking|say|saying|tell|telling|repeat|confirm|pu[cC]h[a-z]*|poo[cC]h[a-z]*|bol[a-z]*|bat[a]+[a-z]*|kah[a-z]*|पूछ[^ |]*|बोल[^ |]*|बता[^ |]*|कह[^ |]*|kek[a-z]*|kepp[a-z]*|kep[a-z]*|sol[a-z]*|கேக்[^ |]*|கேட்[^ |]*|கேப்[^ |]*|சொல்[^ |]*)[^|]*"
+)
+# "Oh, you can't hold it that long? Ok, Monday then": that is what we have just told them.
+TOO_LONG = re.compile(
+    r"(?<= )(?:(?:u|you|it|they|cant you|cant u) )(?:cant|cannot|can not|wont|dont|not)? ?(?:hold|keep|wait|store|do)(?: (?:it|this|that|the parcel|the order|on))? (?:till then|until then|(?:for )?(?:that|so) (?:long|late|far|many days))(?= )"
+    r"|(?<= )(?:utne|itne|उतने|इतने) (?:din|दिन)(?: (?:tak|तक))? (?:nahi|नहीं) (?:ruk|rakh|rok|hold|रुक|रख|रोक)[^ |]*(?: (?:kar|कर))?(?: (?:sak|pa|सक|पा)[^ |]*)?(?: (?:hai|ho|kya|है|हो|क्या))?(?= )"
+    r"|(?<= )(?:avlo|avalo|avvalavu|ivlo|அவ்ளோ|அவ்வளவு|இவ்ளோ) (?:naal|days|நாள்)(?: [^ |]+){0,2} (?:mudiyadha|mudiyatha|mudiyaadha|maa?t+ee?ngala|maa?t+aa?ngala|முடியாதா|மாட்டீங்களா|மாட்டாங்களா)(?= )"
+)
+# "Yes, happy new year", "naya saal mubarak": a wish, and not a day we should come on.
+_FEAST = r"(?:new ?year|x-?mas|christmas|diwali|deepavali|pongal|holi|eid|lohri|sankranti|holidays|कि?रिसमस|दिवाली|दीपावली|होली|ईद)"
+WISHES = re.compile(
+    rf"(?:\bwish(?:ing)? (?:you|u)(?: (?:all|and (?:your|ur) family))?(?: (?:a|very))* )?\b(?:(?:happy|hapy|hpy|merry|mery|advance|very) )+{_FEAST}\b(?:[ ,]*(?:in advance|to (?:you|u)(?: (?:too|all|also))?|wishes|20\d\d))*"
+    rf"|\b(?:(?:naya|naye|nav) (?:saal|sal|varsh)|{_FEAST})(?: (?:ki|ke))?(?: (?:bahut|dher saari|hardik|aapko))* (?:mubarak\w*|shubh\w*|badhai\w*|wishes)(?: ho)?\b"
+    rf"|(?:(?:नया|नए|नये|नव) ?(?:साल|वर्ष)|{_FEAST})(?: (?:की|के))?(?: (?:बहुत|ढेर|सारी|हार्दिक|आपको))* (?:मुबारक|शुभ|बधाई)[^\s,.!]*(?: हो)?"
+    r"|\b(?:iniya )?(?:put+h?aa?ndu|pudhu varusha\w*|new year|pongal|deepavali) (?:nal)?(?:vaa?zh?th?u|vaa?lth?u)\w*"
+    r"|(?:இனிய )?(?:புத்தாண்டு|புது ?வருஷ[^\s]*|நியூ இயர்|பொங்கல்|கிறிஸ்துமஸ்|தீபாவளி) (?:நல்)?வாழ்த்து[^\s,.!]*",
+    re.IGNORECASE,
+)
+# "Usne phone pe gaali di": on the phone, and not PhonePe.
+ON_THE_PHONE = re.compile(
+    r"(?<= )(?:phone|फोन|फ़ोन) (?:pe|पे)(?= (?:[^ |]+ ){0,2}(?:chill?a|baat|bola|boli|bol raha|bol rahi|gaa?li|badtameez|batameez|rude|shout|scream|yell|argu|abus|keh|kah|jhagd|ladai|dhamk|चिल्ला|बात|बोला|बोली|बोल रह|गाली|बदतमीज़|बदतमीज|कह|झगड़|धमक))"
+)
+# "Market me sasta mil gaya", "got it cheaper in a shop": neither our parcel nor a discount.
+_SHOP = (
+    r"(?:market|bazaa?r|dukaa?n|shop|store|mall|amazon|flipkart|meesho|myntra|ajio|elsewhere|somewhere else|locally|(?:kahin|kahi) aur|(?:dusri|doosri) jagah"
+    r"|मार्केट|बाज़ार|बाजार|दुकान|मॉल|कहीं और|दूसरी जगह|kadai[a-z]*|vera (?:edath|idath)[a-z]*|கடை[^ |]*|மார்க்கெட்[^ |]*|வேற இடத்[^ |]*|வேற எடத்[^ |]*)"
+)
+_FOR_LESS = r"(?:cheaper|for less|sasta|saste|sasti|(?:kam|less) (?:price|daam|rate|paise)|सस्ता|सस्ते|सस्ती|कम (?:दाम|रेट|पैसे|कीमत)|kammi[a-z]*|cheap ah|கம்மி[^ |]*|குறைஞ்ச[^ |]*|சீப்[^ |]*)"
+_BOUGHT = (
+    r"(?:le (?:liya|li)|(?:khareed|kharid) (?:liya|li)|ले (?:लिया|ली)|(?:खरीद|ख़रीद) (?:लिया|ली)"
+    r"|vaang[a-z]*t[a-z]*|வாங்கி?ட்ட[^ |]*)"
+)
+_GOT_IT = rf"(?:{_BOUGHT}|mil (?:gaya|gayi|gya|gai|raha|rahi)|मिल (?:गया|गई|गयी|रहा|रही)|kid[ai][a-z]*|கிடைச்[^ |]*|கெடச்[^ |]*|கிடைக்[^ |]*)"
+_THE_SAME = (
+    r"(?:it|one|mine|this|another(?: one)?|(?:the )?(?:very )?same(?: one| thing| item| product)?)"
+)
+FOUND_ELSEWHERE = re.compile(
+    rf"(?<= )(?:{_FOR_LESS} (?:[^ |]+ ){{0,4}}?{_GOT_IT}|{_SHOP} (?:[^ |]+ ){{0,3}}?{_BOUGHT})(?= )"
+    rf"|(?<= )(?:waisa|vaisa|aisa|wahi|same|वैसा|ऐसा|वही|सेम|adhe|athe|அதே) (?:hi |ही |maadhiri |mathiri |மாதிரி )?(?:[^ |]+ ){{0,5}}?{_GOT_IT}(?= )"
+    rf"|(?<= )(?:got|found|bought|getting) {_THE_SAME} (?:(?!deliver|to )[^ |]+ ){{0,3}}?"
+    rf"(?:{_FOR_LESS}|{_SHOP})(?: (?:in|on|at|from) (?:[^ |]+ ){{0,2}}?{_SHOP})?(?= )"
+)
 # "Acha, Sunday band rehta hai": they repeat what we have just said, and do not ask for Sunday.
 NOT_THAT_DAY = re.compile(
-    r"(?<= )(?:band|closed|off|holiday|chutti|leave|no delivery|not possible|not available|nahi aate|nahi hota|nahi hoti|delivery nahi|बंद|छुट्टी|नहीं आते|नहीं होता|नहीं होती|varamaat[^ |]*|varamat[^ |]*|வர மாட்ட[^ |]*|வரமாட்ட[^ |]*|லீவ[^ |]*|delivery illa[^ |]*|டெலிவரி இல்ல[^ |]*)(?= )"
+    r"(?<= )(?:band|closed|off|holiday|chutti|leave|no delivery|not possible|not available|nahi aate|nahi hota|nahi hoti|delivery nahi|बंद|छुट्टी|नहीं आते|नहीं होता|नहीं होती|varamaat[^ |]*|varamat[^ |]*|வர மாட்ட[^ |]*|வரமாட்ட[^ |]*|லீவ[^ |]*|delivery (?:illa|kidaiya|kidaya)[^ |]*|டெலிவரி (?:இல்ல|கிடையா)[^ |]*)(?= )"
+)
+IM_BACK = re.compile(
+    r"(?<= )(?:(?:i|we|main|mai|mein|hum|मैं|हम) )?(?:(?:am|im|are|m) back(?: (?:now|home))?"
+    r"|(?:(?:wapas|vapas|वापस) )?(?:aa|laut|आ|लौट) (?:gaya|gayi|gaye|gai|गया|गयी|गई|गए|गये)(?: (?:hu|hoon|hun|hain|हूँ|हूं|हैं))?(?: (?:wapas|vapas|वापस))?"
+    r"|(?:thirumbi |திரும்பி )?(?:vandhuten|vandhutten|vanthutten|வந்துட்டேன்|வந்தாச்சு))(?= (?:\||$))"
+)
+A_PARCEL = re.compile(
+    r"(?<= )(?:parcel|order|item|courier|delivery|rider|saman|saamaan|पार्सल|ऑर्डर|सामान|कूरियर|डिलीवरी|பார்சல்|ஆர்டர்|கூரியர்)(?= )"
 )
 MINE = re.compile(  # "Sunday ko meri chutti hai": that is why they want it
     r"(?<= )(?:my|i|im|me|we|our|mera|meri|mere|mujhe|hamara|hamari|hum|main|मेरा|मेरी|मेरे|मुझे|हमारी|हम|मैं|enaku|enakku|engaluku|naan|எனக்கு|எங்களுக்கு|நான்)(?= )"
@@ -370,6 +422,7 @@ def read(
     """Return what the message means, and a copy without the address and phone numbers."""
     text = clean(text)[:LONGEST]
     lang = language(text)
+    text, wished = WISHES.subn(", ", text)
     silence, rest = wants_silence(text, asked)
     if silence == "yes" and not _asks_for_something(rest, now):
         return Reading(lang=lang, opt_out=True), ""
@@ -396,10 +449,15 @@ def read(
     raw = dates_with_slash(re.sub(r"\[(?:ADDRESS|NUMBER)\]", " ", masked), now)
     # Subha is a name, and in "give it to Subha" it cannot be the morning.
     raw = re.sub(r"(?<=\bgive it to )subha\b", "her", raw, flags=re.IGNORECASE)
+    raw = ASKED.sub(lambda m: _no_real_question(m[0], now, said_no_sunday), raw)
     t = brief_stop(tokens(THUMBS.sub(r" \1 ", SMILES.sub(" ", raw))))
-    t = STAYS_IN.sub("i will be home", t)
+    t = STAYS_IN.sub("i will be home", HOW_OFTEN.sub(" ", ON_THE_PHONE.sub("phone par", t)))
+    t = NO_WAIT.sub("| no wait |", _not_from_us(t))
+    if TOO_LONG.sub(" ", t).strip(" |"):
+        t = TOO_LONG.sub(" ", t)
     t = NOT_ONLINE.sub("cash", SAID_SO.sub("haan", SEND_HIM.sub("bhej do", t)))
     t = WILL_HAVE_CASH.sub("cash", INSTEAD.sub(lambda m: _not_that_time(m, now), t))
+    t = _im_back(HAVE_CASH.sub("cash", t))
     t = _split_after_dont(t, now)
     t = _let_him_come(t, now)
     against_it = bool(LET_HIM.search(t) or WAITS_FOR.search(t))
@@ -443,6 +501,7 @@ def read(
     r.says_yes = bool(says_yes or when.day or when.slot)
     r.nods = nods and not (when.day or when.slot)
     r.day, r.slot, r.any_time = when.day, when.slot, when.any_time
+    r.day_after = when.day_after
     r.avoid_days, r.avoid_slots, r.clock = when.avoid_days, when.avoid_slots, when.clock
     r.closed, r.pause = when.closed, pause
     r.hold = bool(HOLD_START.search(t))
@@ -463,6 +522,8 @@ def read(
     _read_wants(r, t, body, now, asked)
     if PHONE.search(text):
         r.wants.add("new_phone")
+    if wished:
+        r.wants.add("greeting")
     first_name = f" {tokens(name).split()[0]} " if name.strip() else None
     if first_name and NOT_THE_CUSTOMER.search(t.replace(first_name, FIRST_NAME)):
         if not (RELATIVE.search(t) and (r.day or r.slot or "deliver" in r.wants)):
@@ -683,9 +744,41 @@ def _as_you_said(t: str, now: datetime) -> tuple[str, bool]:
 
 def _repeats_our_no(clause: str, now: datetime) -> bool:
     clause = f" {clause.strip()} "
-    day = read_when(clause, "", now).day
-    sunday = day and day.weekday() == SUNDAY
-    return bool(sunday and NOT_THAT_DAY.search(clause) and not MINE.search(clause))
+    when = read_when(clause, "", now)
+    days = {when.day} if when.day else when.avoid_days
+    sunday = {d.weekday() for d in days} == {SUNDAY} if days else THAT_DAY.search(clause)
+    theirs = MINE.search(clause) or WORDS.why.search(clause)
+    return bool(sunday and NOT_THAT_DAY.search(clause) and not theirs)
+
+
+# "Tomorrow evening no wait monday", without a comma
+NO_WAIT = re.compile(r"(?<= )(?:no|nahi|arre|नहीं) (?:wait|ruko|rukiye|रुको)(?= )")
+ASKED = re.compile(r"[^,.!?।;:\n()]+\?")
+
+
+def _no_real_question(said: str, now: datetime, said_no_sunday: bool) -> str:
+    """ "How many times will you ask?" and "Oh, no delivery on Sunday?" wait for no answer."""
+    t = tokens(said)
+    if TOO_LONG.search(t):
+        return ","  # and the "hold it" in it is no wish to wait
+    empty = HOW_OFTEN.search(t) or (said_no_sunday and _repeats_our_no(t.strip(" |"), now))
+    return f"{said[:-1]}," if empty else said
+
+
+def _not_from_us(t: str) -> str:
+    """ "I got it cheaper in a shop" on its own says that they do not need ours any more."""
+    if not FOUND_ELSEWHERE.search(t):
+        return t
+    rest = FOUND_ELSEWHERE.sub(" ", t)
+    if WORDS.concession.search(rest) or BARGAIN.search(rest):  # "can you match that price?"
+        return t
+    decided = (WORDS.deliver, WORDS.dont_want, WORDS.send_back, WORDS.dont_come)
+    return rest if any(w.search(rest) for w in decided) else f"{rest}| already have one "
+
+
+def _im_back(t: str) -> str:
+    """ "Haan ji, aa gayi wapas" is the customer, and says nothing about sending a parcel back."""
+    return "|".join(c if A_PARCEL.search(c) else IM_BACK.sub(" ", c) for c in t.split("|"))
 
 
 def _names_a_time(clause: str, now: datetime) -> bool:
@@ -775,8 +868,16 @@ def _is_for_the_courier(clause: str) -> bool:
 VAGUE = 3  # words we do not know. From here on we may have missed the point
 
 
+# "Too early ah", "itni subah koi nahi aata?": they repeat that nobody delivers at that hour.
+TOO_EARLY = re.compile(
+    r"(?<= )(?:too (?:early|late)(?: ah)?"
+    r"|(?:itni|इतनी)\s+(?:(?:jaldi|der|जल्दी|देर) )?(?:(?:koi|कोई) )?(?:nahi|नहीं) (?:aata|aate|आता|आते)"
+    r"|(?:avlo|ivlo|அவ்ளோ|இவ்ளோ|அவ்வளவு) (?:seekirama?|சீக்கிரம்|சீக்கிரமா|சீக்கிரமாவா))(?= )"
+)
+
+
 def _unknown_words(t: str, when) -> list[str]:
-    left = when.blank(t)
+    left = TOO_EARLY.sub(" ", when.blank(t))
     for words in MEANINGFUL:
         left = words.sub(" ", left)
     return [w for w in left.replace("|", " ").split() if not w.isdigit()]

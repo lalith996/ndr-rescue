@@ -30,13 +30,18 @@ WITH_UNIT = [
 BARE = [
     re.compile(rf"(?<= ){_LIMIT}{_HOUR.format('hour')} ?{_TO} {_HOUR.format('late')}(?= )"),
     re.compile(rf"(?<= ){_LIMIT}{_HOUR.format('hour')}(?= )"),
-    re.compile(r"(?<= )(?P<hour>\d{1,2})(?:_\d\d|ish)(?= )"),
+    re.compile(r"(?<= )(?P<hour>\d{1,2})(?:_\d\d| ?ish)(?= )"),
 ]
 # Next to a day, or as an answer to "Morning, afternoon or evening?".
 LOOSE = [
     re.compile(rf"(?<= ){_HOUR.format('hour')} ?{_TO} {_HOUR.format('late')}(?= )"),
     re.compile(
         rf"(?<= ){_HOUR.format('hour')}{_LIMIT_AFTER}(?= (?:\| |$|is |hi |only |par |pe |ok ))"
+    ),
+    # "Raat 11 ke baad de jaiye": after a "ke baad" or "se pehle" comes whatever they want then.
+    re.compile(
+        rf"(?<= ){_HOUR.format('hour')}(?: ?(?:ku|kku|க்கு))?{_LIMIT_AFTER[:-1]}"
+        rf"(?= (?:{phrases('deliver')}) )"
     ),
 ]
 STARTS_AT = re.compile(

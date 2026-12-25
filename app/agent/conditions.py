@@ -146,7 +146,7 @@ A_MOMENT = re.compile(
 _MOMENT = A_MOMENT.pattern[len("(?<= )") : -len("(?= )")]
 # "Ek second, dusra phone aa raha hai", "wait, let me see": whatever follows, they are not done.
 HOLD_START = re.compile(
-    r"(?:^|\|) (?:(?:ok|haan|yes|no|nahi|acha|accha|arre|arey|are|just|bhai|bhaiya|sir|please|zara|thoda|konjam|ज़रा|जरा|थोड़ा|கொஞ்சம்|हाँ|हां|नहीं|अरे|अच्छा|भाई|भैया|சரி|ஐயோ|அண்ணா) )*"
+    r"(?:^|\|) (?:(?:abhi|अभी|ippo|இப்போ|இப்ப|ok|haan|yes|no|nahi|acha|accha|arre|arey|are|just|bhai|bhaiya|sir|please|zara|thoda|konjam|ज़रा|जरा|थोड़ा|கொஞ்சம்|हाँ|हां|नहीं|अरे|अच्छा|भाई|भैया|சரி|ஐயோ|அண்ணா) )*"
     rf"(?:{_MOMENT}|wait|hold on|hang on|ruko|rukna|rukiye|ruk jao|ruk jaiye|thehro|irunga|porunga|रुको|रुकना|रुकिए|रुक जाओ|रुक जाइए|ठहरो|ठहरिए|இருங்க|பொறுங்க)(?= )"
 )
 _STOP = rf"(?:{phrases('stop_word')}|bas|बस)"

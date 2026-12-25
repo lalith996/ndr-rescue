@@ -21,10 +21,10 @@ from app.agent.text import TAMIL_DONT, WORDS, clauses, phrases
 TAMIL_IF = re.compile(r"(?<= )(?!லேட்டா )[^ |]+(?:ந்தா|த்தா|ட்டா|ச்சா|னால்)(?= )")
 # "Do it" sits in the verb: "likh lo", "kar dijiye", பண்ணிடுங்க, "pannidunga".
 DO_IT = re.compile(
-    r"(?<= )(?:[^ |]+(?:ிடுங்க|ுடுங்க|ிக்கோங்க|ிக்குங்க|ிடுங்கள்|ுவிடுங்கள்|ுங்களேன்)|(?:பண்ணுங்க|பண்ணுங்கள்|செய்யுங்கள்|செய்ங்க|போடுங்க)"
+    r"(?<= )(?:[^ |]+(?:ிடுங்க|ுடுங்க|ிக்கோங்க|ிக்குங்க|ிடுங்கள்|ுவிடுங்கள்|ுங்களேன்)|(?:பண்ணுங்க|பண்ணுங்கள்|பண்ணு|செய்யுங்கள்|செய்ங்க|போடுங்க|போடு)"
     r"|[a-z]+(?:idunga|udunga|ikonga|ikkonga)|pannunga|podunga|seiyunga"
     r"|(?:kar|likh|rakh|bhej|badal|save|book|daal|dal|laga|chadha|karwa|karva|kara|update|note|badha|switch|convert|final|fix)"
-    r" (?:do|dijiye|dena|lo|lijiye|lena|karo|kariye|kar do|kardo|kar lo)|(?:aage )?badhao|kardo|kar dete h[^ ]*|karte h[^ ]*"
+    r" (?:do|dijiye|dena|lo|lijiye|lena|karo|kariye|kar do|kardo|kar lo)|(?:aage )?badhao|kardo|k(?:a)?r ?(?:lo|do|dena|dijiye|lijiye)|kar dete h[^ ]*|karte h[^ ]*"
     r"|(?:कर|लिख|रख|भेज|बदल|सेव|बुक|डाल|लगा|चढ़ा|करवा|करा|बढ़ा|नोट कर|अपडेट कर|दर्ज कर)"
     r" (?:दो|दीजिए|दीजिये|दीजिएगा|दें|देना|लो|लीजिए|लीजिये|लें|लेना)|करते हैं)(?= )"
 )
@@ -67,8 +67,9 @@ TAMIL_GO_AHEAD = re.compile(r" (?:பண்ணிடுங்க|பண்ணி
 # "Dekh liya": the checking is over. "Dekh ke batata hu" is still to come.
 HAVE_ASKED = re.compile(
     r"(?<= )(?:(?:i |have |just |already )*(?:asked|checked|confirmed|spoke|talked)(?: (?:to|with|my|her|him|them|wife|husband|mom|mother|dad|father|brother|sister|family))*"
-    r"|(?:puch|pooch|poochh|dekh|soch|baat kar) (?:liya|li|liye|chuka|chuki)|(?:पूछ|देख|सोच|बात कर) (?:लिया|ली|लिये|चुका|चुकी)"
-    r"|(?:kettu|ketu|paathu|pathu|pesi)(?:tten|ten|ttaen)|(?:கேட்டு|பாத்து|பார்த்து|பேசி)(?:ட்டேன்|விட்டேன்))(?= )"
+    r"|(?:puch|pooch|poochh|dekh|soch|baat kar) (?:liya|li|liye|chuka|chuki)(?: (?:hai|h))?|(?:पूछ|देख|सोच|बात कर) (?:लिया|ली|लिये|चुका|चुकी)(?: है)?"
+    r"|(?:kettu|ketu|paathu|pathu|pesi)(?:tten|ten|ttaen)(?:nga)?|(?:கேட்டு|பாத்து|பார்த்து|பேசி)(?:ட்டேன்|ட்டேங்க|விட்டேன்)"
+    r"|(?:kettu|ketu|கேட்டு|கேட்டுப்) (?:paa?r?then|பார்த்தேன்|பாத்தேன்))(?= )"
 )
 
 MOST_UNKNOWN = 5  # words. Longer than that is a story, not an answer.
@@ -86,6 +87,21 @@ WILL_HAVE_CASH = re.compile(
     r"|(?:cash|paise|paisa|कैश|पैसे)(?: (?:bhi|main|mai|aaj|hi|atm se|भी|मैं|आज|ही)){0,3} (?:nikal|nikaal|nikalwa|arrange kar|ready kar|ready rakh|taiyar rakh|rakh|निकाल|निकलवा|तैयार रख|रख)(?: ke rakh| kar rakh| के रख| कर रख)? ?(?:lunga|lungi|lenge|dunga|dungi|unga|ungi|enge|लूँगा|लूंगा|लूँगी|लूंगी|लेंगे|दूँगा|दूंगा|दूँगी|दूंगी|ूँगा|ूंगा|ूँगी|ूंगी)"
     r"|(?:காச|பணத்த|பண|கேஷ்)[^ |]*(?: (?:நான்|இன்னைக்கே|இன்னிக்கே|இப்பவே|ரெடியா)){0,3} (?:எடுத்து |ரெடி பண்ணி |ரெடியா )?வெ?ச்சி?[^ |]*(?:றேன்|வேன்)"
     r"|(?:kaas|panath|cash)[a-z]*(?: (?:naan|innaikke|innikke|ippave|readya)){0,3} (?:eduthu |ready panni |readya )?ve?chi?[a-z]*(?:ren|raen|ven))(?= )"
+)
+# "Got the cash. Book it now", "paise nikal liye": what they were waiting for has happened.
+HAVE_CASH = re.compile(
+    r"(?<= )(?<!if i )(?<!once i )(?<!when i )(?<!till i )(?<!until i )(?<!after i )(?:(?:got|withdrew|arranged|took out) (?:the |some |my )?(?:cash|money)(?: (?:now|ready|with me|from (?:the )?atm))*(?! back)"
+    r"|(?:cash|paise|paisa|कैश|पैसे)(?: (?:bhi|atm se|भी))? (?:mil (?:gaya|gaye|gye)|aa (?:gaya|gaye)|nikal (?:liya|liye)|nikaal (?:liya|liye)|le aay[aie]|मिल (?:गया|गए|गये)|आ (?:गया|गए|गये)|निकाल (?:लिया|लिए|लिये)|ले आय[ाी])(?: (?:hai|hain|है|हैं))?(?! (?:to|toh|तो) )"
+    r"|(?:kaasu|panam|cash|காசு|பணம்|கேஷ்) (?:eduthu ?t+en|eduthachu|kid[ai]chudu?chu|ready aayiduchu|vandhudu?chu|எடுத்துட்டேன்|எடுத்தாச்சு|கிடைச்சிடுச்சு|கெடச்சிடுச்சு|வந்துடுச்சு|ரெடி ஆயிடுச்சு))(?= )"
+)
+FAMILY = (
+    r"(?:paiyan|payyan|ponnu|magan|magal|appa|amma|akka|anna|thambi|husband|wife|manaivi|kanavar|beta|bete|beti|bhai|behen|bahan|didi|bhabhi|maa|mummy|papa|mom|dad|son|daughter"
+    r"|பையன்|பொண்ணு|மகன்|மகள்|அப்பா|அம்மா|அக்கா|அண்ணா|தம்பி|கணவர்|மனைவி|बेटा|बेटे|बेटी|भाई|बहन|दीदी|भाभी|माँ|मां|मम्मी|पापा|पत्नी|पति)"
+)
+AT_HOME = re.compile(  # and not "ghar shift kar rahe hai"
+    rf"(?<= )(?:(?:my |meri |mere )?(?:i|we|he|she|they|main|mai|mein|hum|मैं|हम|naan|நான்|{FAMILY}) )?"
+    r"(?:(?:will|ll|shall|am|is|are|be)(?: be)?(?: there)?(?: at)?(?: my)? home|(?:ghar|घर)(?: (?:pe|par|me|mein|main|पे|पर|में))?(?: (?:hi|ही))? (?:hu|hoon|hun|hai|hain|rah[a-z]*|hong[ai]|honge|hoga|hogi|milung[ai]|हूँ|हूं|है|हैं|रह[^ |]*|होंगे|होंगी|होगा|होगी|हूँगा|हूँगी|मिलूँग[^ |]*)"
+    r"|(?:veetla|veetula|veettula|வீட்ல|வீட்டுல|வீட்டில்)(?: ?(?:dhan|dhaan|thaan|தான்|தானே))? (?:irupp[a-z]*|irukk?[a-z]*|இருப்[^ |]*|இருக்[^ |]*))(?= )"
 )
 NOBODY = re.compile(r"(?<= )(?:nobody|no one|no body|none of us|koi nahi|कोई नहीं|yaarum|யாரும்)(?= )")
 # "Yes send it to Mumbai", "haan, sasural bhej do": yes, but not to the address we have.
@@ -169,7 +185,7 @@ def read_answer(r: Reading, t: str, body: str, when, asked: str, questions: list
     r.half_yes = bool(
         asked == "confirm"
         and r.yes
-        and not (r.clear or r.no or r.doubt or WORDS.takes_back.search(t))
+        and not (r.clear or r.no or r.doubt or WORDS.takes_back.search(HAVE_ASKED.sub(" ", t)))
     )
 
 
@@ -230,7 +246,7 @@ def _adds_to_the_day(t: str, when) -> bool:
             said = "".join(
                 " " if any(b <= i < e for b, e in when.spans) else t[i] for i in range(start, end)
             )
-            said = f" {' '.join(said.split())} "
+            said = AT_HOME.sub(" ", f" {' '.join(said.split())} ")
             agrees = any(w.search(said) for w in (WORDS.yes, WORDS.approves, WORDS.deliver, DO_IT))
             if not agrees and leftovers_of(said, "confirm").strip(" |"):
                 return True
@@ -240,7 +256,7 @@ def _adds_to_the_day(t: str, when) -> bool:
 
 def _agrees_twice(t: str, unknown: list[str], asked: str, names_a_time: bool) -> bool:
     """Two signs of agreement, in any order, and nothing that takes them back."""
-    t = WORDS.no_problem.sub(" ", t)
+    t = WORDS.no_problem.sub(" ", HAVE_ASKED.sub(" ", t))
     if len(unknown) > MOST_UNKNOWN or WORDS.takes_back.search(t):
         return False
     t = WORDS.call_me.sub(" ", WORDS.courier_note.sub(" ", t))  # "call pannunga" is no "do it"
@@ -281,7 +297,7 @@ def _leftovers(t: str, when, asked: str) -> str:
 def leftovers_of(t: str, asked: str) -> str:
     returning = asked == "confirm_return"
     kept = []
-    for clause in clauses(WORDS.no_problem.sub(" ", t)):
+    for clause in clauses(WORDS.no_problem.sub(" ", HAVE_ASKED.sub(" ", t))):
         if returning and did_not_order(clause):
             continue
         # "Yes. Please call me before coming."

@@ -21,6 +21,7 @@ class Reading:
     # payment_trouble, new_phone, what_time, what_address, not_text
     wants: set[str] = field(default_factory=set)
     day: date | None = None
+    day_after: bool = False  # nobody named it: "away till Thursday" makes it Friday
     slot: str | None = None
     any_time: bool = False
     avoid_days: set[date] = field(default_factory=set)

@@ -48,6 +48,9 @@ INTENTS = {
     "greeting": "only says hello",
 }
 LONGEST_WAIT = 6  # seconds, with the second try. After that the phrase lists have to do
+# After a failure we leave Gemini alone for this long. When 60 chats came in within a minute, 28 of 44
+# questions ran into the limit above, nearly all in a row, and each customer waited for nothing.
+REST = 30
 FLAGS = ("yes", "no", "opt_out", "not_yet", "call_first", "only_if", "concession", "abuse")
 
 SCHEMA = {
@@ -104,11 +107,18 @@ class Usage:
 class Gemini:
     def __init__(self, api_key: str, model: str):
         self.model = model
-        # Now and then Google answers "503, overloaded", and is fine half a second later.
-        self.client = genai.Client(api_key=api_key, http_options={"retry_options": {"attempts": 2}})
+        # Now and then Google answers "503, overloaded", and is fine half a second later. A "429, too
+        # many questions" is not: it asks us to wait up to a minute, and the library would.
+        retry = {"attempts": 2, "http_status_codes": [500, 502, 503, 504]}
+        self.client = genai.Client(api_key=api_key, http_options={"retry_options": retry})
         # The library loads most of itself when this is first touched. On the small server that
         # took six seconds and held up every chat, so do it before the first customer writes.
         self.interactions = self.client.aio.interactions
+        self.back_at = 0.0
+
+    @property
+    def resting(self) -> bool:
+        return time.monotonic() < self.back_at
 
     async def read(self, masked: str, question: str, now: datetime) -> tuple[Reading | None, Usage]:
         usage = Usage(self.model)
@@ -126,6 +136,8 @@ class Gemini:
         except Exception as e:  # any failure means we carry on with the phrase lists
             log.warning("gemini unavailable: %s", type(e).__name__)
             reading = None
+            if not isinstance(e, (ValueError, KeyError)):  # a form we cannot read is no outage
+                self.back_at = time.monotonic() + REST
         usage.ms = round((time.monotonic() - started) * 1000)
         return reading, usage
 

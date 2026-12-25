@@ -21,7 +21,7 @@ ANSWER = {
 
 @asynccontextmanager
 async def google(*plan):
-    """Answers with this plan, one step per request: "503", "hang" or "ok"."""
+    """Answers with this plan, one step per request: "503", "429", "hang" or "ok"."""
     steps, asked = list(plan), []
 
     async def serve(reader, writer):
@@ -32,6 +32,8 @@ async def google(*plan):
             await asyncio.sleep(5)
         body = json.dumps(ANSWER).encode() if step == "ok" else b'{"error": {"code": 503}}'
         status = b"200 OK" if step == "ok" else b"503 Service Unavailable"
+        if step == "429":
+            status = b"429 Too Many Requests\r\nRetry-After: 40"
         head = b"HTTP/1.1 %s\r\nContent-Type: application/json\r\nConnection: close\r\n" % status
         writer.write(head + b"Content-Length: %d\r\n\r\n" % len(body) + body)
         await writer.drain()
@@ -67,3 +69,16 @@ async def test_the_customer_never_waits_long_for_gemini(clock, monkeypatch, plan
         reading, usage = await gemini.read("friday sounds sensible", "when", clock())
     assert (reading, usage.ok) == (None, False)
     assert time.monotonic() - started < 3
+
+
+async def test_after_too_many_questions_nobody_waits(clock):
+    """Google asks us to come back in 40 seconds. The library would sleep that long."""
+    started = time.monotonic()
+    async with google("429", "ok") as (gemini, asked):
+        reading, usage = await gemini.read("friday sounds sensible", "when", clock())
+        assert (reading, usage.ok, asked) == (None, False, ["429"])
+        assert gemini.resting
+        gemini.back_at = 0.0
+        reading, usage = await gemini.read("friday sounds sensible", "when", clock())
+        assert usage.ok and not gemini.resting
+    assert time.monotonic() - started < 2

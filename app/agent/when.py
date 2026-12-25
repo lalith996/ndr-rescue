@@ -171,7 +171,20 @@ AFTER = re.compile(
 )
 # "Friday afternoon chalega" asks for Friday as much as "Friday afternoon bhej do".
 SUITS = re.compile(
-    r"(?<!nahi )(?<!not )(?<!नहीं )(?<= )(?:chalega|theek rahega|sahi rahega|चलेगा|ठीक रहेगा|सही रहेगा|சரியா இருக்கும்|சரியாக இருக்கும்|works for me|suits me|is fine|is good)(?= )"
+    r"(?<!nahi )(?<!not )(?<!नहीं )(?<= )(?:chalega|theek rahega|sahi rahega|चलेगा|ठीक रहेगा|सही रहेगा|சரியா இருக்கும்|சரியாக இருக்கும்|works for me|suits me|is fine|is good"
+    r"|(?:same|isi|usi|wahi|wohi|sem|adhe|ade|இதே|அதே|इसी|उसी|वही|सेम) (?:time|timing|slot|samay|neram|टाइम|समय|நேரம்|டைம்))(?= )"
+)
+# "Dad comes home tomorrow, so Thursday I will be home all day": they mean Thursday.
+FREE_THEN = re.compile(
+    r"(?<= )(?<!not )(?<!wont )(?:(?:will be|ill be|ll be|be|am|im|are) (?:at |there at )?(?:home|free|available)"
+    r"|(?:free|फ्री|ஃப்ரீ) (?:ah |ஆ )?(?:hu|hoon|hun|hai|hain|rah[a-z]*|irupp?[a-z]*|irukk?[a-z]*|हूँ|हूं|है|हैं|रह[^ |]*|இருப்[^ |]*|இருக்[^ |]*)"
+    r"|(?:ghar|घर)(?: (?:pe|par|me|mein|पे|पर|में))?(?: (?:hi|ही))? (?:hu|hoon|hun|rah[a-z]*|milung[ai]|हूँ|हूं|रह[^ |]*|मिलूँग[^ |]*)"
+    r"|(?:veetla|veetula|veettula|வீட்ல|வீட்டுல|வீட்டில்)(?: (?:dhan|thaan|தான்))? (?:irupp[a-z]*|இருப்[^ |]*))(?= )"
+)
+# "Guests are coming today, do it tomorrow"
+DO_IT_THEN = re.compile(
+    r"(?<= )(?<!dont )(?<!not )(?:do it|make it|please|pls|plz|(?:kar|kr) (?:do|do na|dena|dijiye|dijiyega|lo)|karo|kariye|karna|pannunga|pannidunga|pannu"
+    r"|कर (?:दो|देना|दीजिए|दीजिये|लो)|करो|करिए|करना|பண்ணுங்க|பண்ணிடுங்க|பண்ணு)(?= )"
 )
 SINCE = re.compile(r"(?: from| starting)(?: the)? $|^ (?:se|से|onwards|onward|muthal|முதல்)(?= )")
 BACK = re.compile(
@@ -190,6 +203,7 @@ SAID = re.compile(r"(?<= )(?:said|told|asked|bola|boli|kaha|कहा|बोल�
 @dataclass
 class When:
     day: date | None = None
+    day_after: bool = False
     slot: str | None = None
     any_time: bool = False
     avoid_days: set[date] = field(default_factory=set)
@@ -219,6 +233,7 @@ class Mention:
     day: date | None = None
     slot: str | None = None
     asked_for: bool = False  # in the same clause as "come" or "bhej do"
+    free: bool = False  # in the same clause as "I will be home" or "do it"
     ruled_out: bool = False  # "kal nahi"
     busy: bool = False  # "kal bahar hu", "kal exam hai"
     # until | after | since | back (free from that time on) | before (they need it by then)
@@ -249,7 +264,8 @@ def read_when(
     days, slots = days[:MOST_TIMES], sorted(slots)[:MOST_TIMES]
     out.spans = [(a, b) for a, b, _ in days + slots]
     mentions = _mentions(t, days, slots, today)
-    _choose(out, mentions, [m.start() for m in WORDS.correction.finditer(t)], today)
+    corrections = [m.start() for m in WORDS.correction.finditer(t) if not _praises(t, m)]
+    _choose(out, mentions, corrections, today)
 
     without_days = list(t)
     for a, b, _ in days:
@@ -281,6 +297,16 @@ def _said_apart(t: str, slots: list[tuple], span: tuple[int, int]) -> bool:
     return any(start > span[1] and "|" in t[span[1] : start] for start, _, _ in slots)
 
 
+def _praises(t: str, word: re.Match) -> bool:
+    """ "Morning is better, evening I have a movie": this "better" is about the morning."""
+    before, after = t[: word.start()].rsplit("|", 1)[-1], t[word.end() :].strip()
+    return bool(
+        word.group() in ("better", "instead", "rather")
+        and any(w.search(f"{before} ") for w in SLOT_WORDS.values())
+        and (not after or after.startswith("|"))
+    )
+
+
 def _start(m: Mention) -> int:
     return m.start
 
@@ -304,6 +330,7 @@ def _mentions(t: str, days: list[tuple], slots: list[tuple], today: date) -> lis
         before, after = _around(t, m, merged[i - 1] if i else None, merged[i + 1 : i + 2])
         segment = _segment(t, m.start)
         m.asked_for = _asks_us_to_come(segment) or bool(SUITS.search(segment))
+        m.free = bool(FREE_THEN.search(segment) or DO_IT_THEN.search(f"{before} # {after} "))
         near = re.sub(r"(?: (?:in|on|at|the|for))+ $", " ", before)  # "not in the morning"
         m.ruled_out = bool(
             WORDS.not_before.search(f" {' '.join(near.split()[-2:])} ")
@@ -431,12 +458,14 @@ def _choose(out: When, mentions: list[Mention], corrections: list[int], today: d
     """Pick the day and slot the customer wants, and list the ones they ruled out."""
     never = {m.day or m.slot for m in mentions if m.ruled_out and not (m.day and m.slot)}
     wanted = [m for m in mentions if not m.out and (m.asked_for or not never & {m.day, m.slot})]
-    corrected = bool(corrections)
-    if corrected:  # "send it tomorrow evening, no wait, Friday"
+    # "Send it tomorrow evening, no wait, Friday" corrects a time. "Actually make it morning, I have
+    # a movie in the evening" has no time in front of the "actually", so the first one counts.
+    corrected = any(m.end <= at for m in wanted for at in corrections)
+    if corrected:
         wanted.reverse()
     if not any(m.end <= at < wanted[0].start for m in wanted for at in corrections):
         # "Who is home in the afternoon? Come in the evening": the clause that asks us to come wins.
-        wanted.sort(key=lambda m: not m.asked_for)
+        wanted.sort(key=lambda m: (not m.asked_for, not m.free))
     with_day = next((m for m in wanted if m.day), None)
     if with_day and not with_day.slot and not corrected:
         # "Thursday I am at the clinic, Friday afternoon": the day that comes with a time wins.
@@ -473,6 +502,7 @@ def _choose(out: When, mentions: list[Mention], corrections: list[int], today: d
             out.avoid_days |= _closed_by(m, today)
             if not out.day and m.limit != "since":  # "I am back on Thursday", "out till Thursday"
                 out.day = m.day + timedelta(days=m.limit != "back")
+                out.day_after = True
         elif m.busy and not out.day and out.slot and only_day:
             out.day = m.day  # "kal busy hu, shaam ko aana"
         else:
