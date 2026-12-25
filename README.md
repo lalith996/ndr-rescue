@@ -37,11 +37,11 @@ For work on the web app, `npm run dev` in `web/` gives hot reload and passes API
 ```bash
 uv run pytest                   # agent, write-back faults, crashes, reminders, STOP, calls, WhatsApp
 uv run python -m evals.samples  # the 300 pilot conversations, with cost per rescue
-uv run python -m evals.unseen   # 680 conversations whose authors had not seen the parser
+uv run python -m evals.unseen   # 860 conversations whose authors had not seen the parser
 uv run python -m evals.live     # plays customers over HTTP, then checks the real TMS
 ```
 
-`pytest` runs on an in-memory TMS that fails on purpose: lost replies, 500s, 429s, and a crash after each step. The two offline evals use the same TMS without faults, because they test understanding. Only `evals.live` needs the network.
+`pytest` runs on an in-memory TMS that fails on purpose: lost replies, 500s, 429s, and a crash after each step. The two offline evals use the same TMS without faults, because they test understanding. Only `evals.live` needs the network. GitHub runs the tests, the linter and the web build on every push.
 
 **How well does it understand people it has not met?** All 300 pilot conversations pass, but I built against those, so that number only shows nothing broke. The fair test is a set of conversations written by someone who has not seen the parser, played once:
 
@@ -55,18 +55,23 @@ uv run python -m evals.live     # plays customers over HTTP, then checks the rea
 | 5 | 60 | 58 (97%) | 60 |
 | 6 | 60 | 57 (95%) | 60 |
 
-Then a review of the project found something these sets had not asked for: "call first or do not come", followed by "ok", sent the parcel back. So three more sets went looking for the hard kind: conditions, pauses ("yes, but don't book it yet") and hours at which nobody delivers.
+Then a review of the project found something these sets had not asked for: "call first or do not come", followed by "ok", sent the parcel back. So the sets after that went looking for the hard kind: conditions, pauses ("yes, but don't book it yet") and hours at which nobody delivers.
 
 | Hard set | Conversations | Before the fix | First run after it | Now |
 |---|---|---|---|---|
 | 7, used while fixing | 60 | 44 (73%) | 49 (82%) | 59 |
-| 8, kept aside until the fix was done | 60 | 41 (68%) | 44 (73%) | 59 |
-| 9, written after set 8 was fixed too | 60 | 33 (55%) | 43 (72%) | 56 |
+| 8, kept aside until the fix was done | 60 | 41 (68%) | 44 (73%) | 60 |
+| 9, written after set 8 was fixed too | 60 | 33 (55%) | 43 (72%) | 57 |
 | 10, written after a second review, half of it everyday chats | 60 | 38 (63%) | 46 (77%) | 60 |
+| 11, a day later, on the finished version | 60 | | 52 (87%) | 60 |
+| 12, written after set 11 was fixed | 60 | 46 (77%) | 47 (78%) | 60 |
+| 13, written after set 12 was fixed | 60 | 44 (73%) | 47 (78%) | 60 |
 
-What the misses did matters more than how many there were. Before, 43 of these 240 chats ended in something the customer had not asked for: a wrong booking, a return or a STOP that was missed. On the first run after each fix, set 8 still had eight, set 9 had two and set 10 had two. Now there are none. Of the six that still miss, five ask one question too many and one goes to a person. A test fails if any of the 680 ever does harm again.
+For sets 12 and 13, "before" is the version that first met set 11. Fixing one set helps the next one only a little: people always find another way to say it.
 
-All of this is without Gemini. On sets 4 to 6, first run: English 43 of 45, Hinglish 41, Hindi 44, Tamil 45. On set 9, out of 15 each: English 10, Hinglish 12, Hindi 13, Tamil 8. On set 10: 14, 11, 12 and 9. Tamil is the weakest. The customers in all ten sets were written by AI agents, not by real people, so expect real customers to score lower. That is the first thing to measure in a pilot.
+What the misses did matters more than how many there were. Before, 43 of the 240 chats in sets 7 to 10 ended in something the customer had not asked for: a wrong booking, a return or a STOP that was missed. On the first run after each fix, set 8 still had eight, sets 9, 10 and 11 had two each, set 12 had three and set 13 had one. Now there are none, and the four that still miss ask one question too many. A test fails if any of the 860 ever does harm again. New wording will still cause a wrong booking now and then, which is why every booking is read back first and the desk can see each chat.
+
+All of this is without Gemini. Set 11 was also played against the live app with Gemini on: 50 of 60, three of them wrong bookings, so on these chats it did not help. On sets 4 to 6, first run: English 43 of 45, Hinglish 41, Hindi 44, Tamil 45. On set 9, out of 15 each: English 10, Hinglish 12, Hindi 13, Tamil 8. On set 10: 14, 11, 12 and 9. On sets 11 to 13 together, out of 45: 40, 40, 32 and 34. Tamil and Hindi script are the weakest. The customers in all thirteen sets were written by AI agents, not by real people, so expect real customers to score lower. That is the first thing to measure in a pilot.
 
 **Cost:** ₹0.65 per rescued parcel on the pilot conversations (183 rescued, 820 messages at an assumed ₹0.145, no Gemini calls). The target was under ₹10. A phone call adds about ₹8 for every started minute, so a rescue that needs a two-minute call goes over the target. That is one reason why calls are off until a brand switches them on.
 
@@ -145,7 +150,7 @@ Also there, because the desk will ask for it: customers who say "nobody came" ar
 
 - New wording is misread now and then. See the tables above. When in doubt the agent asks once more, so a chatty customer may have to say yes twice.
 - It cannot promise a condition ("only if my brother is home"). It says so and asks again. A wish for a call goes to the courier as a note.
-- Gemini runs in the live version, but it has seen few real messages so far. An answer usually takes one to four seconds. After six the phrase lists decide alone, and the app works without it. What a wrong answer from it can do is tested with a stand-in that is wrong on purpose.
+- Gemini runs in the live version, but it has seen few real messages so far. An answer usually takes one to four seconds. After six the phrase lists decide alone, and the app works without it. With 60 chats in about a minute, 28 of 44 questions to it got no answer, most likely because of the limit on the key. After a "too many requests" the app now leaves it alone for half a minute, so nobody waits for nothing. What a wrong answer from it can do is tested with a stand-in that is wrong on purpose.
 - Without the Meta settings above, customers chat on a web page that looks like WhatsApp. With them, the customer has to write first. Starting a chat on WhatsApp, or answering after 24 hours of silence, needs message templates approved by Meta, and those are not built.
 - WhatsApp and Twilio follow the providers' documents and have not met the real services yet. The first real message or call may show something the documents do not.
 - From Twilio, calls to India come from a foreign number, and key presses are "not guaranteed" there. For a pilot I would look for an Indian provider. The customer has to have agreed to be called.
@@ -165,7 +170,7 @@ This project was built with AI coding tools, and most of the code, tests and doc
 | Tool | Where | What for |
 |---|---|---|
 | Claude Code (Claude Opus 5.6) | This whole repo | Probed the TMS sandbox, wrote the backend, web app, tests, evals and documents, and checked them in a browser |
-| Claude agents, one or two languages each, ten times | `evals/unseen_cases.json` | Wrote 680 test conversations without seeing the parser, 440 from the client brief and 240 from a page of rules about conditions and pauses |
+| Claude agents, one or two languages each, thirteen times | `evals/unseen_cases.json` | Wrote 860 test conversations without seeing the parser, 440 from the client brief and 420 from a page of rules about conditions and pauses |
 | An AI review against the judging rubric | The whole project, 24 December | Found the "call first or do not come" return, a test hook that could answer before the write was done, a pincode check that said "fine" when the TMS was down, and a public login that could disturb test chats. All fixed |
 | Twenty-seven separate Claude agents | Review, in nine rounds | Some of them wrote sets 4 to 6 first. Then they tried to break the conversations, the write-back, the public pages and the safety rules. The last three rounds, on 24 December, went over the fixes themselves. What they found was fixed and turned into tests |
 | Codex | Not in this repo | A first attempt on 21 December, in another folder. I started again and carried no code over |
