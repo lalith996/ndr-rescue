@@ -487,7 +487,7 @@ async def test_a_booking_that_lands_after_stop_still_shows_in_the_console(world)
     cid = await chat_ready_to_book(world)
     world.tms.gate = asyncio.Event()
     turn = asyncio.create_task(world.service.hear(cid, "yes"))
-    await asyncio.sleep(0.05)
+    await asyncio.sleep(0.5)  # a cold database takes a moment to get there
     stop = asyncio.create_task(world.service.hear(cid, "STOP"))
     await asyncio.sleep(0.05)
     world.tms.faults, world.tms.read_faults = ["lost"] * 5, ["500"] * 5  # it lands unheard

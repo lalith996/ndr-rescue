@@ -346,6 +346,7 @@ HOW_OFTEN = re.compile(
 TOO_LONG = re.compile(
     r"(?<= )(?:(?:u|you|it|they|cant you|cant u) )(?:cant|cannot|can not|wont|dont|not)? ?(?:hold|keep|wait|store|do)(?: (?:it|this|that|the parcel|the order|on))? (?:till then|until then|(?:for )?(?:that|so) (?:long|late|far|many days))(?= )"
     r"|(?<= )(?:utne|itne|उतने|इतने) (?:din|दिन)(?: (?:tak|तक))? (?:nahi|नहीं) (?:ruk|rakh|rok|hold|रुक|रख|रोक)[^ |]*(?: (?:kar|कर))?(?: (?:sak|pa|सक|पा)[^ |]*)?(?: (?:hai|ho|kya|है|हो|क्या))?(?= )"
+    r"|(?<= )(?:itna|itni|utna|इतना|इतनी|उतना) (?:late|der|लेट|देर) (?:nahi|नहीं) (?:hota|hoti|होता|होती)(?: (?:hai|kya|है|क्या))*(?= )"
     r"|(?<= )(?:avlo|avalo|avvalavu|ivlo|அவ்ளோ|அவ்வளவு|இவ்ளோ) (?:naal|days|நாள்)(?: [^ |]+){0,2} (?:mudiyadha|mudiyatha|mudiyaadha|maa?t+ee?ngala|maa?t+aa?ngala|முடியாதா|மாட்டீங்களா|மாட்டாங்களா)(?= )"
 )
 # "Yes, happy new year", "naya saal mubarak": a wish, and not a day we should come on.
@@ -373,9 +374,7 @@ _BOUGHT = (
     r"|vaang[a-z]*t[a-z]*|வாங்கி?ட்ட[^ |]*)"
 )
 _GOT_IT = rf"(?:{_BOUGHT}|mil (?:gaya|gayi|gya|gai|raha|rahi)|मिल (?:गया|गई|गयी|रहा|रही)|kid[ai][a-z]*|கிடைச்[^ |]*|கெடச்[^ |]*|கிடைக்[^ |]*)"
-_THE_SAME = (
-    r"(?:it|one|mine|this|another(?: one)?|(?:the )?(?:very )?same(?: one| thing| item| product)?)"
-)
+_THE_SAME = r"(?:it|one|mine|this|another(?: one)?|(?:a )?similar(?: one)?|(?:the )?(?:very )?same(?: one| thing| item| product)?)"
 FOUND_ELSEWHERE = re.compile(
     rf"(?<= )(?:{_FOR_LESS} (?:[^ |]+ ){{0,4}}?{_GOT_IT}|{_SHOP} (?:[^ |]+ ){{0,3}}?{_BOUGHT})(?= )"
     rf"|(?<= )(?:waisa|vaisa|aisa|wahi|same|वैसा|ऐसा|वही|सेम|adhe|athe|அதே) (?:hi |ही |maadhiri |mathiri |மாதிரி )?(?:[^ |]+ ){{0,5}}?{_GOT_IT}(?= )"
@@ -388,6 +387,8 @@ NOT_THAT_DAY = re.compile(
 )
 IM_BACK = re.compile(
     r"(?<= )(?:(?:i|we|main|mai|mein|hum|मैं|हम) )?(?:(?:am|im|are|m) back(?: (?:now|home))?"
+    r"|(?<! if i )(?:got|get) (?:the |my )?leave|(?:leave|chutti|छुट्टी|लीव) (?:mil|मिल) (?:gayi|gai|gaya|गई|गयी|गया)"
+    r"|(?:leave|லீவு|லீவ்) (?:kid[ai][cC]?h[a-z]*u|கிடைச்சிடுச்சு|கெடச்சிடுச்சு|கிடைச்சாச்சு)"
     r"|(?:(?:wapas|vapas|वापस) )?(?:aa|laut|आ|लौट) (?:gaya|gayi|gaye|gai|गया|गयी|गई|गए|गये)(?: (?:hu|hoon|hun|hain|हूँ|हूं|हैं))?(?: (?:wapas|vapas|वापस))?"
     r"|(?:thirumbi |திரும்பி )?(?:vandhuten|vandhutten|vanthutten|வந்துட்டேன்|வந்தாச்சு))(?= (?:\||$))"
 )

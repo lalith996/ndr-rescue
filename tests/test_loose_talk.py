@@ -43,6 +43,9 @@ def meaning(text: str, asked: str = "opening") -> Reading:
         "papa kal subah ghar pe hi hain. haan, book kar dijiye", "yes yes how many times will you ask?",
         "ha yhi h, save krlo", "yes, happy new year", "haan book kar do, naya saal mubarak",
         "हाँ हाँ, कितनी बार पूछोगे?", "हाँ जी, आ गई वापस। कल सुबह वाला पक्का कर दीजिए", "यस, परफेक्ट",
+        "லீவு கிடைச்சிடுச்சு! ஆமாங்க, அதே நேரத்துக்கு புக் பண்ணிடுங்க",
+        "ஆமா ஆமா, அதான் சொன்னேனே. இந்த தடவையாவது ஒழுங்கா வாங்க",
+        "accha itna late nahi hota kya.. chalo thik h kal subah hi bhej do, padosi le lenge",
         "ஆமாய்யா ஆமா, எத்தனை தடவை சொல்றது", "அப்படியே பண்ணு ராசா, நல்லா இருப்ப",
         "கேட்டுட்டேங்க, அவங்க இருக்காங்களாம். ஆமா, அதையே உறுதி பண்ணிடுங்க",
     ],
@@ -57,7 +60,7 @@ async def test_a_yes_in_their_own_words(talk, answer):
     [
         "abhi rukna, diary me dekh lu us din doctor ke paas to nahi jana",
         "haan par tabhi jab delivery wala upar 6th floor tak aaye", "once i got the cash book it",
-        "papa kal subah ghar pe nahi hain. haan, book kar dijiye", "theek hai, paise mil gaye to",
+        "papa kal subah ghar pe nahi hain. haan, book kar dijiye", "theek hai, paise mil gaye to", "theek hai, chutti mil gayi to",
         "पापा कल सुबह घर पे नहीं हैं। हाँ, book कर दीजिए", "how many times do i have to tell you, no",
     ],
 )  # fmt: skip
@@ -112,6 +115,8 @@ async def test_a_wish_is_no_new_day(talk, wish):
         ("morning would be better, evening i have a movie", None, "morning"),
         ("असल में सुबह कर दो, शाम को मूवी जाना है", None, "morning"),
         ("tomorrow evening no wait thursday", THURSDAY, "evening"),
+        ("meri duty raat 10 baje khatam hoti hai, thursday ko uske baad hi aana", THURSDAY, None),
+        ("thursday ko salary aayegi, uske baad hi aana", date(2026, 12, 25), None),
         ("aaj to mehmaan aa rahe hai. kal isi time karo", WEDNESDAY, None),
         ("guests are coming today, do it tomorrow", WEDNESDAY, None),
         ("aaj mehmaan hai kal kar do", WEDNESDAY, None),
@@ -138,6 +143,7 @@ def test_nobody_delivers_at_eleven_at_night(text):
 def test_a_cheaper_one_in_the_market_is_not_our_parcel():
     for text in (
         "waisa hi kurta market me mil gaya, ab ye wala nahi chahiye",
+        "already got a similar kurta from the mall, dont need this one now",
         "dont want it any more, got it cheaper on amazon", "kadaila kammi ah kidachiduchu, idhu vendam",
     ):  # fmt: skip
         r = meaning(text)
@@ -152,6 +158,10 @@ def test_who_keeps_cash_these_days_wants_to_pay_online():
     shouted = meaning("tumhare delivery wale ko tameez nahi, phone pe chilla raha tha mujhpe")
     assert "prepaid" not in shouted.wants
     assert "prepaid" in meaning("phone pe se pay karunga").wants
+
+
+def test_the_everyday_tamil_monday():
+    assert meaning("திங்கக்கிழமை காலையிலயே வரட்டும்").day == date(2026, 12, 28)
 
 
 async def test_they_are_back_and_the_parcel_is_not(talk):

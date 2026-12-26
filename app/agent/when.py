@@ -14,6 +14,7 @@ from app.agent.clock import AFTER_THAT, NIGHT, find_clock
 from app.agent.slots import IST, SLOTS, WINDOW_DAYS
 from app.agent.text import WORDS, phrases
 
+AN_HOUR = re.compile(r" \d+ ?(?:baje|bje|baj|pm|am|mani|manikku|बजे|மணி[^ |]*)(?= )")
 MOST_TIMES = 12  # days or slots in one message. "kal kal kal ..." 300 times is no request.
 DAY_NAMES = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 WEEKDAYS = [getattr(WORDS, name) for name in DAY_NAMES]
@@ -381,7 +382,9 @@ def _count_from(t: str, then: re.Match, mentions: list[Mention]) -> None:
         return
     last = before[-1]
     # "Tomorrow I have a meeting till 5, come after that" is still tomorrow.
-    if last.day and not last.slot and not re.search(r"\d", t[last.end : then.start()]):
+    # So is "my duty ends at 10 pm, come on Monday after that".
+    hour = AN_HOUR.search(t[: last.start]) or re.search(r"\d", t[last.end : then.start()])
+    if last.day and not last.slot and not hour:
         last.limit = "after"
 
 
