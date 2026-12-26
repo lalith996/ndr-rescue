@@ -37,7 +37,7 @@ For work on the web app, `npm run dev` in `web/` gives hot reload and passes API
 ```bash
 uv run pytest                   # agent, write-back faults, crashes, reminders, STOP, calls, WhatsApp
 uv run python -m evals.samples  # the 300 pilot conversations, with cost per rescue
-uv run python -m evals.unseen   # 860 conversations whose authors had not seen the parser
+uv run python -m evals.unseen   # 920 conversations whose authors had not seen the parser
 uv run python -m evals.live     # plays customers over HTTP, then checks the real TMS
 ```
 
@@ -66,12 +66,13 @@ Then a review of the project found something these sets had not asked for: "call
 | 11, a day later, on the finished version | 60 | | 52 (87%) | 60 |
 | 12, written after set 11 was fixed | 60 | 46 (77%) | 47 (78%) | 60 |
 | 13, written after set 12 was fixed | 60 | 44 (73%) | 47 (78%) | 60 |
+| 14, on the last day, played on the live app | 60 | | 53 (88%) | 59 |
 
 For sets 12 and 13, "before" is the version that first met set 11. Fixing one set helps the next one only a little: people always find another way to say it.
 
-What the misses did matters more than how many there were. Before, 43 of the 240 chats in sets 7 to 10 ended in something the customer had not asked for: a wrong booking, a return or a STOP that was missed. On the first run after each fix, set 8 still had eight, sets 9, 10 and 11 had two each, set 12 had three and set 13 had one. Now there are none, and the four that still miss ask one question too many. A test fails if any of the 860 ever does harm again. New wording will still cause a wrong booking now and then, which is why every booking is read back first and the desk can see each chat.
+What the misses did matters more than how many there were. Before, 43 of the 240 chats in sets 7 to 10 ended in something the customer had not asked for: a wrong booking, a return or a STOP that was missed. On the first run after each fix, set 8 still had eight, sets 9, 10 and 11 had two each, set 12 had three, and sets 13 and 14 had one each. Now there are none, and the five that still miss ask one question too many. A test fails if any of the 920 ever does harm again. New wording will still cause a wrong booking now and then, which is why every booking is read back first and the desk can see each chat.
 
-All of this is without Gemini. Set 11 was also played against the live app with Gemini on: 50 of 60, three of them wrong bookings, so on these chats it did not help. On sets 4 to 6, first run: English 43 of 45, Hinglish 41, Hindi 44, Tamil 45. On set 9, out of 15 each: English 10, Hinglish 12, Hindi 13, Tamil 8. On set 10: 14, 11, 12 and 9. On sets 11 to 13 together, out of 45: 40, 40, 32 and 34. Tamil and Hindi script are the weakest. The customers in all thirteen sets were written by AI agents, not by real people, so expect real customers to score lower. That is the first thing to measure in a pilot.
+All of this is without Gemini. Set 11 was also played against the live app with Gemini on: 50 of 60, three of them wrong bookings, so on these chats it did not help. Set 14 scored 53 both with it and without it. On sets 4 to 6, first run: English 43 of 45, Hinglish 41, Hindi 44, Tamil 45. On set 9, out of 15 each: English 10, Hinglish 12, Hindi 13, Tamil 8. On set 10: 14, 11, 12 and 9. On sets 11 to 14 together, out of 60: 54, 53, 47 and 45. Tamil and Hindi script are the weakest. The customers in all fourteen sets were written by AI agents, not by real people, so expect real customers to score lower. That is the first thing to measure in a pilot.
 
 **Cost:** ₹0.65 per rescued parcel on the pilot conversations (183 rescued, 820 messages at an assumed ₹0.145, no Gemini calls). The target was under ₹10. A phone call adds about ₹8 for every started minute, so a rescue that needs a two-minute call goes over the target. That is one reason why calls are off until a brand switches them on.
 
@@ -170,7 +171,7 @@ This project was built with AI coding tools, and most of the code, tests and doc
 | Tool | Where | What for |
 |---|---|---|
 | Claude Code (Claude Opus 5.6) | This whole repo | Probed the TMS sandbox, wrote the backend, web app, tests, evals and documents, and checked them in a browser |
-| Claude agents, one or two languages each, thirteen times | `evals/unseen_cases.json` | Wrote 860 test conversations without seeing the parser, 440 from the client brief and 420 from a page of rules about conditions and pauses |
+| Claude agents, one or two languages each, fourteen times | `evals/unseen_cases.json` | Wrote 920 test conversations without seeing the parser, 440 from the client brief and 480 from a page of rules about conditions and pauses |
 | An AI review against the judging rubric | The whole project, 24 December | Found the "call first or do not come" return, a test hook that could answer before the write was done, a pincode check that said "fine" when the TMS was down, and a public login that could disturb test chats. All fixed |
 | Twenty-seven separate Claude agents | Review, in nine rounds | Some of them wrote sets 4 to 6 first. Then they tried to break the conversations, the write-back, the public pages and the safety rules. The last three rounds, on 24 December, went over the fixes themselves. What they found was fixed and turned into tests |
 | Codex | Not in this repo | A first attempt on 21 December, in another folder. I started again and carried no code over |

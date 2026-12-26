@@ -1,10 +1,10 @@
-"""Plays 860 conversations whose authors had not seen the parser.
+"""Plays 920 conversations whose authors had not seen the parser.
 
     python -m evals.unseen            all of them
     python -m evals.unseen --set 9    the last set only
 
 The authors were AI agents that could not see the code. For sets 1 to 6 they got the client brief.
-For sets 7 to 13 they got a page of rules instead, and were asked for the hard kind: conditions,
+For sets 7 to 14 they got a page of rules instead, and were asked for the hard kind: conditions,
 pauses and hours nobody delivers. A set is a fair test once, the first time it is played. After
 that we read what went wrong and fix it, so from then on it only shows that nothing broke again.
 The README has the first scores.
@@ -80,7 +80,7 @@ def harm(case: dict, ship: dict) -> str | None:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--set", type=int, choices=range(1, 14))
+    parser.add_argument("--set", type=int, choices=range(1, 15))
     parser.add_argument("--failures", action="store_true")
     args = parser.parse_args()
 
